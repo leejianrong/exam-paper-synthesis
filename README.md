@@ -1,100 +1,57 @@
-# Exam Paper Synthesis
+# Examsmith
 
-A **deterministic, blueprint-driven engine** that generates syllabus-aligned
-Singapore **P5–P6 Standard** math questions with correct step-by-step answer keys
-and accurate diagrams. The **canonical question object** is the single source of
-truth; **no LLM** is involved — mathematical truth always comes from deterministic
-Python solvers, so a printed answer key is provably the solution to the printed
-question.
+Generate exam papers and answer keys that are ready for printing. Every answer is worked out
+by a deterministic solver, not a language model, so the key is always the solution to the
+question on the page.
 
-> **Status:** the **MVP (v0.1.0)** is complete: six topics × three difficulty
-> rungs generate end-to-end through engine → API → web with worked solutions,
-> accurate diagrams and PDF export, plus a headless `mathgen` CLI. Since then the
-> project has grown into a **hosted Word-like paper editor** (accounts, a question
-> bank, templated and free-form questions, working space and `Ans:` lines,
-> multi-part questions) and extra server-drawn diagrams (charts, solids, number
-> lines, cube stacks). The current initiative is making the editor produce a real
-> P5/P6 maths paper (sections, answer-key options, marking margin, one-click paper
-> generation) — see [`docs/planning/editor/PAPER-FORMAT.md`](docs/planning/editor/PAPER-FORMAT.md).
-> History: [`docs/ROADMAP.md`](docs/ROADMAP.md), [`CHANGELOG.md`](CHANGELOG.md).
+![A generated Primary 6 maths question with a line graph, as printed (left), and the same question in the answer key with worked steps and the M/A marking scheme (right)](docs/img/sample-paper-and-key.png)
 
-## Repository layout
+*Question 9 of a generated P6 Paper 2: the student paper (left) and its answer key (right).*
 
-```
-engine/     Python package (the product): canonical model, blueprints/solvers,
-            deterministic pipeline, diagram renderers, document model, HTML
-            renderers. Its content/ (blueprint + syllabus YAML) and schemas/
-            (canonical-question + document JSON Schemas) ship as package data
-            under engine/exam_engine/
-api/        FastAPI layer over the engine: generate/edit/export, documents,
-            bank, assets, accounts + OAuth, Postgres/SQLite stores
-cli/        `mathgen` headless CLI (generate / edit / export) — no web/API
-web/        Svelte 5 + Vite SPA: document editor, classic generate page
-tests/      pytest suite + tests/golden/ hand-verified fixtures per blueprint
-docs/       Living refs (ROADMAP, SCHEMA, DIFFICULTY, CONTEXT, AUTH, LAUNCH)
-            · adr/ (decisions) · syllabus/ · planning/<initiative>/
-            (mvp/ = V1–V7; editor/ = the editor + paper-format initiative)
-site/       Static landing page
-```
+## What it does
 
-The engine is UI/HTTP-agnostic and is imported by the API and the `mathgen` CLI
-as a **uv workspace path dependency** — one implementation, no duplication (see
-[ADR-0016](docs/adr/0016-tech-stack-specifics.md)). Production hosting (a Docker
-Compose stack on one DigitalOcean droplet, ADR-0024) is described in [`docs/LAUNCH.md`](docs/LAUNCH.md); sign-in
-in [`docs/AUTH.md`](docs/AUTH.md).
+- **One-click papers.** Pick a paper (Paper 1 Booklet A or B, or Paper 2) and a level, and get
+  a full paper: cover page, sections at their marks targets, working space, `Ans:` lines and
+  page furniture laid out the way a school paper prints.
+- **Answer keys you can trust.** The key's steps and marking scheme come from the same solver
+  that made the question, and an independent test per question type re-derives every answer
+  a different way.
+- **Edit like a document.** Swap, lock or regenerate a question, edit names and numbers, write
+  your own questions, and keep the ones you like in a question bank.
+- **Print or keep editing.** Export the paper and its key as PDF, or as Word to keep editing
+  there. A whole exam set can share one answer key.
 
-## Prerequisites
+Today the questions cover Singapore PSLE mathematics for Primary 5 and 6. Other subjects and
+levels are planned.
 
-- [uv](https://docs.astral.sh/uv/) (manages Python automatically)
-- Node.js 24 and npm (what CI uses) for the web app
+## Quick start
 
-## Quickstart
-
-### One-command dev (Makefile shortcut)
-
-If you have `make`, the [`Makefile`](Makefile) wraps the steps below:
+You need [uv](https://docs.astral.sh/uv/) and Node.js 24 with npm.
 
 ```bash
-make install   # uv sync + npm --prefix web ci
-make hooks     # install the pre-push hook (ruff, mypy, pytest, web quality gates + build)
-make dev       # boot API (:8000) and Vite (:5173) together; Ctrl-C stops both
+git clone https://github.com/leejianrong/exam-paper-synthesis.git
+cd exam-paper-synthesis
+make install   # Python workspace (uv sync) and the web app's packages (npm ci)
+EXAM_DEV_AUTH=1 make dev   # API on http://localhost:8000, web app on http://localhost:5173
 ```
 
-Run `make` (or `make help`) to see all targets (`test`, `build`, `api`, `web`,
-`e2e`, `health`). The manual steps below do the same thing without `make`.
+Open <http://localhost:5173>. `EXAM_DEV_AUTH=1` turns on a development sign-in, so you need no
+Google or GitHub app locally (see [`docs/AUTH.md`](docs/AUTH.md)); without it, or OAuth keys,
+the editor stays locked. PDF export needs a browser for Playwright:
+`uv run playwright install chromium`.
 
-### Manual steps
+## Usage without the web app
+
+The engine also runs from the command line, with no server:
 
 ```bash
-# 1. Install the Python workspace (engine + api + dev tools)
-uv sync
-
-# 2. Run the tests
-uv run pytest
-
-# 3. Run the API (http://localhost:8000, OpenAPI docs at /docs)
-uv run uvicorn app.main:app --reload
-
-# 4. In another terminal, run the web app (http://localhost:5173)
-cd web
-npm install
-npm run dev
+uv run mathgen generate ratio_medium --seed 7 --out q.json      # one question, as JSON
+uv run mathgen edit make-harder q.json --out q2.json            # the next rung up
+uv run mathgen export worksheet q2.json --title "Review" --out ws.pdf
+uv run mathgen export answer-key q2.json --title "Review" --out key.pdf
 ```
 
-Open http://localhost:5173 for the document editor (sign-in uses the dev stub
-when `EXAM_DEV_AUTH=1`; see [`docs/AUTH.md`](docs/AUTH.md)), or
-http://localhost:5173/#/classic for the original Generate + worksheet-tray page.
-(If the API runs somewhere other than `http://localhost:8000`, set `VITE_API`
-for the web app.)
-
-### Headless CLI
-
-```bash
-uv run mathgen generate ratio_medium --seed 7 --out q.json
-uv run mathgen export worksheet q.json --title "Review" --out ws.pdf
-```
-
-### Generate without the web app
+Or over HTTP, with the API running (OpenAPI docs at <http://localhost:8000/docs>):
 
 ```bash
 curl -X POST http://localhost:8000/generate \
@@ -104,28 +61,50 @@ curl -X POST http://localhost:8000/generate \
 
 ## How it works
 
-- A **blueprint** = declarative YAML (metadata, parameter schema, wording/solution
-  templates, marks) + a named Python **solver** (`sample` / `solve` / `validate`).
-  The solver owns the maths; the YAML stays diffable and reviewable (ADR-0003).
-- `generate(blueprint_code, seed)` is a **pure function**: sample → validate params
-  → solve → validate → fill templates → assemble → JSON-Schema-validate. It is
-  seeded and reproducible, with a bounded retry budget (ADR-0002).
-- Every object is validated against `engine/exam_engine/schemas/canonical-question.schema.json`
-  on entry; invalid objects are rejected with path-pointed errors (ADR-0014).
-- Correctness is regression-tested against **golden fixtures** (`params → expected
-  answer/marks`), hand-verified, never model-verified.
+```mermaid
+flowchart LR
+  B["Blueprint<br/>(YAML wording + Python solver)"] --> G["generate(code, seed)<br/>sample, solve, validate"]
+  G --> Q["Canonical question<br/>(JSON Schema checked)"]
+  Q --> P["Paper<br/>(templates, sections, editor)"]
+  P --> R["Renderer"]
+  R --> O["Paper and key<br/>PDF or Word"]
+```
+
+- A **blueprint** is declarative YAML (wording, parameters, marks) plus a Python **solver**
+  that owns the maths ([ADR-0003](docs/adr/0003-blueprint-representation.md)).
+- `generate(blueprint_code, seed)` is a pure function: the same seed always gives the same
+  question. Every question is checked against a JSON Schema before it is used.
+- Each blueprint ships an **invariant test** that sweeps many seeds and re-derives the answer
+  independently (from the figure, the printed numbers, or a brute-force search), plus
+  hand-checked golden examples.
+
+The repository holds the engine (`engine/`), a FastAPI service (`api/`), the `mathgen` CLI
+(`cli/`), the Svelte web app (`web/`) and the landing page (`site/`).
+
+## Hosting
+
+Production runs as a Docker Compose stack (Caddy, the app image, Postgres) on one
+DigitalOcean droplet, with nightly backups to DigitalOcean Spaces. See
+[`docs/deploy/DROPLET.md`](docs/deploy/DROPLET.md) for setting up the server,
+[`docs/deploy/SIGN-IN.md`](docs/deploy/SIGN-IN.md) for Google and GitHub sign-in, and
+[`docs/LAUNCH.md`](docs/LAUNCH.md) for the launch checklist.
 
 ## Documentation
 
 | Doc | What |
 |-----|------|
-| [`docs/planning/mvp/PRD.md`](docs/planning/mvp/PRD.md) | Product requirements (MVP) |
-| [`docs/planning/mvp/SHAPING.md`](docs/planning/mvp/SHAPING.md) | Requirements (R), shape, fit check, breadboard |
-| [`docs/planning/mvp/SLICES.md`](docs/planning/mvp/SLICES.md) | Vertical slice roadmap (V1–V7) |
-| [`docs/planning/editor/`](docs/planning/editor/) | Editor + paper-format initiative (shaping, slices, `PAPER-FORMAT.md`) |
-| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Milestones → epics → stories |
-| [`docs/AUTH.md`](docs/AUTH.md), [`docs/LAUNCH.md`](docs/LAUNCH.md) | Sign-in and production launch checklist |
-| [`docs/SCHEMA.md`](docs/SCHEMA.md) | The canonical question object, explained |
-| [`docs/DIFFICULTY.md`](docs/DIFFICULTY.md) | The principled difficulty model |
-| [`docs/CONTEXT.md`](docs/CONTEXT.md) | Glossary + decision register |
-| [`docs/adr/`](docs/adr/) | Architecture Decision Records (0001–0022) |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md), [`CHANGELOG.md`](CHANGELOG.md) | What is done and what is next |
+| [`docs/SCHEMA.md`](docs/SCHEMA.md) | The canonical question object |
+| [`docs/DIFFICULTY.md`](docs/DIFFICULTY.md) | How difficulty is modelled |
+| [`docs/CONTEXT.md`](docs/CONTEXT.md) | Glossary and decision register |
+| [`docs/adr/`](docs/adr/) | Architecture decision records |
+| [`docs/planning/`](docs/planning/) | Product requirements and shaping, per initiative |
+
+## Contributing
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the development setup, tests and the pull
+request rules.
+
+## License
+
+No license has been chosen yet, so all rights are reserved for now.

@@ -10,6 +10,11 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
 ### Changed
 
+- **README for Examsmith.** It leads with what the product does, shows a generated question
+  and its answer key (`docs/img/sample-paper-and-key.png`, made by the engine), and keeps only
+  the user quick start and CLI examples. The development setup, checks and pull request rules
+  moved to a new `CONTRIBUTING.md`. The GitHub description now reads "Generate exam papers and
+  answer keys that are ready for printing."
 - **Python dependencies (Dependabot #272, #273, #274, in one lock).** FastAPI 0.165.0
   (Starlette 1.10.0), Pydantic 2.14.4, Playwright 1.65.2 (a newer Chromium headless shell: run
   `uv run playwright install chromium` after syncing), pypdf 7.1.1 (tests only), Hypothesis
