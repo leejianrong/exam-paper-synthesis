@@ -552,6 +552,11 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
 ### Fixed
 
+- **Web dev-tool advisories.** `npm audit` flagged cross-spawn 7.0.6 (critical, Windows only:
+  GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f) and minimatch 11.0.9 (low,
+  GHSA-3924-r96c-gp9w), both pulled in by eslint and neither shipped in the app. The lock now
+  has cross-spawn 7.1.2 and minimatch 11.0.10.
+
 - **Word export prints tick tables (EXA-177).** A True / False / Not possible to tell question
   exported to Word had no statements table and an "Ans:" line instead, so it could not be
   answered. The student paper now has the table with empty boxes and no "Ans:" line; both
