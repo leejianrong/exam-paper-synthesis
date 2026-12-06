@@ -8,15 +8,23 @@ as CI uses.
 ```bash
 make install   # uv sync + npm --prefix web ci
 make hooks     # the pre-push hook: ruff, mypy, pytest, web lint/check/tests and build
-make dev       # API (:8000) and Vite (:5173) together; Ctrl-C stops both
-uv run playwright install chromium   # for PDF export and the e2e tests
+EXAM_DEV_AUTH=1 make dev   # API (:8000) and Vite (:5173); dev sign-in; Ctrl-C stops both
+uv run playwright install chromium   # the browser that prints PDFs
 ```
 
-Run `make` to list every target. Without `make`:
+For the browser end-to-end tests, also install the root packages and the Node Playwright
+browser, as CI's `e2e.yml` does:
+
+```bash
+npm ci
+npx playwright install chromium
+```
+
+Run `make` to list the main targets. Without `make`:
 
 ```bash
 uv sync
-uv run uvicorn app.main:app --app-dir api --reload --port 8000
+EXAM_DEV_AUTH=1 uv run uvicorn app.main:app --app-dir api --reload --port 8000
 npm --prefix web install
 npm --prefix web run dev
 ```
@@ -50,7 +58,8 @@ The pre-push hook runs all of these except e2e, and blocks the push if one fails
 - The engine (`engine/exam_engine/`) stays free of web code: no FastAPI or Pydantic there.
   `generate()` is pure and seeded.
 - Every canonical question is validated against its JSON Schema, the single source of truth
-  ([ADR-0016](docs/adr/)).
+  ([ADR-0014](docs/adr/0014-schema-formalization.md),
+  [ADR-0016](docs/adr/0016-tech-stack-specifics.md)).
 - A new blueprint ships with an **invariant test** (`tests/test_invariants_*.py`) that
   re-derives the answer a different way from its solver, and with **golden fixtures**
   (`tests/golden/*.jsonl`) that a person has checked by hand, never a model.

@@ -32,11 +32,12 @@ You need [uv](https://docs.astral.sh/uv/) and Node.js 24 with npm.
 git clone https://github.com/leejianrong/exam-paper-synthesis.git
 cd exam-paper-synthesis
 make install   # Python workspace (uv sync) and the web app's packages (npm ci)
-make dev       # API on http://localhost:8000, web app on http://localhost:5173
+EXAM_DEV_AUTH=1 make dev   # API on http://localhost:8000, web app on http://localhost:5173
 ```
 
-Open <http://localhost:5173>. Locally, sign-in uses a development stub instead of Google or
-GitHub (see [`docs/AUTH.md`](docs/AUTH.md)). PDF export needs a browser for Playwright:
+Open <http://localhost:5173>. `EXAM_DEV_AUTH=1` turns on a development sign-in, so you need no
+Google or GitHub app locally (see [`docs/AUTH.md`](docs/AUTH.md)); without it, or OAuth keys,
+the editor stays locked. PDF export needs a browser for Playwright:
 `uv run playwright install chromium`.
 
 ## Usage without the web app
@@ -70,7 +71,7 @@ flowchart LR
 ```
 
 - A **blueprint** is declarative YAML (wording, parameters, marks) plus a Python **solver**
-  that owns the maths ([ADR-0003](docs/adr/)).
+  that owns the maths ([ADR-0003](docs/adr/0003-blueprint-representation.md)).
 - `generate(blueprint_code, seed)` is a pure function: the same seed always gives the same
   question. Every question is checked against a JSON Schema before it is used.
 - Each blueprint ships an **invariant test** that sweeps many seeds and re-derives the answer
