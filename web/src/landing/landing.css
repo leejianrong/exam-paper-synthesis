@@ -1,0 +1,360 @@
+/* The public front page (landing.html). Same fonts and tokens as the app: white paper on the
+   grey desk, ink, the verify green for the one action, and the marking red only for the tick. */
+@import '../fonts.css';
+@import '../tokens.css';
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background-color: var(--desk);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 26px 26px;
+  font-family: var(--sans);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--verify-ink);
+  text-underline-offset: 0.18em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--verify);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.skip {
+  position: absolute;
+  left: var(--s4);
+  top: -100px;
+  padding: var(--s2) var(--s4);
+  background: var(--page);
+  border-radius: var(--r-sm);
+  z-index: 10;
+}
+.skip:focus {
+  top: var(--s4);
+}
+
+.top,
+main > section,
+.foot {
+  width: min(1120px, 100% - 2 * var(--s6));
+  margin-inline: auto;
+}
+
+/* header */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: var(--s6);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 1.125rem;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+.brand-mark {
+  width: 24px;
+  height: 24px;
+}
+.brand-mark rect {
+  fill: var(--verify);
+}
+.brand-mark path {
+  fill: none;
+  stroke: var(--on-accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.signin {
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+  padding: var(--s2) var(--s3);
+  border-radius: var(--r-sm);
+}
+.signin:hover {
+  background: var(--page);
+}
+
+/* hero */
+.hero {
+  padding-top: var(--s8);
+}
+.hero-text {
+  max-width: 54rem;
+}
+h1 {
+  margin: 0;
+  font-size: clamp(2.4rem, 6vw, 4.25rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  font-weight: 700;
+  text-wrap: balance;
+}
+.sub {
+  margin: var(--s6) 0 0;
+  max-width: 38rem;
+  font-size: 1.1875rem;
+  color: var(--ink-soft);
+}
+.cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3) var(--s6);
+  margin: var(--s8) 0 0;
+}
+.cta {
+  display: inline-block;
+  padding: 14px 26px;
+  border-radius: var(--r-md);
+  background: var(--verify);
+  color: var(--on-accent);
+  font-weight: 600;
+  font-size: 1.0625rem;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+}
+.cta:hover {
+  background: var(--verify-ink);
+}
+.cta-note {
+  color: var(--ink-faint);
+  font-size: 0.9375rem;
+}
+
+/* the sample: the real printed paper and key, with the teacher's red tick */
+.sample {
+  margin: 56px 0 0;
+}
+.sheet {
+  position: relative;
+  background: var(--page);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow);
+  padding: clamp(8px, 2vw, 20px);
+}
+.sheet img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.tick {
+  position: absolute;
+  right: clamp(-10px, 2vw, 24px);
+  top: clamp(-28px, -2vw, -12px);
+  width: clamp(64px, 11vw, 132px);
+  overflow: visible;
+}
+.tick path {
+  fill: none;
+  stroke: var(--mark);
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 170;
+  stroke-dashoffset: 170;
+  animation: draw 0.7s 0.4s cubic-bezier(0.6, 0, 0.3, 1) forwards;
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tick path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+figcaption {
+  margin-top: var(--s3);
+  color: var(--ink-faint);
+  font-size: 0.875rem;
+}
+
+/* sections */
+main > section:not(.hero) {
+  margin-top: 112px;
+}
+h2 {
+  margin: 0;
+  text-wrap: balance;
+  font-size: clamp(1.75rem, 3.4vw, 2.5rem);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+}
+h3 {
+  margin: 0 0 var(--s2);
+  font-size: 1.1875rem;
+  letter-spacing: -0.01em;
+}
+
+.why {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--s8);
+}
+.why-body p {
+  margin: 0 0 var(--s4);
+  color: var(--ink-soft);
+}
+.why-body p:first-child {
+  color: var(--ink);
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+.why-body strong {
+  color: var(--ink);
+}
+
+.steps {
+  list-style: none;
+  counter-reset: step;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s6);
+  margin: var(--s8) 0 0;
+  padding: 0;
+}
+.steps li {
+  counter-increment: step;
+  background: var(--page);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-md);
+  padding: var(--s6);
+}
+.steps li::before {
+  content: counter(step);
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-bottom: var(--s4);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  font-weight: 700;
+}
+.steps p {
+  margin: 0;
+  color: var(--ink-soft);
+}
+code {
+  font-family: var(--sans);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.covers-lead {
+  max-width: 44rem;
+  margin: var(--s4) 0 0;
+  color: var(--ink-soft);
+}
+.topics {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin: var(--s6) 0 0;
+  padding: 0;
+}
+.topics li {
+  padding: 6px 14px;
+  background: var(--page);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.9375rem;
+}
+
+.faq dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s6);
+  margin: var(--s8) 0 0;
+}
+dt {
+  font-weight: 700;
+  margin-bottom: var(--s2);
+}
+dd {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.final {
+  background: var(--page);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow);
+  padding: clamp(28px, 5vw, 56px);
+}
+.final > p:not(.cta-row) {
+  margin: var(--s3) 0 0;
+  color: var(--ink-soft);
+}
+.final .cta-row {
+  margin-top: var(--s6);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s6);
+  padding-block: 56px var(--s8);
+  color: var(--ink-faint);
+  font-size: 0.9375rem;
+}
+.foot a {
+  color: var(--ink-soft);
+}
+
+@media (max-width: 860px) {
+  .why,
+  .steps,
+  .faq dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .why {
+    gap: var(--s4);
+  }
+  main > section:not(.hero) {
+    margin-top: 80px;
+  }
+}
+@media (max-width: 480px) {
+  .hero {
+    padding-top: var(--s4);
+  }
+  .sub {
+    font-size: 1.0625rem;
+  }
+  .sample {
+    margin-top: 40px;
+  }
+}

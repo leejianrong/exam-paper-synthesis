@@ -9,6 +9,8 @@ database, a non-https public URL (cookies would not be ``Secure``), or no sign-i
 from __future__ import annotations
 
 import os
+from pathlib import Path
+from urllib.parse import urlsplit
 
 from . import allowlist
 from .oauth import enabled_providers
@@ -16,6 +18,12 @@ from .oauth import enabled_providers
 
 def is_production() -> bool:
     return os.environ.get("EXAM_ENV") == "production"
+
+
+def _has_front_page() -> bool:
+    """The image's web build includes the front page, so the app is at /app/ (main.mount_web)."""
+    dist = os.environ.get("EXAM_WEB_DIST")
+    return dist is not None and (Path(dist) / "landing.html").is_file()
 
 
 def production_problems() -> list[str]:
@@ -27,8 +35,14 @@ def production_problems() -> list[str]:
         problems.append("EXAM_DATABASE_URL is not set (production data must live in Postgres)")
     if not os.environ.get("EXAM_PUBLIC_URL", "").startswith("https://"):
         problems.append("EXAM_PUBLIC_URL must be the https:// URL users reach (Secure cookies)")
-    if not os.environ.get("EXAM_WEB_URL", "").startswith("https://"):
+    web_url = os.environ.get("EXAM_WEB_URL", "")
+    if not web_url.startswith("https://"):
         problems.append("EXAM_WEB_URL must be the https:// URL of the web app")
+    elif _has_front_page() and urlsplit(web_url).path.rstrip("/") != "/app":
+        problems.append(
+            "EXAM_WEB_URL must end in /app (e.g. https://examsmith.app/app): / is the front "
+            "page, so sign-in would land there"
+        )
     if bad := allowlist.bad_entries():
         problems.append(
             "EXAM_ALLOWED_EMAILS entries must be an address or @domain (e.g. @school.edu.sg): "

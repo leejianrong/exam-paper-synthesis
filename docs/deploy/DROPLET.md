@@ -200,8 +200,9 @@ from `deploy/backup/` (hence `--build`).
 ```bash
 cd /opt/exam/deploy
 cp .env.example .env && chmod 600 .env
-nano .env    # HOST in SITE_ADDRESS and both URLs, POSTGRES_PASSWORD (openssl rand -hex 24),
-             # the OAuth ids and secrets, the Spaces values (BACKUPS.md)
+nano .env    # HOST in SITE_ADDRESS and both URLs (EXAM_WEB_URL=https://HOST/app),
+             # POSTGRES_PASSWORD (openssl rand -hex 24), the OAuth ids and secrets,
+             # the Spaces values (BACKUPS.md)
 docker compose pull --ignore-buildable
 docker compose up -d --build
 ```
@@ -284,3 +285,7 @@ set `EXAM_EXPORT_CONCURRENCY=2`, and run `docker compose up -d`.
 | Disk use | `df -h /` and `docker system df`; `docker image prune -a` removes old images |
 
 Every merge to main publishes `:latest` and `:sha-<commit>`; nothing deploys by itself.
+
+**Upgrading from before the front page** (December 2026): `/` became the public front page and
+the app moved to `/app/`. Set `EXAM_WEB_URL=https://HOST/app` in `.env` before deploying; the app
+refuses to start in production otherwise, since sign-in would land on the front page.

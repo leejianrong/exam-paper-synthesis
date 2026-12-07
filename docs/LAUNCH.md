@@ -46,7 +46,8 @@ is the checklist below it. Hosting: one DigitalOcean droplet running Docker Comp
 6. **First deploy**: step 8 of DROPLET.md (a read-only deploy key and a `read:packages`
    registry login, since the repo and its image are private). The GHCR package keeps its own
    visibility: set it to private and check anonymous access is refused (the `curl` in step 8).
-7. **Smoke test on the real host**: sign in with each provider; create a paper; add a generated,
+7. **Smoke test on the real host**: `https://HOST/` shows the front page and its Request access
+   button opens an email to `EXAM_CONTACT_EMAIL`; Sign in leads to `/app/`; sign in with each provider; create a paper; add a generated,
    a bank (import a file) and a free-form question with an image and an equation; export
    student, key and full PDFs and a Word file; check the PDF fonts and the figure; sign out and
    confirm `/documents` is 401.

@@ -158,3 +158,71 @@ def test_export_timeout_and_sandbox_flags(monkeypatch):
     assert export._launch_args() == []
     monkeypatch.setenv("EXAM_CHROMIUM_NO_SANDBOX", "1")
     assert export._launch_args() == ["--no-sandbox"]
+
+
+def _front_page_build(tmp_path: Path) -> Path:
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / "index.html").write_text("<!doctype html><title>app</title>")
+    (dist / "landing.html").write_text(
+        '<h1>front</h1><a href="__REQUEST_ACCESS_HREF__">Request access</a>'
+    )
+    return dist
+
+
+def test_with_a_front_page_the_root_is_the_front_page_and_the_app_is_under_app(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setenv("EXAM_CONTACT_EMAIL", "hello@example.com")
+    target = FastAPI()
+
+    @target.get("/health")
+    def health() -> dict:
+        return {"status": "ok"}
+
+    assert mount_web(target, _front_page_build(tmp_path)) is True
+    client = TestClient(target)
+    front = client.get("/").text
+    assert "<h1>front</h1>" in front
+    assert 'href="mailto:hello@example.com?subject=Examsmith%20access&amp;body=' in front
+    assert "__REQUEST_ACCESS_HREF__" not in front
+    assert "<title>app</title>" in client.get("/app/").text
+    for path, to in (("/app", "/app/"), ("/landing.html", "/"), ("/index.html", "/")):
+        resp = client.get(path, follow_redirects=False)
+        assert (resp.status_code, resp.headers["location"]) == (308, to)
+    assert client.get("/health").json() == {"status": "ok"}
+
+
+def test_the_request_access_link_is_escaped_and_falls_back_to_sign_in(tmp_path, monkeypatch):
+    from app.main import landing_html
+
+    page = '<a href="__REQUEST_ACCESS_HREF__">x</a>'
+    monkeypatch.setenv("EXAM_CONTACT_EMAIL", 'a"b@example.com')
+    assert '"b@' not in landing_html(page)
+    monkeypatch.delenv("EXAM_CONTACT_EMAIL")
+    assert landing_html(page) == '<a href="/app/">x</a>'
+
+
+def test_cors_origins_drop_the_path_of_the_web_url(monkeypatch):
+    from app.main import _cors_origins
+
+    monkeypatch.delenv("EXAM_CORS_ORIGINS", raising=False)
+    monkeypatch.setenv("EXAM_WEB_URL", "https://examsmith.app/app")
+    assert _cors_origins() == ["https://examsmith.app"]
+    monkeypatch.setenv("EXAM_WEB_URL", "http://localhost:5173")
+    assert _cors_origins() == ["http://localhost:5173"]
+
+
+def test_production_refuses_a_web_url_outside_app_when_the_build_has_a_front_page(
+    tmp_path, monkeypatch
+):
+    dist = _front_page_build(tmp_path)
+    monkeypatch.setenv("EXAM_WEB_DIST", str(dist))
+    monkeypatch.setenv("EXAM_WEB_URL", "https://examsmith.app")
+    assert any("end in /app" in p for p in config.production_problems())
+    for ok in ("https://examsmith.app/app", "https://examsmith.app/app/"):
+        monkeypatch.setenv("EXAM_WEB_URL", ok)
+        assert not any("end in /app" in p for p in config.production_problems())
+    (dist / "landing.html").unlink()
+    monkeypatch.setenv("EXAM_WEB_URL", "https://examsmith.app")
+    assert not any("end in /app" in p for p in config.production_problems())

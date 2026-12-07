@@ -18,7 +18,7 @@ is a command on the droplet.
 
   ```
   EXAM_PUBLIC_URL=https://HOST
-  EXAM_WEB_URL=https://HOST
+  EXAM_WEB_URL=https://HOST/app
   ```
 
 - **Each provider sends the teacher back to one fixed address**, which must match character for
