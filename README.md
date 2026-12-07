@@ -26,7 +26,8 @@ levels are planned.
 
 ## Quick start
 
-You need [uv](https://docs.astral.sh/uv/) and Node.js 24 with npm.
+You need [uv](https://docs.astral.sh/uv/), Node.js 24 with npm, and read access to this
+private repository.
 
 ```bash
 git clone https://github.com/leejianrong/exam-paper-synthesis.git

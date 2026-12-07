@@ -1,7 +1,7 @@
 #cloud-config
 # First-boot set-up of the production droplet: steps 3-6 of docs/deploy/DROPLET.md (a deploy
-# user and SSH hardening, swap, automatic security updates, Docker with log rotation), then a
-# checkout of the repo in /opt/exam. Passed by deploy/provision.sh as the droplet's user data.
+# user and SSH hardening, swap, automatic security updates, Docker with log rotation), then an
+# empty /opt/exam owned by deploy (step 8 clones the private repo there with a deploy key). Passed by deploy/provision.sh as the droplet's user data.
 # It runs once, as root, a few minutes after the droplet starts. The script stops at the first
 # failure, so /var/lib/exam-setup-done exists only when every step worked. Progress and errors:
 # /var/log/cloud-init-output.log.
