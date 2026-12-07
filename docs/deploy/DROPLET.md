@@ -163,13 +163,36 @@ When the hostname changes (a domain is bought), update both apps' URLs.
 
 ## 8. First deploy
 
-The app image on GHCR is public, so no registry login is needed. If `docker compose pull` is
-ever denied, check GitHub → Packages → exam-paper-synthesis → Package settings → visibility.
-The backup job's small image is built on the droplet from `deploy/backup/` (hence `--build`).
+The repository and its image on GHCR are private, so the droplet needs two read-only
+credentials, both kept on the droplet.
 
-cloud-init has already cloned the repo into `/opt/exam` (by hand:
-`sudo mkdir -p /opt/exam && sudo chown deploy:deploy /opt/exam && git clone --depth 1
-https://github.com/leejianrong/exam-paper-synthesis.git /opt/exam`).
+**Code: a deploy key.** As `deploy` on the droplet:
+
+```bash
+ssh-keygen -t ed25519 -N "" -C "exam-prod deploy (read-only)" -f ~/.ssh/github_deploy
+printf 'Host github.com\n  IdentityFile ~/.ssh/github_deploy\n  IdentitiesOnly yes\n' >> ~/.ssh/config
+chmod 600 ~/.ssh/config
+ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts
+ssh-keygen -lf ~/.ssh/known_hosts   # must match GitHub's published ED25519 fingerprint
+cat ~/.ssh/github_deploy.pub
+```
+
+Add the public key under the repository's Settings → Deploy keys, with write access off (or
+`gh api repos/leejianrong/exam-paper-synthesis/keys -f title=... -f key=... -F read_only=true`).
+Then `git clone --depth 1 git@github.com:leejianrong/exam-paper-synthesis.git /opt/exam`
+(cloud-init made `/opt/exam`, owned by `deploy`).
+
+**Image: a registry login.** Make a classic personal access token with only the
+`read:packages` scope (GitHub → Settings → Developer settings), and log in without the token
+touching the shell history:
+
+```bash
+docker login ghcr.io -u leejianrong --password-stdin   # paste the token, then Ctrl-D
+```
+
+Docker keeps it in `~/.docker/config.json`. When the token expires, `docker compose pull` is
+denied; make a new one and log in again. The backup job's small image is built on the droplet
+from `deploy/backup/` (hence `--build`).
 
 ```bash
 cd /opt/exam/deploy

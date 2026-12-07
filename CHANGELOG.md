@@ -10,6 +10,13 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
 ### Changed
 
+- **Ready for a private repository.** CI runs on pull requests only (main is strict, so the
+  merge commit's run repeated the PR's), the Python tests run in parallel (`pytest-xdist`,
+  `-n auto`), the Postgres pass runs only the API modules instead of the whole suite again,
+  superseded e2e runs are cancelled, and docs-only PRs skip the image build. The GitHub Pages
+  workflow is gone. The droplet clones with a read-only deploy key and pulls the image after a
+  `read:packages` login (DROPLET.md step 8); cloud-init no longer clones. The README states the
+  code is proprietary.
 - **README for Examsmith.** It leads with what the product does, shows a generated question
   and its answer key (`docs/img/sample-paper-and-key.png`, made by the engine), and keeps only
   the user quick start and CLI examples. The development setup, checks and pull request rules

@@ -58,10 +58,9 @@ write_files:
         docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
       usermod -aG docker deploy
 
-      # The repo, ready for step 8 (fill in deploy/.env, then docker compose up).
+      # Where the repo goes. The repo is private, so step 8 of DROPLET.md clones it with a
+      # read-only deploy key made on the droplet.
       install -d -o deploy -g deploy /opt/exam
-      test -d /opt/exam/.git || sudo -u deploy git clone --depth 1 \
-        https://github.com/leejianrong/exam-paper-synthesis.git /opt/exam
 
       touch /var/lib/exam-setup-done
 

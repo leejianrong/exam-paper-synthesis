@@ -90,6 +90,23 @@ _API_MODULE_PREFIXES = (
 )
 
 
+def pytest_collection_modifyitems(config, items):
+    """The Postgres pass (``EXAM_TEST_BACKEND=postgres``) runs only the API modules.
+
+    Everything else already ran in the SQLite pass, including the store contract tests,
+    which take Postgres from ``EXAM_TEST_DATABASE_URL`` either way.
+    """
+    if os.environ.get("EXAM_TEST_BACKEND") != "postgres":
+        return
+    keep, drop = [], []
+    for item in items:
+        name = item.module.__name__ if item.module else ""
+        (keep if name.startswith(_API_MODULE_PREFIXES) else drop).append(item)
+    if drop:
+        config.hook.pytest_deselected(items=drop)
+        items[:] = keep
+
+
 @pytest.fixture(autouse=True)
 def _postgres_backend(request, monkeypatch):
     """With ``EXAM_TEST_BACKEND=postgres`` the API tests run on a fresh Postgres schema.
