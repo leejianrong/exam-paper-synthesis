@@ -166,8 +166,8 @@ When the hostname changes (a domain is bought), update both apps' URLs.
 The repository and its image on GHCR are private, so the droplet needs two read-only
 credentials, both kept on the droplet. The image's visibility is separate from the
 repository's: GitHub → Packages → exam-paper-synthesis → Package settings → Change visibility →
-Private. Check from a machine that isn't logged in: `docker logout ghcr.io; docker pull
-ghcr.io/leejianrong/exam-paper-synthesis:latest` must be denied.
+Private. Check that anonymous access is refused (no `token` in the answer):
+`curl -s 'https://ghcr.io/token?scope=repository:leejianrong/exam-paper-synthesis:pull'`.
 
 **Code: a deploy key.** As `deploy` on the droplet:
 

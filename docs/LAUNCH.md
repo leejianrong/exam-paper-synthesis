@@ -45,7 +45,7 @@ is the checklist below it. Hosting: one DigitalOcean droplet running Docker Comp
    `https://HOST/auth/<provider>/callback`. Publish the Google app when ready for the public.
 6. **First deploy**: step 8 of DROPLET.md (a read-only deploy key and a `read:packages`
    registry login, since the repo and its image are private). The GHCR package keeps its own
-   visibility: set it to private and check an anonymous `docker pull` is denied.
+   visibility: set it to private and check anonymous access is refused (the `curl` in step 8).
 7. **Smoke test on the real host**: sign in with each provider; create a paper; add a generated,
    a bank (import a file) and a free-form question with an image and an equation; export
    student, key and full PDFs and a Word file; check the PDF fonts and the figure; sign out and
