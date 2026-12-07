@@ -211,3 +211,18 @@ def test_cors_origins_drop_the_path_of_the_web_url(monkeypatch):
     assert _cors_origins() == ["https://examsmith.app"]
     monkeypatch.setenv("EXAM_WEB_URL", "http://localhost:5173")
     assert _cors_origins() == ["http://localhost:5173"]
+
+
+def test_production_refuses_a_web_url_outside_app_when_the_build_has_a_front_page(
+    tmp_path, monkeypatch
+):
+    dist = _front_page_build(tmp_path)
+    monkeypatch.setenv("EXAM_WEB_DIST", str(dist))
+    monkeypatch.setenv("EXAM_WEB_URL", "https://examsmith.app")
+    assert any("end in /app" in p for p in config.production_problems())
+    for ok in ("https://examsmith.app/app", "https://examsmith.app/app/"):
+        monkeypatch.setenv("EXAM_WEB_URL", ok)
+        assert not any("end in /app" in p for p in config.production_problems())
+    (dist / "landing.html").unlink()
+    monkeypatch.setenv("EXAM_WEB_URL", "https://examsmith.app")
+    assert not any("end in /app" in p for p in config.production_problems())

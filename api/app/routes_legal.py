@@ -75,7 +75,7 @@ def _page(title: str, body: str) -> HTMLResponse:
 </head>
 <body>
 <main>
-<nav><a href="/">{APP_NAME}</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
+<nav><a href="/">{APP_NAME}</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/app/">Open {APP_NAME}</a></nav>
 <h1>{escape(title)}</h1>
 <p class="meta">Last updated {UPDATED}</p>
 {body}
