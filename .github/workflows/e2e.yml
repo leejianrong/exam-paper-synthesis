@@ -7,6 +7,11 @@ on:
   pull_request:
     branches: [main]
 
+# A newer push to the same PR supersedes this run.
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   e2e:
     # Browser acceptance check — exercises the real Generate flow end to end.
