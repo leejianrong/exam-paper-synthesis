@@ -1,10 +1,12 @@
 name: CI
 
+# Pull requests only: main is protected and strict (a PR must be up to date to merge), so a
+# run on the merge commit would repeat the PR's last run. Actions minutes are metered on a
+# private repo.
 on:
   pull_request:
     branches: [main]
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -48,10 +50,11 @@ jobs:
         run: uv run playwright install --with-deps chromium
 
       - name: Run tests
-        run: uv run pytest
+        run: uv run pytest -n auto
 
+      # tests/conftest.py keeps only the API modules for this pass.
       - name: Run the API tests against Postgres
-        run: uv run pytest -q
+        run: uv run pytest -q -n auto
         env:
           EXAM_TEST_BACKEND: postgres
 
