@@ -26,7 +26,8 @@ levels are planned.
 
 ## Quick start
 
-You need [uv](https://docs.astral.sh/uv/) and Node.js 24 with npm.
+You need [uv](https://docs.astral.sh/uv/), Node.js 24 with npm, and read access to this
+private repository.
 
 ```bash
 git clone https://github.com/leejianrong/exam-paper-synthesis.git
@@ -79,7 +80,7 @@ flowchart LR
   hand-checked golden examples.
 
 The repository holds the engine (`engine/`), a FastAPI service (`api/`), the `mathgen` CLI
-(`cli/`), the Svelte web app (`web/`) and the landing page (`site/`).
+(`cli/`), the Svelte web app (`web/`) and an old landing page (`site/`, not deployed).
 
 ## Hosting
 
@@ -107,4 +108,4 @@ request rules.
 
 ## License
 
-No license has been chosen yet, so all rights are reserved for now.
+Proprietary: all rights reserved. The source is not licensed for use, copying or distribution.

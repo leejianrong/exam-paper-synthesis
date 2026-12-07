@@ -1,7 +1,8 @@
 #cloud-config
 # First-boot set-up of the production droplet: steps 3-6 of docs/deploy/DROPLET.md (a deploy
-# user and SSH hardening, swap, automatic security updates, Docker with log rotation), then a
-# checkout of the repo in /opt/exam. Passed by deploy/provision.sh as the droplet's user data.
+# user and SSH hardening, swap, automatic security updates, Docker with log rotation), then an
+# empty /opt/exam owned by deploy (step 8 clones the private repo there with a
+# deploy key). Passed by deploy/provision.sh as the droplet's user data.
 # It runs once, as root, a few minutes after the droplet starts. The script stops at the first
 # failure, so /var/lib/exam-setup-done exists only when every step worked. Progress and errors:
 # /var/log/cloud-init-output.log.
@@ -58,10 +59,9 @@ write_files:
         docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
       usermod -aG docker deploy
 
-      # The repo, ready for step 8 (fill in deploy/.env, then docker compose up).
+      # Where the repo goes. The repo is private, so step 8 of DROPLET.md clones it with a
+      # read-only deploy key made on the droplet.
       install -d -o deploy -g deploy /opt/exam
-      test -d /opt/exam/.git || sudo -u deploy git clone --depth 1 \
-        https://github.com/leejianrong/exam-paper-synthesis.git /opt/exam
 
       touch /var/lib/exam-setup-done
 

@@ -35,7 +35,7 @@ If the API runs somewhere other than `http://localhost:8000`, set `VITE_API` for
 
 | What | Command |
 |------|---------|
-| Python tests (a few minutes) | `make test` (`uv run pytest`) |
+| Python tests (a few minutes) | `make test` (`uv run pytest`; add `-n auto` to run in parallel) |
 | Python lint, format, types | `make py-lint`, `make py-fmt`, `make py-typecheck` |
 | Web lint, types, unit tests | `make web-lint`, `make web-typecheck`, `make web-test` |
 | Web build | `make build` |
