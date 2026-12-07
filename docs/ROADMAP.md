@@ -208,7 +208,9 @@ Cross-cutting engineering foundation. Open PRs #8-10.
 - **done** Static GitHub Pages landing page + `pages.yml`
 - **done** Humanise landing copy; mark V2 shipped
 - **done** Retired the GitHub Pages site and `pages.yml` before the repo went private: its links
-  point at the repo. `site/` stays as the starting point for an examsmith.app landing page
+  point at the repo
+- **done** The examsmith.app front page (`web/landing.html`) at `/`, with Request access by email;
+  the app moved to `/app/`; the old `site/` removed
 - **done** Roadmap list refreshed to V1–V7, W1–W4, T-series, P1–P8d and the UI redesign, with P8e under Now (EXA-174)
 
 ## Backlog / deferred (no milestone, no epic)

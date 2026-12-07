@@ -179,7 +179,8 @@ On the throwaway droplet (Docker Engine and the compose plugin installed):
 1. Get the deploy files: a checkout of the repository, or copy the live `deploy/` folder over
    with `scp -r`. Then `cd deploy`.
 2. Copy the live `deploy/.env` there too (`chmod 600 .env`). Change `SITE_ADDRESS`,
-   `EXAM_PUBLIC_URL` and `EXAM_WEB_URL` to the throwaway droplet's `<ip>.sslip.io`. Keep the
+   `EXAM_PUBLIC_URL` and `EXAM_WEB_URL` to the throwaway droplet's `<ip>.sslip.io` (`EXAM_WEB_URL`
+   ending in `/app`). Keep the
    same `POSTGRES_PASSWORD` and Spaces values.
 3. Start only the database and the backup job, which builds its image:
    `docker compose up -d --build db backup`

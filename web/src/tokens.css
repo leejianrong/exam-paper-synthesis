@@ -1,0 +1,67 @@
+/* ============================================================
+   Crafting UI — the ONE token layer (KAN-315).
+
+   Light only. The app is a paper tool: every surface a teacher works on
+   (page, question blocks, answer key, dialogs, cards) is white, sitting on
+   a cool grey desk. The marketing hero / big serif / full grid of the
+   landing page are NOT adopted — a tool used to build 30 questions stays
+   calm and dense.
+
+   Voice: serif = the trusted paper · mono = the exact engine · sans = quiet controls.
+   ============================================================ */
+
+:root {
+  /* surfaces */
+  --desk: #eceff3;        /* the grey desk the white paper sits on */
+  --page: #ffffff;        /* paper, blocks, cards, dialogs, inputs */
+  --wash: #f6f8fa;        /* quiet wells: candidates, hover fills */
+  --paper: var(--page);
+  --paper-2: var(--page);
+  --paper-sink: var(--wash);
+
+  /* ink — all >= 4.5:1 on white */
+  --ink: #191c21;
+  --ink-soft: #4b535d;
+  --ink-faint: #656c76;
+
+  /* rules */
+  --line: #d5dae1;
+  --line-soft: #e6e9ee;
+  --rule-strong: #747775; /* the sign-in buttons' border: Google's light button (EXA-170) */
+  --grid: rgba(25, 28, 33, 0.035);
+
+  /* meaning: green = engine-verified, red-orange = marks / errors */
+  --verify: #0f7a57;
+  --verify-ink: #0b5a40;
+  --verify-soft: #e3f1ea;
+  --mark: #b53a22;
+  --mark-soft: #fbeae5;
+
+  /* unit colours (bar models / glyph) */
+  --u1: #0f7a57;
+  --u2: #c0872b;
+  --u3: #3e4e77;
+
+  --on-accent: #ffffff;   /* text on a green or ink fill (EXA-160) */
+
+  /* spacing (4 px base) and radius scale (EXA-160) */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s6: 24px;
+  --s8: 32px;
+  --r-sm: 6px;
+  --r-md: 8px;
+
+  --shadow: 0 1px 2px rgba(25, 28, 33, 0.06), 0 12px 32px -18px rgba(25, 28, 33, 0.28);
+
+  /* One typeface everywhere (EXA-94) — the same bundled Inter the PDFs embed. */
+  --serif: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --mono: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+
+  /* Light only, regardless of the OS preference. */
+  color-scheme: light;
+  font-family: var(--sans);
+}

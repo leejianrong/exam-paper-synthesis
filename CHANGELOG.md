@@ -10,6 +10,13 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
 ### Changed
 
+- **A front page at examsmith.app.** `/` is now a public page: what Examsmith does, a generated
+  question beside its answer key, why the key is right, the three steps, the topics covered and
+  common questions, with one action, Request access (an email to `EXAM_CONTACT_EMAIL`, filled in
+  by the server). The app moved to `/app/`, so production's `EXAM_WEB_URL` ends in `/app`; the
+  CORS default uses only its origin. The page is a second Vite entry (`web/landing.html`) on the
+  app's fonts and tokens, now in `fonts.css` and `tokens.css`, with no script. The old `site/`
+  page is gone.
 - **Ready for a private repository.** CI runs on pull requests only (main is strict, so the
   merge commit's run repeated the PR's), the Python tests run in parallel (`pytest-xdist`,
   `-n auto`), the Postgres pass runs only the API modules instead of the whole suite again,

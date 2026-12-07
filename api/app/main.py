@@ -5,11 +5,13 @@ from __future__ import annotations
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from html import escape
 from pathlib import Path
+from urllib.parse import quote, urlencode, urlsplit
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from . import config
@@ -53,7 +55,13 @@ def _cors_origins() -> list[str]:
     raw = os.environ.get("EXAM_CORS_ORIGINS") or os.environ.get(
         "EXAM_WEB_URL", "http://localhost:5173"
     )
-    return [o.strip().rstrip("/") for o in raw.split(",") if o.strip()]
+    # An origin has no path: EXAM_WEB_URL is https://HOST/app in production.
+    origins = []
+    for o in (o.strip() for o in raw.split(",")):
+        if o:
+            parts = urlsplit(o)
+            origins.append(f"{parts.scheme}://{parts.netloc}" if parts.netloc else o.rstrip("/"))
+    return origins
 
 
 app.add_middleware(
@@ -117,14 +125,55 @@ def ready() -> dict:
 
 def mount_web(target: FastAPI, dist: Path | None = None) -> bool:
     """Serve the built web app from the API (one origin in production: first-party cookies,
-    no CORS). Mounted last so every API route wins. Returns whether a build was found."""
+    no CORS). Mounted last so every API route wins. Returns whether a build was found.
+
+    With the front page in the build (``landing.html``), ``/`` is the front page and the app
+    is at ``/app/`` (production sets ``EXAM_WEB_URL`` to ``https://HOST/app``); its bundle stays
+    under ``/static``. Without it, ``/`` is the app, as before."""
     directory = dist or (
         Path(os.environ["EXAM_WEB_DIST"]) if os.environ.get("EXAM_WEB_DIST") else None
     )
     if directory is None or not (directory / "index.html").is_file():
         return False
+    landing = directory / "landing.html"
+    if landing.is_file():
+        front = landing_html(landing.read_text(encoding="utf-8"))
+        app_page = (directory / "index.html").read_text(encoding="utf-8")
+
+        def front_page() -> HTMLResponse:
+            return HTMLResponse(front)
+
+        def app_shell() -> HTMLResponse:
+            return HTMLResponse(app_page, headers={"Cache-Control": "no-cache"})
+
+        def to_app() -> RedirectResponse:
+            return RedirectResponse("/app/", status_code=308)
+
+        def to_front() -> RedirectResponse:
+            return RedirectResponse("/", status_code=308)
+
+        target.add_api_route("/", front_page, methods=["GET", "HEAD"], include_in_schema=False)
+        target.add_api_route("/app/", app_shell, methods=["GET", "HEAD"], include_in_schema=False)
+        target.add_api_route("/app", to_app, methods=["GET", "HEAD"], include_in_schema=False)
+        for path in ("/landing.html", "/index.html"):
+            target.add_api_route(path, to_front, methods=["GET", "HEAD"], include_in_schema=False)
     target.mount("/", StaticFiles(directory=directory, html=True), name="web")
     return True
+
+
+def landing_html(page: str) -> str:
+    """The built front page with its Request access link filled in: an email to
+    ``EXAM_CONTACT_EMAIL``, or the sign-in page while no address is configured."""
+    email = os.environ.get("EXAM_CONTACT_EMAIL", "").strip()
+    if email:
+        query = urlencode(
+            {"subject": "Examsmith access", "body": "School:\nLevels I teach:\n"},
+            quote_via=quote,
+        )
+        href = f"mailto:{quote(email, safe='@')}?{query}"
+    else:
+        href = "/app/"
+    return page.replace("__REQUEST_ACCESS_HREF__", escape(href, quote=True))
 
 
 mount_web(app)

@@ -73,7 +73,7 @@ It's a **uv workspace**. Root `pyproject.toml` declares members `engine/`,
 | `engine/exam_engine/schemas/canonical-question.schema.json` | The canonical JSON Schema (currently **v1.17.0**) — single source of truth. **Package data** (KAN-258): ships in the wheel, resolved package-relative (env override `EXAM_SCHEMA_PATH`). |
 | `tests/` | pytest suite: per-blueprint `test_invariants_*.py` seed-sweeps (correctness authority) + shared `tests/invariants.py` helper + `tests/golden/*.jsonl` hand-verified regression anchors. |
 | `docs/` | Living refs at root (`SCHEMA.md`, `DIFFICULTY.md`, `CONTEXT.md`, `ROADMAP.md`) + `adr/` + `syllabus/`; `planning/` holds per-initiative planning (`mvp/` = V1–V7 design + slice plans + `PRD.md` + `background/`, `editor/` = the question-editor initiative). |
-| `site/` | Static landing page (`index.html`). |
+| `web/landing.html` | The public front page at `/` (Vite's second entry, `web/src/landing/landing.css` on the app's `fonts.css` and `tokens.css`; no script). `api/app/main.py` `mount_web` serves it at `/` with its Request access link filled from `EXAM_CONTACT_EMAIL`, and the app at `/app/` (production `EXAM_WEB_URL` = `https://HOST/app`). `web/public/og.png` is its share image. |
 
 A blueprint = declarative YAML (metadata, param schema, wording/solution
 templates, marks) + a named Python solver (`sample`/`solve`/`validate`, optional

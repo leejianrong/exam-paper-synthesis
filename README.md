@@ -80,7 +80,7 @@ flowchart LR
   hand-checked golden examples.
 
 The repository holds the engine (`engine/`), a FastAPI service (`api/`), the `mathgen` CLI
-(`cli/`), the Svelte web app (`web/`) and an old landing page (`site/`, not deployed).
+(`cli/`) and the Svelte web app with the public front page (`web/`).
 
 ## Hosting
 
