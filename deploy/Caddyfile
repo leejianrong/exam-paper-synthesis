@@ -2,5 +2,27 @@
 # Caddy gets and renews the Let's Encrypt certificate itself and redirects http → https.
 {$SITE_ADDRESS} {
 	encode zstd gzip
-	reverse_proxy app:8080
+	# Page-view counting (GoatCounter, docs/deploy/ANALYTICS.md): the counter's script and its
+	# endpoint are served from this origin, so the CSP stays 'self'. GoatCounter picks its site
+	# by Host, hence the rewrite to STATS_HOST.
+	@stats path /count /count.js
+	handle @stats {
+		reverse_proxy goatcounter:8080 {
+			header_up Host {$STATS_HOST:stats.localhost}
+			# GoatCounter trusts these before X-Forwarded-For; drop a visitor's own copies.
+			header_up -X-Real-Ip
+			header_up -Cf-Connecting-Ip
+		}
+	}
+	handle {
+		reverse_proxy app:8080
+	}
+}
+
+# The GoatCounter dashboard (it has its own sign-in). STATS_HOST needs a DNS A record pointing
+# at the droplet; unset, it is stats.localhost, which Caddy serves with its own local
+# certificate and no one can reach.
+{$STATS_HOST:stats.localhost} {
+	encode zstd gzip
+	reverse_proxy goatcounter:8080
 }

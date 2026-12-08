@@ -107,8 +107,14 @@ up to 30 days; the server keeps a record of that session (a scrambled copy of th
 expiry date). Two more first-party cookies live for at most 10 minutes while you sign in, to
 protect the sign-in step. There are no advertising or tracking cookies and no third-party
 analytics.</li>
+<li><strong>Front page visits</strong>: when someone opens the public front page, a counter we
+run on our own server notes the page, the site they came from, their browser, screen size and
+country, and whether they clicked Request access or Sign in. It sets no cookie and stores no IP
+address with the counts; to tell a repeat visit from a new one it holds the visitor's address
+and browser details for up to 8 hours, then forgets them. We never use it to identify anyone.
+The app itself is not counted.</li>
 <li><strong>Error logs</strong>: when something goes wrong, the server notes the error. It does
-not keep a log of each visit or of visitors' addresses.</li>
+not keep a log of visitors' addresses.</li>
 </ul>
 
 <h2>Information from Google</h2>
