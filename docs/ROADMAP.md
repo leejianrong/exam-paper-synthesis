@@ -173,7 +173,7 @@ cards built in parallel in treehouse worktrees, landed serially on green CI.
 Replaces the Fly.io + Neon hosting of ADR-0022 (ADR-0024). Owner's choices
 (2026-11-21): a 2 GB SGP1 droplet (1 GB to start, 2026-11-23); Caddy for TLS on `<ip>.sslip.io` until a domain is bought
 (the name must suit subjects beyond PSLE maths); Postgres 17 in a container with nightly
-`pg_dump` to DO Spaces; no Cloudflare yet; Google and GitHub sign-in; start with an empty
+`pg_dump` to DO Spaces (Cloudflare R2 since 2026-12-08); no Cloudflare in front yet; Google and GitHub sign-in; start with an empty
 database. The homelab k8s idea stays a possible later move.
 
 - **done** Compose stack: Caddy, app and Postgres 17 (`deploy/`), verified locally (EXA-178)

@@ -57,11 +57,14 @@ In the Cloudflare dashboard (R2 needs a payment method on the account even on th
 
 1. **R2 → Create bucket.** A name like `examsmith-backups`; location **Automatic** with the
    location hint **Asia-Pacific (APAC)**, so the dumps stay near the droplet (the privacy notice
-   says so); default storage class **Standard** (Infrequent Access charges for every read and
+   says so). A hint is best effort and is fixed when a bucket name is first created, even if
+   the bucket is deleted and made again: after creating it, check the bucket's Settings show
+   the location as APAC, and use a new name if not; default storage class **Standard** (Infrequent Access charges for every read and
    has a 30-day minimum). Leave public access off.
 2. **The bucket → Settings → Object lifecycle rules → Add rule:** name `expire-backups-14d`,
    applies to the whole bucket, *delete uploaded objects after 14 days*. Keep nothing else in the
-   bucket: the rule covers it all. (R2 may take up to a day past the 14 to act; the job's own
+   bucket: the rule covers it all. Leave R2's default rule that aborts unfinished multipart
+   uploads after 7 days. (R2 may take up to a day past the 14 to act; the job's own
    prune deletes them on time.)
 3. **R2 → Manage API tokens → Create API token:** permission **Object Read & Write**, applied to
    **that bucket only**, no expiry or a long one (when it expires, backups fail). Note the
