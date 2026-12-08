@@ -61,6 +61,15 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
 ### Added
 
+- **Question of the day shorts** (EXA-209). `marketing/shorts/make_short.py` turns one generated
+  question into a vertical video for YouTube Shorts, Instagram Reels and TikTok (1080 x 1920,
+  H.264 + AAC, 20 to 45 s): a title card, the question with its figure, a five-second "Pause and
+  try it" countdown, the worked steps one at a time, the boxed answer and an end card pointing to
+  examsmith.app. The question and steps are the engine's own print markup, screenshotted with
+  Playwright, so the maths matches the PDFs; captions are burned in. Deterministic for a
+  blueprint and seed; `--batch N` picks varied blueprints and seeds for a week of posts. Videos go
+  to the gitignored `marketing/shorts/out/`.
+
 - **A 1 GB droplet to start, created with doctl (EXA-184).** `deploy/provision.sh` makes the
   production droplet (Basic 1 GB, Singapore, Ubuntu 24.04) and its cloud firewall with `doctl`,
   and `deploy/cloud-init.yaml` prepares it on first boot: the deploy user and SSH hardening,

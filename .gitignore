@@ -53,3 +53,7 @@ test-results/
 *.swp
 .idea/
 .vscode/
+
+# Generated marketing videos (marketing/shorts): never committed.
+marketing/shorts/out/
+*.mp4

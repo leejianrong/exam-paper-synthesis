@@ -44,8 +44,8 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.mypy]
 python_version = "3.12"
-files = ["engine/exam_engine", "api/app", "cli/mathgen"]
-mypy_path = ["engine", "api", "cli"]
+files = ["engine/exam_engine", "api/app", "cli/mathgen", "marketing/shorts"]
+mypy_path = ["engine", "api", "cli", "marketing/shorts"]
 warn_unused_ignores = true
 no_implicit_optional = true
 warn_redundant_casts = true
