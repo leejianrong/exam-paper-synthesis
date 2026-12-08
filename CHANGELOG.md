@@ -70,6 +70,16 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
 ### Added
 
+- **Access requests from the front page.** `POST /access-requests` (no sign-in) takes an email
+  and a role (teacher, tutor, parent or other) as JSON (201, or 422 with a sentence) or as a
+  plain form (a 303 back to `/?requested=1#request`, `?request_error=1` or
+  `?request_error=rate`). Five requests per client address per 10 minutes; a filled-in
+  `website` honeypot is answered as a success and kept nowhere; a repeat from the same address
+  updates its row. The site's owners, the verified addresses in the new `EXAM_ADMIN_EMAILS`,
+  see the list at `#/requests` (Access requests in the account menu; `/auth/me` now says
+  `is_owner`) and can delete a row; to anyone else `GET` / `DELETE /access-requests` are a 404.
+  Stored in SQLite or Postgres like every store (`api/app/access_requests.py`, tests in
+  `tests/test_api_access_requests.py` and `web/src/lib/RequestsPage.test.ts`).
 - **Question of the day shorts** (EXA-209). `marketing/shorts/make_short.py` turns one generated
   question into a vertical video for YouTube Shorts, Instagram Reels and TikTok (1080 x 1920,
   H.264 + AAC, 20 to 45 s): a title card, the question with its figure, a five-second "Pause and
