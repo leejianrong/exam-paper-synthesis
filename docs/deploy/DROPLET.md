@@ -202,7 +202,7 @@ cd /opt/exam/deploy
 cp .env.example .env && chmod 600 .env
 nano .env    # HOST in SITE_ADDRESS and both URLs (EXAM_WEB_URL=https://HOST/app),
              # POSTGRES_PASSWORD (openssl rand -hex 24), the OAuth ids and secrets,
-             # the BACKUP_* values (BACKUPS.md)
+             # the BACKUP_* values (BACKUPS.md), STATS_HOST (ANALYTICS.md)
 docker compose pull --ignore-buildable
 docker compose up -d --build
 ```
