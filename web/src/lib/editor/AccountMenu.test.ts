@@ -38,6 +38,14 @@ describe('AccountMenu', () => {
     expect(open).toHaveBeenCalledWith('http://localhost:8000/privacy', '_blank', 'noopener')
   })
 
+  it('offers Access requests only to an owner', async () => {
+    session.set({ status: 'user', user: { id: 'u1', email: 'ann@example.com', name: 'Ann Lim', dev: false, is_owner: true } })
+    render(AccountMenu)
+    await openMenu()
+    await fireEvent.click(screen.getByRole('menuitem', { name: 'Access requests' }))
+    expect(location.hash).toBe('#/requests')
+  })
+
   it('offers only Settings to the development stub', async () => {
     session.set({ status: 'user', user: { id: 'local', email: null, name: 'Local', dev: true } })
     render(AccountMenu)

@@ -6,6 +6,7 @@
   import DocumentList from './lib/editor/DocumentList.svelte'
   import EditorPage from './lib/editor/EditorPage.svelte'
   import LoginPage from './lib/editor/LoginPage.svelte'
+  import RequestsPage from './lib/RequestsPage.svelte'
   import SettingsPage from './lib/SettingsPage.svelte'
   import { route } from './lib/router'
   import { loadSession, session } from './lib/session'
@@ -32,6 +33,9 @@
     <SettingsPage />
   {:else if $route.name === 'bank'}
     <BankPage />
+  {:else if $route.name === 'requests' && $session.status === 'user' && $session.user.is_owner}
+    <!-- anyone else gets what any unknown address gets: the papers list -->
+    <RequestsPage />
   {:else if $route.name === 'classic'}
     {#if $settings === null}
       <p class="boot">Loading…</p>

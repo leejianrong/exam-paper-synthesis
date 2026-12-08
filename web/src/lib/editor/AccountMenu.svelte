@@ -25,6 +25,10 @@
 
   const items = $derived<MenuItem[]>([
     { label: 'Settings', icon: 'settings', onSelect: () => (location.hash = '#/settings') },
+    // the site's owners only (the server says so; it refuses everyone else)
+    ...(user?.is_owner
+      ? [{ label: 'Access requests', onSelect: () => (location.hash = '#/requests') }]
+      : []),
     ...(user && !user.dev
       ? [
           {

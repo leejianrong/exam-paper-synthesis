@@ -121,6 +121,15 @@ CREATE TABLE IF NOT EXISTS export_events (
   at DOUBLE PRECISION NOT NULL
 );
 CREATE INDEX IF NOT EXISTS export_events_owner ON export_events(owner_id, at);
+
+CREATE TABLE IF NOT EXISTS access_requests (
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  role TEXT NOT NULL,
+  first_requested_at TIMESTAMPTZ NOT NULL,
+  last_requested_at TIMESTAMPTZ NOT NULL,
+  count INTEGER NOT NULL
+);
 """
 
 _SCHEMA_LOCK = 727274
@@ -211,6 +220,46 @@ class PgSettingsStore:
     def erase_owner(self, owner_id: str) -> None:
         with self.db.connection() as conn:
             conn.execute("DELETE FROM settings WHERE owner_id = %s", (owner_id,))
+
+
+# --- access requests (the front page's form) ----------------------------------------------
+
+
+class PgAccessRequestStore:
+    def __init__(self, db: Database):
+        self.db = db
+
+    def record(self, email: str, role: str) -> None:
+        from .access_requests import new_id
+
+        now = _now()
+        with self.db.connection() as conn:
+            conn.execute(
+                "INSERT INTO access_requests VALUES (%s,%s,%s,%s,%s,1) ON CONFLICT (email) "
+                "DO UPDATE SET role = EXCLUDED.role, "
+                "last_requested_at = EXCLUDED.last_requested_at, "
+                "count = access_requests.count + 1",
+                (new_id(), email, role, now, now),
+            )
+
+    def list(self) -> builtins.list[dict]:
+        with self.db.connection() as conn:
+            rows = conn.execute(
+                "SELECT * FROM access_requests ORDER BY last_requested_at DESC, id"
+            ).fetchall()
+        return [
+            {
+                **r,
+                "first_requested_at": _iso(r["first_requested_at"]),
+                "last_requested_at": _iso(r["last_requested_at"]),
+            }
+            for r in rows
+        ]
+
+    def delete(self, request_id: str) -> bool:
+        with self.db.connection() as conn:
+            cur = conn.execute("DELETE FROM access_requests WHERE id = %s", (request_id,))
+        return cur.rowcount > 0
 
 
 # --- documents ---------------------------------------------------------------------------

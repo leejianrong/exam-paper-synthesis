@@ -20,6 +20,7 @@ from fastapi import APIRouter, Cookie, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
 
 from . import ratelimit, usage
+from .access_requests import is_admin
 from .accounts import SESSION_TTL, AccountStore, get_account_store
 from .allowlist import allowed, is_invite_only
 from .auth import SESSION_COOKIE, current_owner
@@ -180,10 +181,22 @@ def me(request: Request, accounts: Accounts) -> dict:
     token = request.cookies.get(SESSION_COOKIE)
     user = accounts.user_for_session(token) if token else None
     if user is not None and allowed(user["email"], user["email_verified"]):
-        return {"id": user["id"], "email": user["email"], "name": user["name"], "dev": False}
+        return {
+            "id": user["id"],
+            "email": user["email"],
+            "name": user["name"],
+            "dev": False,
+            "is_owner": bool(user["email_verified"]) and is_admin(user["email"]),
+        }
     if os.environ.get("EXAM_DEV_AUTH") == "1":
         owner = (request.headers.get("x-dev-owner") or "local").strip()
-        return {"id": owner, "email": None, "name": "Local development", "dev": True}
+        return {
+            "id": owner,
+            "email": None,
+            "name": "Local development",
+            "dev": True,
+            "is_owner": is_admin(owner),
+        }
     raise HTTPException(status_code=401, detail="authentication required")
 
 

@@ -26,6 +26,16 @@ SESSION_COOKIE = "exam_session"
 
 
 def current_owner(request: Request, x_dev_owner: str | None = Header(default=None)) -> str:
+    return _identity(request, x_dev_owner)[0]
+
+
+def current_email(request: Request, x_dev_owner: str | None = Header(default=None)) -> str | None:
+    """The signed-in account's verified email (None when it has none), else 401. Under the
+    development stub, the ``X-Dev-Owner`` value when it is an address."""
+    return _identity(request, x_dev_owner)[1]
+
+
+def _identity(request: Request, x_dev_owner: str | None) -> tuple[str, str | None]:
     token = request.cookies.get(SESSION_COOKIE)
     if token:
         from .accounts import get_account_store  # lazy: no account DB for anonymous requests
@@ -33,10 +43,10 @@ def current_owner(request: Request, x_dev_owner: str | None = Header(default=Non
         user = get_account_store().user_for_session(token)
         # EXA-186: a session of an address taken off the invite list stops working at once.
         if user is not None and allowed(user["email"], user["email_verified"]):
-            return user["id"]
+            return user["id"], user["email"] if user["email_verified"] else None
     if os.environ.get("EXAM_DEV_AUTH") != "1":
         raise HTTPException(status_code=401, detail="authentication required")
     owner = (x_dev_owner or "local").strip()
     if not _OWNER_RE.match(owner):
         raise HTTPException(status_code=400, detail="invalid X-Dev-Owner")
-    return owner
+    return owner, owner if "@" in owner else None

@@ -9,6 +9,7 @@ describe('parseHash', () => {
     expect(parseHash('#/classic')).toEqual({ name: 'classic' })
     expect(parseHash('#/settings')).toEqual({ name: 'settings' })
     expect(parseHash('#/bank')).toEqual({ name: 'bank' })
+    expect(parseHash('#/requests')).toEqual({ name: 'requests' })
   })
   it('falls back to the list for anything else (no path injection)', () => {
     expect(parseHash('#/docs/../../x')).toEqual({ name: 'list' })
