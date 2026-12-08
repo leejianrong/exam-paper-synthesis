@@ -19,6 +19,8 @@ export interface SessionUser {
   name: string | null
   /** The local development stub (no sign-in, no sign-out). */
   dev: boolean
+  /** The account may read the front page's access requests (EXAM_ADMIN_EMAILS). */
+  is_owner?: boolean
 }
 
 /** `anon` with `unreachable`: `/auth/me` got no answer (offline, or the server restarting), so

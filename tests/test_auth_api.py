@@ -263,6 +263,7 @@ def test_dev_stub_still_works_when_enabled_and_a_session_wins_over_it(monkeypatc
         "email": None,
         "name": "Local development",
         "dev": True,
+        "is_owner": False,
     }
     assert anon.get("/auth/providers").json()["dev"] is True
     a = make_client(GOOGLE_OK)

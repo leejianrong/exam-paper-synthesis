@@ -16,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import config
 from .csp import EXEMPT_PATHS, content_security_policy
+from .routes_access_requests import router as access_requests_router
 from .routes_account import router as account_router
 from .routes_assets import router as assets_router
 from .routes_auth import router as auth_router
@@ -102,6 +103,7 @@ app.include_router(convert_router)
 app.include_router(papers_router)
 app.include_router(render_router)
 app.include_router(legal_router)
+app.include_router(access_requests_router)
 
 
 @app.get("/health")
