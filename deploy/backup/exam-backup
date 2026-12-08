@@ -10,7 +10,7 @@
 #   exam-backup counts           rows per table, to compare before and after a restore
 #
 # Connection settings come from the environment (PGHOST, PGUSER, PGPASSWORD, PGDATABASE) and the
-# bucket from rclone's (RCLONE_CONFIG_SPACES_*), so no secret is ever on a command line or logged.
+# bucket from rclone's (RCLONE_CONFIG_STORE_*), so no secret is ever on a command line or logged.
 set -eu
 
 # The privacy notice promises each backup is deleted after 14 days: change the two together.
@@ -25,8 +25,8 @@ fail() {
 }
 
 dest() {
-	[ -n "${SPACES_BUCKET:-}" ] || fail "SPACES_BUCKET is not set (deploy/.env)"
-	echo "spaces:$SPACES_BUCKET/${BACKUP_PATH:-db}"
+	[ -n "${BACKUP_BUCKET:-}" ] || fail "BACKUP_BUCKET is not set (deploy/.env)"
+	echo "store:$BACKUP_BUCKET/${BACKUP_PATH:-db}"
 }
 
 # Nightly dumps only: "pre-restore-…" safety dumps are never "latest".
@@ -53,7 +53,7 @@ now() {
 	pg_restore -f /dev/null "$tmp/$name" || fail "the dump does not read back"
 	size=$(wc -c <"$tmp/$name")
 	# One PUT (or a multipart upload completed at the end): the object appears whole or not at all.
-	rclone copyto --s3-no-check-bucket "$tmp/$name" "$d/$name" || fail "upload to $d failed"
+	rclone copyto "$tmp/$name" "$d/$name" || fail "upload to $d failed"
 	log "backup: uploaded $d/$name ($size bytes)"
 }
 
@@ -77,8 +77,9 @@ prune() {
 schedule() {
 	at="${BACKUP_TIME:-03:00}"
 	case "$at" in [01][0-9]:[0-5][0-9] | 2[0-3]:[0-5][0-9]) ;; *) fail "BACKUP_TIME must be HH:MM, got '$at'" ;; esac
-	for v in SPACES_BUCKET RCLONE_CONFIG_SPACES_ACCESS_KEY_ID RCLONE_CONFIG_SPACES_SECRET_ACCESS_KEY; do
-		eval "[ -n \"\${$v:-}\" ]" || fail "$v is empty: set the SPACES_* values in deploy/.env"
+	for v in BACKUP_BUCKET RCLONE_CONFIG_STORE_ENDPOINT RCLONE_CONFIG_STORE_ACCESS_KEY_ID \
+		RCLONE_CONFIG_STORE_SECRET_ACCESS_KEY; do
+		eval "[ -n \"\${$v:-}\" ]" || fail "$v is empty: set the BACKUP_* values in deploy/.env"
 	done
 	# Left by a dump that was killed part way.
 	rm -rf "$work"

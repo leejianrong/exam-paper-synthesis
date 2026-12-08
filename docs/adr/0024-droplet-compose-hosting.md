@@ -28,7 +28,7 @@ no code change.
   service has a memory limit sized for the 1 GB box, raised from `.env` after a resize.
 - **Database:** Postgres in the stack, not a managed database: cheapest, and the app's pool needs
   at most 5 connections. Nightly `pg_dump` to a DigitalOcean Spaces bucket, with a rehearsed
-  restore (`docs/deploy/BACKUPS.md`). SQLite in production was considered and rejected: it
+  restore (since 2026-12-08 a Cloudflare R2 bucket instead: same S3 API, free at this size) (`docs/deploy/BACKUPS.md`). SQLite in production was considered and rejected: it
   would need an opt-in past the production gate now and a copy to Postgres later, while the
   Postgres code already exists.
 - **Hostname:** `<droplet-ip>.sslip.io` until a domain is bought. The product will grow beyond

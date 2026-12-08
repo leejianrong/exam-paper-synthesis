@@ -1,5 +1,5 @@
 #!/bin/sh
-# Restore the stack's database from a dump in Spaces (EXA-180; docs/deploy/BACKUPS.md).
+# Restore the stack's database from a dump in the backup bucket (EXA-180; docs/deploy/BACKUPS.md).
 #
 #   ./restore.sh                  the newest nightly dump
 #   ./restore.sh exam-20261121T190000Z.dump
