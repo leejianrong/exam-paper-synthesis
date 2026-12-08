@@ -73,18 +73,14 @@ main > section,
   text-decoration: none;
 }
 .brand-mark {
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
 }
 .brand-mark rect {
   fill: var(--verify);
 }
 .brand-mark path {
-  fill: none;
-  stroke: var(--on-accent);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  fill: var(--on-accent);
 }
 .signin {
   font-weight: 600;
