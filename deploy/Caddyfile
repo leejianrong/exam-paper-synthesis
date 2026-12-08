@@ -9,6 +9,9 @@
 	handle @stats {
 		reverse_proxy goatcounter:8080 {
 			header_up Host {$STATS_HOST:stats.localhost}
+			# GoatCounter trusts these before X-Forwarded-For; drop a visitor's own copies.
+			header_up -X-Real-Ip
+			header_up -Cf-Connecting-Ip
 		}
 	}
 	handle {

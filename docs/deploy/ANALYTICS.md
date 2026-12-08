@@ -2,8 +2,11 @@
 
 The public front page counts its visits with [GoatCounter](https://www.goatcounter.com/), run
 by us in the stack (`goatcounter` service in `deploy/compose.yaml`), not the hosted service.
-It sets no cookies and stores no IP addresses: a visit is a path, a referrer, a browser and
-screen size and a country, and returning visitors are told apart by a hash that changes daily.
+It sets no cookies and stores no IP address with the counts: a visit is a path, a referrer, a
+browser and screen size and a country. To tell a repeat visit from a new one, GoatCounter holds
+the visitor's IP address and user agent in memory for up to 8 hours (written to its database
+only if the service stops in that time, and deleted at the next start); bot visits keep their
+user agent.
 The signed-in app is not counted.
 
 What is counted:
@@ -21,21 +24,29 @@ How it fits together:
   `Host: STATS_HOST`, so the script and its beacons are same-origin and the CSP stays `'self'`.
 - The dashboard is at `https://STATS_HOST` (it has its own sign-in). The counts live in a
   SQLite file on the `goatcounter_data` volume and are not backed up.
-- Memory: one Go binary, about 20–30 MB; the container is capped at 64 MB.
+- Memory: one Go binary, about 20–30 MB idle; the container is capped at 96 MB with
+  `GOMEMLIMIT=72MiB`.
+- Caddy strips any `X-Real-Ip` or `Cf-Connecting-Ip` a visitor sends, so GoatCounter takes the
+  address from `X-Forwarded-For` (Caddy's own), and a visitor cannot fake theirs.
 
 ## Set up (once)
+
+Create the site *before* the service starts: until a site exists, GoatCounter shows a set-up
+form to anyone who opens `STATS_HOST`.
 
 1. In Cloudflare DNS for `examsmith.app`, add an **A** record `stats` → the droplet's IPv4,
    **DNS only** (grey cloud), so Caddy can get its certificate.
 2. In `deploy/.env`: `STATS_HOST=stats.examsmith.app`.
-3. `docker compose up -d` (starts `goatcounter`, reloads Caddy with the new site).
-4. Create the site and your login (the password is asked for, never typed on the command line):
+3. Create the site and your login with a one-off container (the password is asked for, never
+   typed on the command line):
 
    ```sh
-   docker compose exec -it goatcounter goatcounter db create site \
+   docker compose pull goatcounter
+   docker compose run --rm -it goatcounter db create site \
      -db sqlite+/home/goatcounter/goatcounter-data/goatcounter.sqlite3 \
      -vhost stats.examsmith.app -user.email you@example.com
    ```
 
-5. Open `https://stats.examsmith.app`, sign in, and in **Settings** turn on "Ignore IPs" for
-   your own address if you like. Load `https://examsmith.app/`: the visit shows within a minute.
+4. `docker compose up -d` (starts `goatcounter`, reloads Caddy with the new site).
+5. Open `https://stats.examsmith.app` and sign in. Load `https://examsmith.app/`: the visit
+   shows within a minute.

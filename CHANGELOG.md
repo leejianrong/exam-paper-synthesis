@@ -20,7 +20,7 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 ### Added
 
 - **Page-view counts for the front page** (EXA-208). A self-hosted, cookieless GoatCounter in
-  the stack (`goatcounter` service, ~20–30 MB) counts visits to `/` and clicks on Request
+  the stack (`goatcounter` service, ~20–30 MB idle, capped at 96 MB) counts visits to `/` and clicks on Request
   access and Sign in. Caddy serves its script and endpoint same-origin (`/count.js`, `/count`),
   so the CSP is unchanged; the dashboard is at `STATS_HOST`. Only production builds on a real
   host load the script (`web/src/landing/analytics.ts`). The privacy notice describes it.
