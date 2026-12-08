@@ -20,6 +20,7 @@ services:
       - "${HTTPS_PORT:-443}:443/udp"
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env}
+      STATS_HOST: ${STATS_HOST:-stats.localhost}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
@@ -116,7 +117,22 @@ services:
     stop_grace_period: 2m
     mem_limit: 128m
 
+  # Cookieless page-view counts for the public pages (docs/deploy/ANALYTICS.md): one Go binary
+  # on SQLite, ~20-30 MB idle. Caddy routes /count and /count.js to it, and STATS_HOST (its dashboard).
+  # The counts are not backed up: losing them loses nothing a user gave us.
+  goatcounter:
+    image: arp242/goatcounter:2.7
+    restart: unless-stopped
+    command: ["serve", "-automigrate", "-listen", ":8080", "-tls", "http",
+              "-db", "sqlite+/home/goatcounter/goatcounter-data/goatcounter.sqlite3"]
+    environment:
+      GOMEMLIMIT: 72MiB
+    volumes:
+      - goatcounter_data:/home/goatcounter/goatcounter-data
+    mem_limit: 96m
+
 volumes:
   pgdata:
+  goatcounter_data:
   caddy_data:
   caddy_config:
