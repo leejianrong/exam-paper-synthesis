@@ -5,6 +5,7 @@
 import re
 from pathlib import Path
 
+from app.main import REQUEST_STATUS_MARKER, landing_html
 from exam_engine import own_question
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -22,10 +23,15 @@ def test_the_front_page_does_not_link_to_the_repo():
     assert "github.com/leejianrong" not in FRONT
 
 
-def test_every_request_access_button_is_filled_in_by_the_server():
-    # api/app/main.py landing_html replaces the placeholder; the page has one action.
-    assert FRONT.count('href="__REQUEST_ACCESS_HREF__"') == 2
-    assert FRONT.count(">Request access</a>") == 2
+def test_the_one_action_is_the_request_access_form():
+    # Two copies of the same form (hero and the final section), posting to the API; the
+    # server fills the final form's status after a no-JavaScript post (api/app/main.py).
+    assert FRONT.count('<form class="request" action="/access-requests" method="post"') == 2
+    assert FRONT.count(">Request an invite</button>") == 2
+    assert FRONT.count(REQUEST_STATUS_MARKER) == 1
+    received = landing_html(FRONT, "received")
+    assert REQUEST_STATUS_MARKER not in received and 'data-outcome="received">Thanks.' in received
+    assert "mailto:" not in FRONT
 
 
 def test_the_coverage_the_front_page_states_is_the_engines():

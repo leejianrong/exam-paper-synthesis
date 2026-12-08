@@ -118,15 +118,11 @@ h1 {
   font-size: 1.1875rem;
   color: var(--ink-soft);
 }
-.cta-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s3) var(--s6);
-  margin: var(--s8) 0 0;
-}
 .cta {
   display: inline-block;
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
   padding: 14px 26px;
   border-radius: var(--r-md);
   background: var(--verify);
@@ -139,9 +135,146 @@ h1 {
 .cta:hover {
   background: var(--verify-ink);
 }
-.cta-note {
+
+/* the Request access form (hero and final section) */
+.request {
+  margin: var(--s8) 0 0;
+  max-width: 46rem;
+}
+.request-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--s4);
+}
+.request-row[hidden] {
+  display: none;
+}
+.label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.field {
+  flex: 1 1 16rem;
+}
+.field input {
+  width: 100%;
+  padding: 13px 14px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--page);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.field input:focus-visible {
+  outline: 2px solid var(--verify);
+  outline-offset: 1px;
+}
+.roles {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.roles legend {
+  padding: 0;
+}
+.role-options {
+  display: flex;
+}
+.roles label {
+  position: relative;
+  padding: 12px 14px;
+  background: var(--page);
+  border: 1px solid var(--line);
+  margin-left: -1px;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+.roles label:first-of-type {
+  margin-left: 0;
+  border-radius: var(--r-md) 0 0 var(--r-md);
+}
+.roles label:last-of-type {
+  border-radius: 0 var(--r-md) var(--r-md) 0;
+}
+.roles input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.roles label:has(input:checked) {
+  z-index: 1;
+  background: var(--verify-soft);
+  border-color: var(--verify);
+  color: var(--verify-ink);
+  font-weight: 600;
+}
+.roles label:has(input:focus-visible) {
+  outline: 2px solid var(--verify);
+  outline-offset: 2px;
+}
+.trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.form-status:empty {
+  /* hidden but still in the accessibility tree, so the first message is announced */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  margin: 0;
+  padding: 0;
+}
+.form-status {
+  margin: var(--s4) 0 0;
+  padding: var(--s3) var(--s4);
+  border-radius: var(--r-md);
+  background: var(--mark-soft);
+  color: var(--ink);
+}
+.form-status[data-outcome='received'] {
+  background: var(--verify-soft);
+  color: var(--verify-ink);
+  font-weight: 600;
+}
+.form-note {
+  margin: var(--s3) 0 0;
   color: var(--ink-faint);
   font-size: 0.9375rem;
+}
+
+/* phone-width bar while no form is on screen (request.ts) */
+.sticky-cta {
+  display: none;
+}
+@media (max-width: 640px) {
+  .sticky-cta:not([hidden]) {
+    display: block;
+    position: fixed;
+    left: var(--s4);
+    right: var(--s4);
+    bottom: var(--s4);
+    z-index: 5;
+    padding: 14px;
+    text-align: center;
+    border-radius: var(--r-md);
+    background: var(--verify);
+    color: var(--on-accent);
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: var(--shadow);
+  }
 }
 
 /* the sample: the real printed paper and key, with the teacher's red tick */
@@ -190,6 +323,17 @@ h1 {
   }
   html {
     scroll-behavior: auto;
+  }
+}
+.narrow-only {
+  display: none;
+}
+@media (max-width: 640px) {
+  .wide-only {
+    display: none;
+  }
+  .narrow-only {
+    display: inline;
   }
 }
 figcaption {
@@ -271,6 +415,21 @@ code {
   color: var(--ink);
 }
 
+.inline-cta {
+  margin: var(--s6) 0 0;
+  font-weight: 600;
+}
+.inline-cta a::after {
+  content: ' →';
+}
+
+.parents p {
+  max-width: 44rem;
+  margin: var(--s4) 0 0;
+  font-size: 1.125rem;
+  color: var(--ink-soft);
+}
+
 .covers-lead {
   max-width: 44rem;
   margin: var(--s4) 0 0;
@@ -294,7 +453,7 @@ code {
 
 .faq dl {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--s6);
   margin: var(--s8) 0 0;
 }
@@ -314,11 +473,11 @@ dd {
   box-shadow: var(--shadow);
   padding: clamp(28px, 5vw, 56px);
 }
-.final > p:not(.cta-row) {
+.final > p {
   margin: var(--s3) 0 0;
   color: var(--ink-soft);
 }
-.final .cta-row {
+.final .request {
   margin-top: var(--s6);
 }
 
@@ -356,5 +515,10 @@ dd {
   }
   .sample {
     margin-top: 40px;
+  }
+}
+@media (max-width: 640px) {
+  .foot {
+    padding-bottom: 96px; /* room for the sticky bar */
   }
 }

@@ -3,17 +3,17 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Examsmith: maths papers and answer keys, ready to print</title>
+    <title>Examsmith: P5 and P6 maths papers with answer keys you can trust</title>
     <meta
       name="description"
-      content="Generate Singapore P5 and P6 maths papers in the school format, with worked answer keys and marking schemes. Every answer is worked out by the program that wrote the question."
+      content="Set a full Singapore P5 or P6 maths paper in minutes, in the school format, with a worked answer key and marking scheme. Every answer is worked out by the program that set the question."
     />
     <link rel="canonical" href="https://examsmith.app/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Examsmith" />
     <meta property="og:url" content="https://examsmith.app/" />
-    <meta property="og:title" content="Examsmith: maths papers and answer keys, ready to print" />
+    <meta property="og:title" content="Examsmith: maths papers in minutes, with answer keys you don't have to check" />
     <meta
       property="og:description"
       content="Singapore P5 and P6 maths papers with worked answer keys. Every answer is worked out, not guessed."
@@ -42,31 +42,53 @@
     <main id="main">
       <section class="hero" aria-labelledby="hero-h">
         <div class="hero-text">
-          <h1 id="hero-h">Maths papers and answer keys, ready to print.</h1>
+          <h1 id="hero-h">Maths papers in minutes, with answer keys you don't have to check.</h1>
           <p class="sub">
-            Pick a paper and a level, and Examsmith sets a full Singapore P5 or P6 maths paper in
-            the school format. Every answer in the key is worked out by the program that wrote the
-            question, so it is the solution to the question on the page.
+            For teachers and tutors setting Singapore P5 and P6 maths. Pick the paper and the
+            level, and Examsmith sets every question in the school format, with a worked answer
+            key and marking scheme to match.
           </p>
-          <p class="cta-row">
-            <a class="cta" href="__REQUEST_ACCESS_HREF__" data-goatcounter-click="request-access">Request access</a>
-            <span class="cta-note">Examsmith is invite-only for now. Already invited? <a href="/app/">Sign in</a>.</span>
-          </p>
+          <form class="request" action="/access-requests" method="post" data-request-form>
+            <div class="request-row">
+              <label class="field">
+                <span class="label">Email</span>
+                <input type="email" name="email" autocomplete="email" required maxlength="254" placeholder="you@example.com" />
+              </label>
+              <fieldset class="roles">
+                <legend class="label">I am a</legend>
+                <div class="role-options">
+                  <label><input type="radio" name="role" value="teacher" checked /> Teacher</label>
+                  <label><input type="radio" name="role" value="tutor" /> Tutor</label>
+                  <label><input type="radio" name="role" value="parent" /> Parent</label>
+                </div>
+              </fieldset>
+              <label class="trap" aria-hidden="true">Website <input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
+              <button class="cta" type="submit" data-goatcounter-click="request-access">Request an invite</button>
+            </div>
+            <p class="form-status" role="status" aria-live="polite"></p>
+            <p class="form-note">Invite-only for now. Already invited? <a href="/app/">Sign in</a>.</p>
+          </form>
         </div>
 
         <figure class="sample">
           <div class="sheet">
-            <img
-              src="/src/landing/sample-paper-and-key.png"
-              width="1420"
-              height="999"
-              alt="A generated Primary 6 question about water in a tank, with a line graph, as printed on the student paper (left), and the same question in the answer key with each working step and its method and answer marks (right)"
-            />
+            <picture>
+              <source media="(max-width: 640px)" srcset="/src/landing/sample-key.png" width="672" height="730" />
+              <img
+                src="/src/landing/sample-paper-and-key.png"
+                width="1420"
+                height="999"
+                alt="A generated Primary 6 question about water flowing into a barrel, with a line graph: the student's page with answer lines, and the same question in the answer key with each working step and its method and answer marks"
+              />
+            </picture>
             <svg class="tick" viewBox="0 0 120 90" aria-hidden="true">
               <path d="M8 52 C 20 58, 30 68, 40 80 C 58 50, 82 22, 112 6" />
             </svg>
           </div>
-          <figcaption>Question 9 of a generated P6 Paper 2: the student's page and the answer key, as they print.</figcaption>
+          <figcaption>
+            <span class="wide-only">Question 9 of a generated P6 Paper 2: the student's page and the answer key, as they print.</span>
+            <span class="narrow-only">Question 9 of a generated P6 Paper 2, as it prints in the answer key.</span>
+          </figcaption>
         </figure>
       </section>
 
@@ -74,14 +96,14 @@
         <h2 id="why-h">Why the answer key is right</h2>
         <div class="why-body">
           <p>
-            No AI language model writes the maths. Each kind of question is a small program that
-            picks the numbers, solves the question step by step and writes the marking scheme from
+            No AI chatbot writes the maths. Each kind of question is a small program that picks
+            the numbers, solves the question step by step and writes the marking scheme from
             those steps.
           </p>
           <p>
-            A separate test for each kind of question solves its generated questions again, a
-            different way: from the figure as drawn, from the numbers in the question, or by trying
-            every possibility. Nothing ships until the two agree.
+            A separate test for each kind of question solves its questions again, a different
+            way: from the figure as drawn, from the numbers in the question, or by trying every
+            possibility. Nothing ships until the two agree.
           </p>
           <p>
             Change a question's wording and Examsmith marks it <strong>Not verified</strong>, so you
@@ -104,18 +126,29 @@
           <li>
             <h3>Make it yours</h3>
             <p>
-              Swap a question for another on the same topic, lock the ones you like, change names and
-              numbers, or write your own questions and keep them in your question bank.
+              Swap a question for another on the same topic, lock the ones you like, change names
+              and numbers, or add your own questions. Generate again for a fresh paper for every
+              class or student.
             </p>
           </li>
           <li>
             <h3>Print the paper and the key</h3>
             <p>
-              Export both as PDF, or as Word to keep editing. Booklet A, Booklet B and Paper 2 of one
-              exam can share a single answer key.
+              Export both as PDF, or as Word to keep editing. Booklet A, Booklet B and Paper 2 of
+              one exam can share a single answer key.
             </p>
           </li>
         </ol>
+        <p class="inline-cta"><a href="#request">Request an invite</a></p>
+      </section>
+
+      <section class="parents" aria-labelledby="parents-h">
+        <h2 id="parents-h">For parents: practice you can mark at home</h2>
+        <p>
+          Print a paper for your child, then mark it with the key. Switch the key to its worked
+          style and every answer shows its working steps and where the marks go, so you can see
+          where a method went wrong, even if it has been years since you did PSLE maths yourself.
+        </p>
       </section>
 
       <section class="covers" aria-labelledby="covers-h">
@@ -151,14 +184,13 @@
       </section>
 
       <section class="faq" aria-labelledby="faq-h">
-        <h2 id="faq-h">Questions teachers ask</h2>
+        <h2 id="faq-h">Common questions</h2>
         <dl>
           <div>
-            <dt>Can I add my own questions?</dt>
+            <dt>Can each student get a different paper?</dt>
             <dd>
-              Yes. Write them in the paper like any document, with images and equations, and save
-              the good ones to your question bank. Examsmith shows them as your own, not as
-              verified.
+              Yes. Every paper is generated fresh, with new numbers and a new mix of questions,
+              each with its own answer key.
             </dd>
           </div>
           <div>
@@ -167,6 +199,14 @@
               It prints a cover page with the examiner's table, section headers, numbered pages
               with "Go on", marks in brackets and a marking strip, in black and white for the
               photocopier.
+            </dd>
+          </div>
+          <div>
+            <dt>Can I add my own questions?</dt>
+            <dd>
+              Yes. Write them in the paper like any document, with images and equations, and save
+              the good ones to your question bank. Examsmith shows them as your own, not as
+              verified.
             </dd>
           </div>
           <div>
@@ -179,14 +219,38 @@
         </dl>
       </section>
 
-      <section class="final" aria-labelledby="final-h">
-        <h2 id="final-h">Set your next paper with Examsmith</h2>
-        <p>Email to ask for an invite. Tell us your school and the levels you teach.</p>
-        <p class="cta-row">
-          <a class="cta" href="__REQUEST_ACCESS_HREF__" data-goatcounter-click="request-access">Request access</a>
+      <section class="final" id="request" aria-labelledby="final-h">
+        <h2 id="final-h">Ask for an invite</h2>
+        <p>
+          Examsmith is opening to new users a few at a time. Leave your email and we'll write to
+          you when your invite is ready.
         </p>
+        <form class="request" action="/access-requests" method="post" data-request-form>
+          <div class="request-row">
+            <label class="field">
+              <span class="label">Email</span>
+              <input type="email" name="email" autocomplete="email" required maxlength="254" placeholder="you@example.com" />
+            </label>
+            <fieldset class="roles">
+              <legend class="label">I am a</legend>
+              <div class="role-options">
+                <label><input type="radio" name="role" value="teacher" checked /> Teacher</label>
+                <label><input type="radio" name="role" value="tutor" /> Tutor</label>
+                <label><input type="radio" name="role" value="parent" /> Parent</label>
+              </div>
+            </fieldset>
+            <label class="trap" aria-hidden="true">Website <input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
+            <button class="cta" type="submit" data-goatcounter-click="request-access">Request an invite</button>
+          </div>
+          <p class="form-status" role="status" aria-live="polite"><!--request-status--></p>
+          <p class="form-note">
+            We use your email only to reply about access. See the <a href="/privacy">privacy notice</a>.
+          </p>
+        </form>
       </section>
     </main>
+
+    <a class="sticky-cta" href="#request" data-sticky-cta hidden>Request an invite</a>
 
     <footer class="foot">
       <span>© 2026 Examsmith</span>

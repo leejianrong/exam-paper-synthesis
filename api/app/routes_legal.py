@@ -107,6 +107,9 @@ up to 30 days; the server keeps a record of that session (a scrambled copy of th
 expiry date). Two more first-party cookies live for at most 10 minutes while you sign in, to
 protect the sign-in step. There are no advertising or tracking cookies and no third-party
 analytics.</li>
+<li><strong>Invite requests</strong>: if you ask for an invite on the front page, your email
+address and whether you are a teacher, tutor or parent, to reply to you. We delete a request
+once we have dealt with it, or sooner if you ask.</li>
 <li><strong>Front page visits</strong>: when someone opens the public front page, a counter we
 run on our own server notes the page, the site they came from, their browser, screen size and
 country, and whether they clicked Request access or Sign in. It sets no cookie and stores no IP

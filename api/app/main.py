@@ -7,7 +7,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from html import escape
 from pathlib import Path
-from urllib.parse import quote, urlencode, urlsplit
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -139,11 +139,19 @@ def mount_web(target: FastAPI, dist: Path | None = None) -> bool:
         return False
     landing = directory / "landing.html"
     if landing.is_file():
-        front = landing_html(landing.read_text(encoding="utf-8"))
+        page = landing.read_text(encoding="utf-8")
+        fronts = {outcome: landing_html(page, outcome) for outcome in (None, *REQUEST_OUTCOMES)}
         app_page = (directory / "index.html").read_text(encoding="utf-8")
 
-        def front_page() -> HTMLResponse:
-            return HTMLResponse(front)
+        def front_page(request: Request) -> HTMLResponse:
+            # After a no-JavaScript Request access post (/access-requests redirects back here).
+            q = request.query_params
+            outcome = None
+            if q.get("requested") == "1":
+                outcome = "received"
+            elif "request_error" in q:
+                outcome = "rate" if q["request_error"] == "rate" else "invalid"
+            return HTMLResponse(fronts[outcome])
 
         def app_shell() -> HTMLResponse:
             return HTMLResponse(app_page, headers={"Cache-Control": "no-cache"})
@@ -163,19 +171,33 @@ def mount_web(target: FastAPI, dist: Path | None = None) -> bool:
     return True
 
 
-def landing_html(page: str) -> str:
-    """The built front page with its Request access link filled in: an email to
-    ``EXAM_CONTACT_EMAIL``, or the sign-in page while no address is configured."""
-    email = os.environ.get("EXAM_CONTACT_EMAIL", "").strip()
-    if email:
-        query = urlencode(
-            {"subject": "Examsmith access", "body": "School:\nLevels I teach:\n"},
-            quote_via=quote,
-        )
-        href = f"mailto:{quote(email, safe='@')}?{query}"
-    else:
-        href = "/app/"
-    return page.replace("__REQUEST_ACCESS_HREF__", escape(href, quote=True))
+# What the front page says after a no-JavaScript Request access post; the same sentences as
+# web/src/landing/request.ts.
+REQUEST_OUTCOMES = {
+    "received": "Thanks. We've got your request and will email you when your invite is ready.",
+    "invalid": "That email address doesn’t look right. Check it and try again.",
+    "rate": "Too many requests from this connection. Try again in a few minutes.",
+}
+
+
+# The final form's empty status line in web/landing.html (tests/test_site_page.py checks it is
+# there, so a reworded page cannot silently stop showing outcomes).
+REQUEST_STATUS_MARKER = (
+    '<p class="form-status" role="status" aria-live="polite"><!--request-status--></p>'
+)
+
+
+def landing_html(page: str, outcome: str | None = None) -> str:
+    """The built front page, with the outcome of a no-JavaScript Request access post (if any)
+    in the final form's status line."""
+    if outcome is None:
+        return page
+    kind = "received" if outcome == "received" else "error"
+    filled = (
+        f'<p class="form-status" role="status" aria-live="polite" data-outcome="{kind}">'
+        f"{escape(REQUEST_OUTCOMES[outcome])}</p>"
+    )
+    return page.replace(REQUEST_STATUS_MARKER, filled)
 
 
 mount_web(app)
