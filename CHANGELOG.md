@@ -19,6 +19,12 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
 ### Changed
 
+- **Backups go to Cloudflare R2 instead of DigitalOcean Spaces** (free at this size). The
+  backup job's settings are now `BACKUP_BUCKET`, `BACKUP_S3_ENDPOINT`,
+  `BACKUP_S3_ACCESS_KEY_ID` and `BACKUP_S3_SECRET_ACCESS_KEY`; rclone's remote is `store:`
+  (provider Cloudflare, region `auto`, no bucket check, since the token is scoped to one
+  bucket). `docs/deploy/BACKUPS.md` covers the bucket, its 14-day lifecycle rule and the
+  token, and the privacy notice says where the backups are kept (updated 8 December 2026).
 - **A front page at examsmith.app.** `/` is now a public page: what Examsmith does, a generated
   question beside its answer key, why the key is right, the three steps, the topics covered and
   common questions, with one action, Request access (an email to `EXAM_CONTACT_EMAIL`, filled in

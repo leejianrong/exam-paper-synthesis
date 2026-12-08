@@ -13,7 +13,7 @@ is the checklist below it. Hosting: one DigitalOcean droplet running Docker Comp
   it, and on main pushes `ghcr.io/leejianrong/exam-paper-synthesis:latest` and `:sha-<commit>`.
 - **The stack** (`deploy/compose.yaml`): Caddy (automatic TLS, the only published ports) → the
   app (`shm_size` 256 MB for Chromium, a memory limit, a health check) → Postgres 17 on a
-  volume; a nightly backup to DigitalOcean Spaces. `deploy/.env.example` lists every value.
+  volume; a nightly backup to a Cloudflare R2 bucket. `deploy/.env.example` lists every value.
 - **Refuses to boot unsafe** (`EXAM_ENV=production`, set in the image): dev identity stub on,
   no `EXAM_DATABASE_URL`, non-https public/web URL, or no sign-in provider ⇒ startup error that
   names each problem. API docs/OpenAPI are off in production.
@@ -34,7 +34,7 @@ is the checklist below it. Hosting: one DigitalOcean droplet running Docker Comp
 2. **Droplet**: `deploy/provision.sh` with doctl, steps 1–6 of [DROPLET.md](deploy/DROPLET.md)
    (droplet, cloud firewall, then on first boot the deploy user, swap, automatic updates, Docker
    with log rotation).
-3. **Spaces bucket and keys** for backups ([BACKUPS.md](deploy/BACKUPS.md)).
+3. **R2 bucket and token** for backups ([BACKUPS.md](deploy/BACKUPS.md)).
 4. **Policy pages** (EXA-185): `/privacy` and `/terms` live, with the contact address you chose.
    Google's consent screen links to them. What they must say: what is stored (email, name,
    papers, images; no passwords), the export allowance, that content is private to its owner,

@@ -18,7 +18,7 @@ from fastapi.responses import HTMLResponse
 router = APIRouter()
 
 APP_NAME = "Examsmith"
-UPDATED = "21 November 2026"
+UPDATED = "8 December 2026"
 
 
 def contact_html() -> str:
@@ -127,10 +127,11 @@ sell your data, show adverts, or use your work to train any model.</p>
 
 <h2>Where it is kept, and for how long</h2>
 <p>On a server in Singapore rented from DigitalOcean, a US company that stores the data for us
-and does not use it. The database is backed up every night to DigitalOcean storage in
-Singapore, and each backup is deleted after 14 days. Signing in goes through Google or GitHub,
-which handle that step on their own systems, largely in the United States, under their own
-privacy policies.</p>
+and does not use it. The database is backed up every night to storage rented from Cloudflare,
+also a US company, placed in the Asia-Pacific region where Cloudflare can, and
+each backup is deleted after 14 days. Signing in goes through Google or GitHub, which handle
+that step on their own systems, largely in the United States, under their own privacy
+policies.</p>
 <p>We keep your account and your work for as long as you have an account. When you delete it,
 everything is removed from the live database at once, and from the backups as they expire,
 within 14 days.</p>

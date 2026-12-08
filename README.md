@@ -85,7 +85,7 @@ The repository holds the engine (`engine/`), a FastAPI service (`api/`), the `ma
 ## Hosting
 
 Production runs as a Docker Compose stack (Caddy, the app image, Postgres) on one
-DigitalOcean droplet, with nightly backups to DigitalOcean Spaces. See
+DigitalOcean droplet, with nightly backups to Cloudflare R2. See
 [`docs/deploy/DROPLET.md`](docs/deploy/DROPLET.md) for setting up the server,
 [`docs/deploy/SIGN-IN.md`](docs/deploy/SIGN-IN.md) for Google and GitHub sign-in, and
 [`docs/LAUNCH.md`](docs/LAUNCH.md) for the launch checklist.
