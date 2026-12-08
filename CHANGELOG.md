@@ -8,6 +8,15 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
+### Fixed
+
+- **Maths in the editor in production.** The editor typesets its embedded questions with a
+  script it fetches from `/render/katex.js` and runs inline, and the Content-Security-Policy
+  allowed only the print HTML's own inline scripts, so on examsmith.app every formula in the
+  editor (MCQ fraction options, for one) showed as LaTeX source while the preview and the PDF
+  were fine. The policy now allows that script by its hash too (`api/app/csp.py`, tested in
+  `tests/test_csp.py`).
+
 ### Changed
 
 - **Backups go to Cloudflare R2 instead of DigitalOcean Spaces** (free at this size). The

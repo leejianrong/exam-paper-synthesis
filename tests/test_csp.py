@@ -13,6 +13,7 @@ from app.main import app
 from documents import gen_block, make_doc
 from exam_engine import generate
 from exam_engine.render import (
+    fragment_js,
     inline_script_hashes,
     render_answer_key_html,
     render_document_html,
@@ -57,6 +58,14 @@ def test_every_inline_script_in_the_print_html_is_allowed_by_hash(kind):
     allowed = set(sources("script-src"))
     assert {sha(js) for js in scripts} <= allowed
     assert set(inline_script_hashes()) <= allowed
+
+
+def test_the_editors_fragment_script_is_allowed_by_hash():
+    # The editor injects GET /render/katex.js as an inline <script>; unhashed, production showed
+    # every formula in the editor as LaTeX source while the preview and the PDF were fine.
+    js = TestClient(app).get("/render/katex.js").text
+    assert js == fragment_js()
+    assert sha(js) in sources("script-src")
 
 
 def test_the_policy_is_sent_on_api_responses():
