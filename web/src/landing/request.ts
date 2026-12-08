@@ -30,7 +30,11 @@ export async function submitRequest(form: HTMLFormElement, fetcher: typeof fetch
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
+      // A redirect is the no-JavaScript reply; followed, it would end on the front page (200)
+      // and look like success without anything stored.
+      redirect: 'manual',
     })
+    if (res.type === 'opaqueredirect' || res.redirected) return 'failed'
     return outcomeOf(res.status)
   } catch {
     return 'failed'
@@ -50,7 +54,11 @@ export function wireForms(doc: Document = document): void {
           status.textContent = MESSAGES[outcome]
           status.dataset.outcome = outcome
         }
-        if (outcome === 'received') form.querySelector('.request-row')?.setAttribute('hidden', '')
+        if (outcome === 'received') {
+          form.querySelector('.request-row')?.setAttribute('hidden', '')
+          doc.documentElement.dataset.requested = '1'
+          doc.querySelector<HTMLElement>('[data-sticky-cta]')?.setAttribute('hidden', '')
+        }
         if (button) button.disabled = false
       })
     })
@@ -68,7 +76,7 @@ export function wireStickyCta(doc: Document = document): void {
       if (e.isIntersecting) visible.add(e.target)
       else visible.delete(e.target)
     }
-    bar.hidden = visible.size > 0
+    bar.hidden = visible.size > 0 || doc.documentElement.dataset.requested === '1'
   })
   forms.forEach((f) => observer.observe(f))
 }

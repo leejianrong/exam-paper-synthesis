@@ -25,6 +25,13 @@ describe('Request access form', () => {
     expect(JSON.parse(init.body)).toEqual({ email: 'a@example.com', role: 'tutor', website: '' })
   })
 
+  it('treats a redirect as a failure, not a success', async () => {
+    const redirected = { type: 'opaqueredirect', redirected: false, status: 0 } as Response
+    const fetcher = vi.fn().mockResolvedValue(redirected)
+    expect(await submitRequest(form('<input name="email" value="a@example.com">'), fetcher)).toBe('failed')
+    expect(fetcher.mock.calls[0][1].redirect).toBe('manual')
+  })
+
   it('never reports success when the request fails', async () => {
     const fetcher = vi.fn().mockRejectedValue(new TypeError('offline'))
     expect(await submitRequest(form('<input name="email" value="a@example.com">'), fetcher)).toBe('failed')

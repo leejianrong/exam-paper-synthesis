@@ -5,6 +5,7 @@
 import re
 from pathlib import Path
 
+from app.main import REQUEST_STATUS_MARKER, landing_html
 from exam_engine import own_question
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -27,7 +28,9 @@ def test_the_one_action_is_the_request_access_form():
     # server fills the final form's status after a no-JavaScript post (api/app/main.py).
     assert FRONT.count('<form class="request" action="/access-requests" method="post"') == 2
     assert FRONT.count(">Request an invite</button>") == 2
-    assert FRONT.count("<!--request-status-->") == 1
+    assert FRONT.count(REQUEST_STATUS_MARKER) == 1
+    received = landing_html(FRONT, "received")
+    assert REQUEST_STATUS_MARKER not in received and 'data-outcome="received">Thanks.' in received
     assert "mailto:" not in FRONT
 
 

@@ -178,18 +178,24 @@ REQUEST_OUTCOMES = {
 }
 
 
+# The final form's empty status line in web/landing.html (tests/test_site_page.py checks it is
+# there, so a reworded page cannot silently stop showing outcomes).
+REQUEST_STATUS_MARKER = (
+    '<p class="form-status" role="status" aria-live="polite"><!--request-status--></p>'
+)
+
+
 def landing_html(page: str, outcome: str | None = None) -> str:
     """The built front page, with the outcome of a no-JavaScript Request access post (if any)
     in the final form's status line."""
     if outcome is None:
         return page
-    marker = '<p class="form-status" role="status" aria-live="polite"><!--request-status--></p>'
     kind = "received" if outcome == "received" else "error"
     filled = (
         f'<p class="form-status" role="status" aria-live="polite" data-outcome="{kind}">'
         f"{escape(REQUEST_OUTCOMES[outcome])}</p>"
     )
-    return page.replace(marker, filled)
+    return page.replace(REQUEST_STATUS_MARKER, filled)
 
 
 mount_web(app)

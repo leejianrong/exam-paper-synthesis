@@ -227,7 +227,14 @@ h1 {
   overflow: hidden;
 }
 .form-status:empty {
-  display: none;
+  /* hidden but still in the accessibility tree, so the first message is announced */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  margin: 0;
+  padding: 0;
 }
 .form-status {
   margin: var(--s4) 0 0;
