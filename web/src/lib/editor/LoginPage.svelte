@@ -6,7 +6,7 @@
   import { onMount, tick } from 'svelte'
   import { get } from 'svelte/store'
   import ErrorNote from '../ErrorNote.svelte'
-  import Icon from '../Icon.svelte'
+  import BrandMark from '../BrandMark.svelte'
   import { canRetry, errorText, plainMessage, signInErrorText } from '../errors'
   import { loadProviders, loadSession, loginUrl, policyUrl, session, type ProviderInfo } from '../session'
   import ProviderMark from './ProviderMark.svelte'
@@ -64,7 +64,7 @@
 <main class="signin">
   <div class="card">
     <header>
-      <span class="mark" aria-hidden="true"><Icon name="check" size={18} /></span>
+      <span class="mark"><BrandMark size={40} /></span>
       <h1>Examsmith</h1>
       <p class="lead">Singapore P5–P6 maths papers with answer keys you can trust.</p>
     </header>
@@ -136,13 +136,7 @@
     margin-bottom: var(--s6);
   }
   .mark {
-    width: 32px;
-    height: 32px;
-    border-radius: var(--r-sm);
-    background: var(--verify);
-    color: var(--on-accent);
-    display: grid;
-    place-items: center;
+    display: block;
     margin-bottom: var(--s3);
   }
   h1 {

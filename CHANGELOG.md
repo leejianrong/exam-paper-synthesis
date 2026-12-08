@@ -19,6 +19,12 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
 ### Added
 
+- **The Examsmith logo ("Paper Anvil": a ticked paper on an anvil, on the verify-green tile)**
+  replaces the plain tick in the app header, the sign-in card, the front page and the favicon
+  (SVG, a 32 px PNG fallback and an opaque 180 px Apple touch icon). The app draws it from one
+  component, `web/src/lib/BrandMark.svelte`, coloured by the `--verify` and `--on-accent`
+  tokens; the designer's files are kept in `docs/brand/`.
+
 - **The front page speaks to teachers and tutors, with a Request an invite form.** New
   headline and copy for the people who set papers (a short section for parents), the
   `mailto:` link replaced by a form (email and teacher / tutor / parent) in the hero and at

@@ -3,7 +3,7 @@
   // product name, the two places (Papers, Question bank, plus Classic while that setting is on)
   // and the avatar menu, which holds Settings and the account.
   import AccountMenu from './editor/AccountMenu.svelte'
-  import Icon from './Icon.svelte'
+  import BrandMark from './BrandMark.svelte'
   import { route } from './router'
   import { settings } from './settings'
 
@@ -15,7 +15,7 @@
 </script>
 
 <header class="apphead">
-  <span class="brand"><span class="mark" aria-hidden="true"><Icon name="check" size={12} /></span><span class="name">Examsmith</span></span>
+  <span class="brand"><BrandMark size={20} /><span class="name">Examsmith</span></span>
   <nav aria-label="Main">
     {#each tabs as t (t.name)}
       <a href={t.href} aria-current={$route.name === t.name ? 'page' : undefined}>{t.label}</a>
@@ -42,15 +42,6 @@
     font-size: 15px;
     font-weight: 700;
     white-space: nowrap;
-  }
-  .mark {
-    width: 18px;
-    height: 18px;
-    border-radius: 4px;
-    background: var(--verify);
-    color: var(--on-accent);
-    display: grid;
-    place-items: center;
   }
   nav {
     display: flex;
