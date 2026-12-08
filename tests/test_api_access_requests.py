@@ -123,6 +123,8 @@ def test_invalid_fields_are_a_422_with_a_sentence():
         assert isinstance(resp.json()["detail"], str) and resp.json()["detail"].endswith(".")
     resp = c.post("/access-requests", content=b"not json", headers={"content-type": "text/plain"})
     assert resp.status_code == 422
+    resp = c.post("/access-requests", json={"email": "a@example.com", "role": "x" * 5000})
+    assert resp.status_code == 422 and resp.json()["detail"] == "That request is too long."
 
 
 def test_the_honeypot_answers_success_and_stores_nothing():

@@ -44,9 +44,11 @@ def _back(query: str) -> RedirectResponse:
 
 
 async def _fields(request: Request, is_form: bool) -> dict:
-    body = await request.body()
-    if len(body) > MAX_BODY:
-        raise InvalidRequest("That request is too long.")
+    body = b""
+    async for chunk in request.stream():  # stop reading at the limit: the route is public
+        body += chunk
+        if len(body) > MAX_BODY:
+            raise InvalidRequest("That request is too long.")
     if is_form:
         return {k: v[0] for k, v in parse_qs(body.decode("utf-8", "replace")).items()}
     try:
