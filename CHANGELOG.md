@@ -19,6 +19,13 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
 ### Added
 
+- **The front page speaks to teachers and tutors, with a Request an invite form.** New
+  headline and copy for the people who set papers (a short section for parents), the
+  `mailto:` link replaced by a form (email and teacher / tutor / parent) in the hero and at
+  the end, posting to `/access-requests` (JSON with JavaScript; a plain form post otherwise,
+  whose outcome the server writes into the page), a sticky button on phones while no form is
+  on screen, the answer-key page alone as the sample on phones, a FAQ on a different paper per
+  student, and `robots.txt` / `sitemap.xml`. The privacy notice lists invite requests.
 - **Page-view counts for the front page** (EXA-208). A self-hosted, cookieless GoatCounter in
   the stack (`goatcounter` service, ~20–30 MB idle, capped at 96 MB) counts visits to `/` and clicks on Request
   access and Sign in. Caddy serves its script and endpoint same-origin (`/count.js`, `/count`),

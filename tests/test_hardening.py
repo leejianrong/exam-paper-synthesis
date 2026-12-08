@@ -165,7 +165,8 @@ def _front_page_build(tmp_path: Path) -> Path:
     dist.mkdir()
     (dist / "index.html").write_text("<!doctype html><title>app</title>")
     (dist / "landing.html").write_text(
-        '<h1>front</h1><a href="__REQUEST_ACCESS_HREF__">Request access</a>'
+        '<h1>front</h1><form><p class="form-status" role="status" aria-live="polite">'
+        "<!--request-status--></p></form>"
     )
     return dist
 
@@ -173,7 +174,6 @@ def _front_page_build(tmp_path: Path) -> Path:
 def test_with_a_front_page_the_root_is_the_front_page_and_the_app_is_under_app(
     tmp_path, monkeypatch
 ):
-    monkeypatch.setenv("EXAM_CONTACT_EMAIL", "hello@example.com")
     target = FastAPI()
 
     @target.get("/health")
@@ -184,8 +184,7 @@ def test_with_a_front_page_the_root_is_the_front_page_and_the_app_is_under_app(
     client = TestClient(target)
     front = client.get("/").text
     assert "<h1>front</h1>" in front
-    assert 'href="mailto:hello@example.com?subject=Examsmith%20access&amp;body=' in front
-    assert "__REQUEST_ACCESS_HREF__" not in front
+    assert "<!--request-status-->" in front  # no outcome to report
     assert "<title>app</title>" in client.get("/app/").text
     for path, to in (("/app", "/app/"), ("/landing.html", "/"), ("/index.html", "/")):
         resp = client.get(path, follow_redirects=False)
@@ -193,14 +192,16 @@ def test_with_a_front_page_the_root_is_the_front_page_and_the_app_is_under_app(
     assert client.get("/health").json() == {"status": "ok"}
 
 
-def test_the_request_access_link_is_escaped_and_falls_back_to_sign_in(tmp_path, monkeypatch):
-    from app.main import landing_html
-
-    page = '<a href="__REQUEST_ACCESS_HREF__">x</a>'
-    monkeypatch.setenv("EXAM_CONTACT_EMAIL", 'a"b@example.com')
-    assert '"b@' not in landing_html(page)
-    monkeypatch.delenv("EXAM_CONTACT_EMAIL")
-    assert landing_html(page) == '<a href="/app/">x</a>'
+def test_the_front_page_reports_a_no_javascript_request_access_post(tmp_path):
+    # /access-requests redirects a plain form post back to /?requested=1 or /?request_error=…
+    target = FastAPI()
+    mount_web(target, _front_page_build(tmp_path))
+    client = TestClient(target)
+    ok = client.get("/?requested=1").text
+    assert 'data-outcome="received">Thanks.' in ok
+    assert "doesn\u2019t look right" in client.get("/?request_error=1").text
+    assert "Too many requests" in client.get("/?request_error=rate").text
+    assert "Too many requests" not in client.get("/?request_error=<script>").text
 
 
 def test_cors_origins_drop_the_path_of_the_web_url(monkeypatch):
