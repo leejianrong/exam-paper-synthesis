@@ -105,7 +105,26 @@ def test_frames_use_the_engine_print_markup() -> None:
     assert "Read the question" in question
     step = shorts_page.frame_html(obj, frames[7])
     assert 'class="solution-steps"' in step and "<svg" in step  # the key's worked bar model
+    # ...hidden until every step is shown: it labels "1 unit = $9" before step 2 says so
+    assert '<figure class="diagram unrevealed">' in step
+    answer = next(f for f in frames if f.kind == "answer")
+    assert "diagram unrevealed" not in shorts_page.frame_html(obj, answer)
     assert "examsmith.app" in shorts_page.frame_html(obj, frames[-1])
+
+
+def test_a_figure_the_question_prints_is_never_hidden() -> None:
+    sheet = '<figure class="diagram"><svg>q</svg></figure>'
+    key = sheet + '<figure class="diagram"><svg>model</svg></figure>'
+    out = shorts_page.hide_worked_figures(key, sheet)
+    assert out.count("unrevealed") == 1 and '<figure class="diagram"><svg>q</svg>' in out
+
+
+def test_answer_captions_always_have_a_colon() -> None:
+    from shorts_plan import answer_caption
+
+    assert answer_caption("(a) $99.00") == "Answer (a): $99.00"
+    assert answer_caption("$81") == "Answer: $81"
+    assert answer_caption("") == "Answer"
 
 
 def _chromium_available() -> bool:
@@ -138,3 +157,16 @@ def test_builds_a_vertical_video(tmp_path: Path) -> None:
     assert (video["codec_name"], video["width"], video["height"]) == ("h264", 1080, 1920)
     assert audio and audio[0]["codec_name"] == "aac"
     assert abs(float(info["format"]["duration"]) - total_seconds(frames)) < 0.2
+
+
+def test_upload_text_never_gives_the_answer_away_and_fits_youtube() -> None:
+    from shorts_plan import upload_text
+
+    obj = generate("ratio_medium", 7)  # answer $81
+    text = upload_text(obj)
+    title = text.split("\n")[1]
+    assert len(title) <= 100 and "#Shorts" in title and "P5" in title and "Ratio" in title
+    assert "81" not in title
+    assert obj["question"]["parts"][0]["text"][:40] in text
+    assert "https://examsmith.app" in text and "#P5Maths" in text and "#Ratio" in text
+    assert len(text.split("DESCRIPTION\n", 1)[1]) <= 5000

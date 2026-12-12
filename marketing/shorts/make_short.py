@@ -30,6 +30,7 @@ from shorts_plan import (
     cues,
     plan_frames,
     total_seconds,
+    upload_text,
 )
 
 DEFAULT_AUDIO_DIR = Path.home() / ".claude" / "skills" / "video-demo" / "assets"
@@ -182,6 +183,8 @@ def main(argv: list[str] | None = None) -> int:
         frames = make_short(
             code, seed, out, audio_dir=audio_dir, music=music, keep_frames=frames_dir
         )
+        # the title and description to paste when uploading, beside the video
+        out.with_suffix(".txt").write_text(upload_text(generate(code, seed)), encoding="utf-8")
         print(f"{out}  {code} seed {seed}  {total_seconds(frames):.1f}s  {len(frames)} frames")
     return 0
 
