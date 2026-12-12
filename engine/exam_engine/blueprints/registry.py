@@ -9,7 +9,7 @@ from pathlib import Path
 import yaml
 
 from ..errors import UnknownBlueprint
-from .base import BlueprintSpec, Solver, check_param_roles, check_parts
+from .base import BlueprintSpec, Solver, check_overlaps, check_param_roles, check_parts
 
 _SOLVERS: dict[str, Solver] = {}
 
@@ -57,7 +57,10 @@ def load_blueprint(code: str) -> BlueprintSpec:
     if data.get("code") != code:
         raise UnknownBlueprint(code)
     spec = BlueprintSpec.from_dict(data)
-    role_errors = check_param_roles(code, spec) + check_parts(code, spec)
+    known = {p.stem for p in (content_dir() / "blueprints").glob("*.yaml")}
+    role_errors = (
+        check_param_roles(code, spec) + check_parts(code, spec) + check_overlaps(code, spec, known)
+    )
     if role_errors:
         raise ValueError("; ".join(role_errors))
     return spec

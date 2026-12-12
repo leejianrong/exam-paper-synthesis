@@ -11,9 +11,10 @@ gives the same paper. The API supplies the seed (where entropy enters) and stamp
 
 Rules (owner's decisions, 2026-11-15):
 
-- Each blueprint is used at most once per paper. A slot no unused blueprint fits becomes a
-  **placeholder** (a free-form question with the slot's marks and an empty body for the
-  teacher to write). The paper is never padded with repeats or off-topic questions.
+- Each blueprint is used at most once per paper, and never alongside one it overlaps (a YAML
+  ``overlaps`` list: the same problem asked two ways, EXA-195). A slot no unused blueprint
+  fits becomes a **placeholder** (a free-form question with the slot's marks and an empty
+  body for the teacher to write). The paper is never padded with repeats or off-topic questions.
 - Each section's marks equal its target, counting placeholders.
 - A ``structured`` section first takes real **multi-part** questions (P8c blueprints with
   ``parts``), each at most once and one a topic (EXA-200), as many as fit its marks target and
@@ -307,6 +308,27 @@ def _pool() -> tuple[Candidate, ...]:
     return tuple(out)
 
 
+@cache
+def _overlaps() -> dict[str, frozenset[str]]:
+    pairs: dict[str, set[str]] = {}
+    for path in (content_dir() / "blueprints").glob("*.yaml"):
+        for other in load_blueprint(path.stem).overlaps:
+            pairs.setdefault(path.stem, set()).add(other)
+            pairs.setdefault(other, set()).add(path.stem)
+    return {code: frozenset(others) for code, others in pairs.items()}
+
+
+def overlapping(code: str) -> frozenset[str]:
+    """Blueprints that ask the same problem as ``code`` (a YAML ``overlaps`` list, read both
+    ways, EXA-195): a paper never has both, so using one uses up the others too."""
+    return _overlaps().get(code, frozenset())
+
+
+def uses(code: str) -> set[str]:
+    """What putting ``code`` in a paper uses up: itself and every blueprint it overlaps."""
+    return {code, *overlapping(code)}
+
+
 def candidates(level: str) -> list[Candidate]:
     """Blueprints a paper of ``level`` may use: its level and below, but multi-part ones only at
     its own level (EXA-117: a P6 Section B keeps its P6 multi-part questions, as real papers
@@ -461,7 +483,7 @@ class _Filler:
                 self.priority(c),
             ),
         )
-        self.used.add(best.code)
+        self.used |= uses(best.code)
         self.topics[best.topic] = self.topics.get(best.topic, 0) + 1
         return best
 
@@ -483,7 +505,7 @@ class _Filler:
             return None
         self.rng.shuffle(options)
         best = min(options, key=lambda c: (self.topic_full(c), self.priority(c)))
-        self.used.add(best.code)
+        self.used |= uses(best.code)
         self.topics[best.topic] = self.topics.get(best.topic, 0) + 1
         self.multipart_topics.add(best.topic)
         return best

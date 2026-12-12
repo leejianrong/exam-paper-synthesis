@@ -74,6 +74,7 @@ from .paper import (
     rung_shortfall,
     topic_priority,
     topic_starts,
+    uses,
 )
 from .pipeline import generate
 
@@ -189,7 +190,7 @@ class _Paper:
                 continue
             code, topic = _blueprint(n), _topic(n)
             if code:
-                self.used.add(code)
+                self.used |= uses(code)
             if topic:
                 self.topics[topic] = self.topics.get(topic, 0) + 1
                 if code in multipart:
@@ -208,7 +209,7 @@ class _Paper:
         ]
 
     def take(self, c: Candidate) -> None:
-        self.used.add(c.code)
+        self.used |= uses(c.code)
         self.topics[c.topic] = self.topics.get(c.topic, 0) + 1
         if c.kind == "multipart":
             self.multipart_topics.add(c.topic)
@@ -455,7 +456,7 @@ def _reviewed(obj: dict) -> bool:
 def _bank_refusal(blocks: list[dict], idx: int, slot: dict, obj: dict, level: str) -> str | None:
     """Why the bank question ``obj`` can't take the place of ``blocks[idx]`` (None: it can).
     The paper's rules hold: the slot's marks and kind, nothing above the paper's level, no
-    question (or blueprint) twice."""
+    question (or blueprint, or two that overlap) twice."""
     in_paper = {
         n["attrs"]["question"]["id"]
         if n["type"] == "templatedQuestion"
@@ -466,7 +467,7 @@ def _bank_refusal(blocks: list[dict], idx: int, slot: dict, obj: dict, level: st
     if obj["id"] in in_paper:
         return "That question is already in this paper."
     code = obj.get("blueprint_code")
-    if code and any(_blueprint(n) == code for i, n in enumerate(blocks) if i != idx):
+    if code and any(_blueprint(n) in uses(code) for i, n in enumerate(blocks) if i != idx):
         return "The paper already has a question of that kind."
     q = obj["question"]
     obj_level = obj.get("syllabus", {}).get("level")

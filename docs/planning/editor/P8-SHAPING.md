@@ -349,6 +349,36 @@ in generation (the engine stays deterministic).
 - **Goldens** `tests/golden/{supposition,fraction_remainder,lcm_packs,age_difference,
   equal_number_amount}_structured.jsonl`, 3 each, chosen by hand; a person checks them.
 
+## Excess and shortage, transfers (EXA-195, 2026-12-12)
+
+- **Blueprints** (P5, `solvers/heuristics.py`, on no ladder), 3 = 1 + 2 each:
+  - `excess_shortage_structured` (Whole Numbers): items shared at a and b per pupil, some left
+    over or too few each time (excess + shortage, excess + excess, shortage + shortage, the
+    `case` choice param): how many more items it takes to give each pupil b instead of a; how
+    many items there are (pupils = that ÷ (b − a)). The single-part `whole_numbers_hard` asks
+    the excess + shortage case in one go, so the YAML says `overlaps: [whole_numbers_hard]`.
+  - `transfer_structured` (Ratio): A had m more than B; after A gave B some, B had n more than
+    A: how many A gave ((m + n) ÷ 2); with the ratio r : s at the end, how many A had at first.
+    Not `ratio_structured` (P6: the total from a ratio and a difference, then a transfer to a
+    new ratio): here the lead turns round and the total is only a check.
+- **Proof.** `tests/test_invariants_heuristics.py` reads the printed stem: tries every class
+  size until both sharing statements fit one number of items; hands over one at a time until the
+  lead turns round, then tries every number at first against the ratio at the end.
+- **Overlaps.** A blueprint's YAML may list `overlaps`: blueprints that ask the same problem.
+  The list is read both ways (`paper.overlapping`), and putting one in a paper uses up the
+  others (`paper.uses`), so `generate_paper`, `swap_question` and `regenerate_unlocked` never
+  give a paper both. Skill codes were not used for this: they are provisional and shared by
+  blueprints that do belong together (the composite-angle and pattern ones). Before this, 180
+  of 200 P5 Paper 2s had both excess-and-shortage questions. `transfer_structured` overlaps
+  nothing: the only transfer blueprint, `ratio_structured`, is P6 multi-part and never shares
+  a P5 paper; the P5 ratio rungs share a ratio, a difference or a total, not a transfer.
+- **Why P5 for the transfer.** Only the ratio at the end is used, with the difference in
+  units (a P5 skill); "ratio before and after" (P6) stays with `ratio_structured`.
+- **What it fills now.** P5 Paper 2 Section B: 6 multi-part questions (one a topic) and 8
+  stand-ins (was 4 and 10). P6 papers are unchanged.
+- **Goldens** `tests/golden/{excess_shortage,transfer}_structured.jsonl`, 3 each; a person checks
+  them.
+
 ## Difficulty follows marks (EXA-146, 2026-11-17)
 
 - **Why.** Marks were matched exactly but the rung was not, so a 2-mark Booklet A MCQ could be a
