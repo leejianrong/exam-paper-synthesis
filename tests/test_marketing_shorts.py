@@ -125,6 +125,7 @@ def test_answer_captions_always_have_a_colon() -> None:
     assert answer_caption("(a) $99.00") == "Answer (a): $99.00"
     assert answer_caption("$81") == "Answer: $81"
     assert answer_caption("") == "Answer"
+    assert answer_caption("(a) ") == "Answer (a)"  # an expression part: the box holds the maths
 
 
 def _chromium_available() -> bool:
@@ -170,3 +171,10 @@ def test_upload_text_never_gives_the_answer_away_and_fits_youtube() -> None:
     assert obj["question"]["parts"][0]["text"][:40] in text
     assert "https://examsmith.app" in text and "#P5Maths" in text and "#Ratio" in text
     assert len(text.split("DESCRIPTION\n", 1)[1]) <= 5000
+
+
+def test_upload_text_has_no_latex() -> None:
+    from shorts_plan import plain_maths, upload_text
+
+    assert plain_maths(r"Find \(\frac{k}{2} + 9\) when \(k = 18\).") == "Find k/2 + 9 when k = 18."
+    assert "\\" not in upload_text(generate("algebra_easy", 0))
