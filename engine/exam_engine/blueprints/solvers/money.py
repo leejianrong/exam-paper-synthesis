@@ -66,6 +66,11 @@ def money_answer(cents: int) -> dict:
     return {"type": "decimal", "value": float(plain(cents)), "dp": 2, "unit": "$"}
 
 
+def count(n: int, one: str, many: str) -> str:
+    """``1 box`` / ``3 boxes``."""
+    return f"{n} {one if n == 1 else many}"
+
+
 def _c(cents: int) -> Fraction:
     """A hook value in dollars."""
     return Fraction(cents, 100)
@@ -216,19 +221,33 @@ class MoneyCoinsSolver:
 
 # ------------------------------------------------------------------ change (medium, 2 marks)
 
-ITEM_POOL = [
-    "storybooks",
-    "pens",
-    "files",
-    "towels",
-    "bowls of noodles",
-    "cups of bubble tea",
-    "packets of tissue paper",
-    "bottles of shampoo",
-    "notebooks",
-    "T-shirts",
-]
+# item -> a natural price range for one, in cents
+ITEM_PRICES: dict[str, tuple[int, int]] = {
+    "storybooks": (395, 1290),
+    "pens": (85, 295),
+    "files": (115, 390),
+    "towels": (450, 1290),
+    "bowls of noodles": (350, 650),
+    "cups of bubble tea": (240, 480),
+    "packets of tissue paper": (65, 220),
+    "bottles of shampoo": (390, 990),
+    "notebooks": (95, 390),
+    "T-shirts": (690, 1990),
+}
+ITEM_POOL = list(ITEM_PRICES)
 CHANGE_NOTES = (5, 10, 50, 100)
+PRICE_RANGE = (65, 1990)
+CHANGE_MIN = 50  # cents of change at least
+
+
+def change_notes(cost: int) -> list[int]:
+    """The notes a shopper would pay ``cost`` cents with: the smallest note that leaves at
+    least 50 cents of change, and the next one up while it is at most 3 times the cost (a $10
+    note for $4.05, never a $100 note for $14.60)."""
+    paying = [b for b in CHANGE_NOTES if b * 100 - cost >= CHANGE_MIN]
+    if not paying:
+        return []
+    return [b for b in paying[:2] if b == paying[0] or b * 100 <= 3 * cost]
 
 
 class MoneyChangeSolver:
@@ -238,20 +257,21 @@ class MoneyChangeSolver:
 
     def sample(self, schema: dict, rng: random.Random) -> dict:
         while True:
-            price = 5 * rng.randint(13, 199)  # $0.65 .. $9.95
+            item = rng.choice(ITEM_POOL)
+            lo, hi = ITEM_PRICES[item]
+            price = 5 * rng.randint(lo // 5, hi // 5)
             if price % 100 == 0:
                 continue
             n = rng.randint(2, 9)
-            cost = n * price
-            notes = [b for b in CHANGE_NOTES if b * 100 - cost >= 50]
+            notes = change_notes(n * price)
             if not notes:
                 continue
             return {
                 "name": rng.choice(NAME_POOL),
-                "item": rng.choice(ITEM_POOL),
+                "item": item,
                 "n": n,
                 "price": price,
-                "note": rng.choice(notes[:2]),  # one of the two smallest notes that pay
+                "note": rng.choice(notes),
             }
 
     def solve(self, params: dict) -> dict:
@@ -295,8 +315,11 @@ class MoneyChangeSolver:
         n, price, note = params["n"], params["price"], params["note"]
         change = Fraction(str(solution["answer"]["value"])) * 100
         checks = {
-            "shape": 2 <= n <= 9 and 65 <= price <= 995 and price % 5 == 0 and price % 100 != 0,
-            "real_note": note in CHANGE_NOTES,
+            "shape": 2 <= n <= 9
+            and PRICE_RANGE[0] <= price <= PRICE_RANGE[1]
+            and price % 5 == 0
+            and price % 100 != 0,
+            "sensible_note": note in change_notes(n * price),
             "change_at_least_50_cents": change.denominator == 1 and change >= 50,
             # the change and what was spent add up to the note
             "answer_verified": change + n * price == note * 100,
@@ -549,7 +572,7 @@ class MoneyLeastCostSolver:
     @spread_sides
     def distractors(self, params: dict, solution: dict) -> list[tuple[int | Fraction, str]]:
         """Other ways of buying, and per-item slips, as money, best first."""
-        _, many, sp, sps, bp, bps, _ = PACKS[params["template"]]
+        one, many, sp, sps, bp, bps, _ = PACKS[params["template"]]
         small, big, ps, pb, total = (
             params["small"],
             params["big"],
@@ -561,9 +584,11 @@ class MoneyLeastCostSolver:
         out: list[tuple[int | Fraction, str]] = []
         for a, b in sorted(combos(small, big, total), key=lambda w: w[0] * ps + w[1] * pb):
             if (a, b) != best:
-                out.append(
-                    (_c(a * ps + b * pb), f"bought {a} {sps} and {b} {bps}, which costs more")
+                bought = " and ".join(
+                    count(k, o, m) for k, o, m in ((a, sp, sps), (b, bp, bps)) if k
                 )
+                only = "" if a and b else "only "
+                out.append((_c(a * ps + b * pb), f"bought {only}{bought}, which costs more"))
         us, ub = ps // small, pb // big
         out.append(
             (_c(total * min(us, ub)), f"priced all {total} {many} at the cheaper price of one")
@@ -571,16 +596,24 @@ class MoneyLeastCostSolver:
         out.append(
             (_c(total * max(us, ub)), f"priced all {total} {many} at the dearer price of one")
         )
-        size, price, packs = (big, pb, bps) if ub < us else (small, ps, sps)
+        size, price, pack, packs = (big, pb, bp, bps) if ub < us else (small, ps, sp, sps)
         dear_one = sp if ub < us else bp
         fit, left = divmod(total, size)  # left > 0: the cheaper packs alone cannot make it
         out += [
-            (_c(fit * price), f"left out the {left} {many} the {packs} could not make up"),
+            (
+                _c(fit * price),
+                f"left out the {'' if left == 1 else f'{left} '}{one if left == 1 else many} "
+                f"the {packs} could not make up",
+            ),
             (
                 _c(fit * price + left * max(us, ub)),
-                f"bought the {left} left over at the price of one in a {dear_one}",
+                f"bought the {count(left, one, many)} left over at the price of one in a "
+                f"{dear_one}",
             ),
-            (_c((fit + 1) * price), f"bought {fit + 1} {packs}, which gives more than {total}"),
+            (
+                _c((fit + 1) * price),
+                f"bought {count(fit + 1, pack, packs)}, which gives more than {total}",
+            ),
         ]
         return out
 

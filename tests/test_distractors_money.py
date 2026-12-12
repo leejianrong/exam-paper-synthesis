@@ -97,3 +97,22 @@ def test_a_named_mistake_is_rederived_from_the_printed_question(code):
         mistake = DERIVE[code](_text(obj))
         hooked = [v for v, _ in mcq.common_wrong_answers(obj)]
         assert mistake in hooked, (code, seed, _text(obj), mistake)
+
+
+# every plural noun the money questions use, for the "1 boxes" check
+_PLURALS = (
+    "coins|packets|packs|boxes|tubes|bags|trays|cartons|muffins|pencils|cans|tennis balls|buns"
+)
+
+
+@pytest.mark.parametrize("code", CODES)
+def test_reasons_read_as_english(code):
+    """No "1 trays" or "the 1 muffins", and no purchase of "0 trays", in any MCQ reason."""
+    for seed in range(0, 101):
+        obj = generate(code, seed)
+        m = mcq.to_mcq(obj, seed)
+        scheme = m["question"]["parts"][0]["marking_scheme"][0]["description"]
+        reasons = [why for _, why in mcq.common_wrong_answers(obj)] + [scheme]
+        for why in reasons:
+            assert not re.search(rf"(?<!\$)\b1 (?:{_PLURALS})\b", why), (code, seed, why)
+            assert " 0 " not in why, (code, seed, why)

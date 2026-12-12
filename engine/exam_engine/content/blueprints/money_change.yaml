@@ -20,7 +20,7 @@ parameter_schema:                       # ADR-0014: sampled params validate agai
     item:
       type: string
     n: { type: integer, minimum: 2, maximum: 9 }           # items bought
-    price: { type: integer, minimum: 65, maximum: 995 }    # cents each
+    price: { type: integer, minimum: 65, maximum: 1990 }   # cents each
     note: { type: integer, enum: [5, 10, 50, 100] }        # the note paid with, whole dollars
 # Every parameter_schema property needs a role (W1a). name|item = cosmetic (teacher-editable,
 # never enters solve()); number|choice drive the maths and are not cosmetically editable.
