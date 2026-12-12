@@ -440,6 +440,12 @@ in generation (the engine stays deterministic).
   then counts the whole set, and a topic with 3 questions in the set is full: a slot takes a
   full topic only when every blueprint left for it is full, ranked above the rung rule. A paper
   on its own (no `set_topics`) is exactly as before.
+- **Superseded by EXA-200 (#297).** The flat `SET_TOPIC_CAP = 3` is gone: each topic is
+  weighted by its real mean (`paper.REAL_TOPIC_MEANS`), full at its own target rounded
+  (`paper.set_topic_cap`), and ranked *below* the rung rule, so a light topic's small cap never
+  costs a slot its rung. Lone papers are weighted too, and a paper takes one multi-part
+  question a topic while a stand-in or another topic fits (a P6 Section B: 9 multi-part and 3
+  stand-ins). See REAL-PAPER-COMPARISON.md 2c.
 - **Fill order** (`paper.set_fill_order`). The set is filled biggest slots first: Paper 2,
   Booklet B, then Booklet A (printed order unchanged). Paper 2's 3–5-mark slots need the scarce
   hard and medium blueprints, so they choose while every topic is free; Booklet A's 1-mark slots

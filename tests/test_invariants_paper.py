@@ -18,11 +18,11 @@ from exam_engine.blueprints.registry import content_dir
 from exam_engine.document import paper_outline, validate_document
 from exam_engine.paper import (
     LEVELS,
-    SET_TOPIC_CAP,
     generate_paper,
     generate_set,
     paper_templates,
     set_fill_order,
+    set_topic_cap,
     template_document,
     unfilled_placeholders,
 )
@@ -211,7 +211,7 @@ def test_generated_papers_keep_every_rule(code, level):
         where = f"{code} {level} seed={seed}{'' if set_topics is None else ' in a set'}"
         # topics the set had filled by the time this paper was made (the papers filled before
         # it, plus its own): only those may excuse a better-rung blueprint left unused
-        full = {t for t, n in (set_topics or {}).items() if n >= SET_TOPIC_CAP}
+        full = {t for t, n in (set_topics or {}).items() if n >= set_topic_cap(t, level)}
 
         # valid, and validate_document re-solves every generated question (engine-proven)
         assert validate_document(doc) == [], where
@@ -259,9 +259,11 @@ def test_generated_papers_keep_every_rule(code, level):
                             assert n["attrs"]["slot"]["stand_in"] is True, where
                             assert _marks(n) >= 2, where
                 assert [_marks(n) for n in nodes] == sorted(_marks(n) for n in nodes), where
-                # every multi-part blueprint the level allows is used before any stand-in
-                # (today's eight fit in any P6 Section B: 33 marks of 45, 8 of 12 slots)
-                assert sorted(multipart) == sorted(MULTIPART[level]), where
+                # one multi-part question of every topic the level has them for (EXA-200: a
+                # second of a topic gives way to a stand-in; today's fit in any Section B)
+                mp_topics = [META[c]["topic"] for c in multipart]
+                assert len(mp_topics) == len(set(mp_topics)), (where, multipart)
+                assert set(mp_topics) == {META[c]["topic"] for c in MULTIPART[level]}, where
                 rep = next(s for s in report["sections"] if s["title"] == sec["title"])
                 assert rep["multipart"] == len(multipart), where
                 assert rep["stand_ins"] == rep["filled"] - len(multipart), where
@@ -349,15 +351,6 @@ def test_topics_are_spread_when_choice_allows():
         assert len(set(topics)) == len(topics) == 5, topics
 
 
-# EXA-153: the most questions one topic may take in a P6 exam set (47 questions). Real P6 sets
-# give one topic up to 6 (Fractions at AT and CH, Angles at SN) and the per-topic averages run
-# 1.0-4.8 a set (docs/planning/editor/REAL-PAPER-COMPARISON.md, 2b); our P6 blueprints cover 15
-# topics, a fair share of 3.1 each, so 4 is a share and one more. Before EXA-153 seven topics
-# reached 6 in some set. A P5 set (44 questions, 13 topics: 3.4 each) uses nearly every P5
-# blueprint in each paper, so the pool allows no better than 5 (before: 6 in most sets).
-_SET_MAX = {"P5": 5, "P6": 4}
-
-
 def _fit(doc) -> int:
     """Single-part questions at the rung their marks ask for (EXA-146)."""
     return sum(
@@ -368,16 +361,16 @@ def _fit(doc) -> int:
     )
 
 
-def _over_cap(counts: Counter[str]) -> int:
-    return sum(max(0, n - SET_TOPIC_CAP) for n in counts.values())
+def _over_cap(counts: Counter[str], level: str) -> int:
+    return sum(max(0, n - set_topic_cap(t, level)) for t, n in counts.items())
 
 
 @pytest.mark.parametrize("level", LEVELS)
 def test_an_exam_set_spreads_its_topics(level):
-    """EXA-153: made as a set, the three papers spread their topics over the whole set. No
-    topic takes more questions, and fewer questions sit over the cap, than when the same seeds
-    make the papers on their own, and no topic passes _SET_MAX. Paper 2 is filled first
-    (set_fill_order), so its hard and medium slots keep the rungs they would have alone."""
+    """EXA-153: made as a set, the three papers spread their topics over the whole set: fewer
+    questions sit over their topic's cap (EXA-200: set_topic_cap) than when the same seeds make
+    the papers on their own. Paper 2 is filled first (set_fill_order), so its hard and medium
+    slots keep the rungs they would have alone."""
     assert set_fill_order(TEMPLATES) == _FILL_ORDER
     over_together = over_apart = 0
     for seed, papers in _sets(level).items():
@@ -385,18 +378,18 @@ def test_an_exam_set_spreads_its_topics(level):
         apart = _set_topics([generate_paper(code, level, seed) for code in TEMPLATES])
         where = (level, seed, dict(together))
         assert sum(together.values()) == sum(apart.values()), where  # no question lost
-        assert max(together.values()) <= max(apart.values()), where
-        over_together += _over_cap(together)
-        over_apart += _over_cap(apart)
-        assert max(together.values()) <= _SET_MAX[level], where
+        over_together += _over_cap(together, level)
+        over_apart += _over_cap(apart, level)
+        # an absolute ceiling: no topic more than 2 past its cap in any set (today P5 reaches
+        # +2 in most sets, P6 in a few), so a change can't quietly give a topic 7 or more
+        for t, n in together.items():
+            assert n <= set_topic_cap(t, level) + 2, (where, t)
         p2 = TEMPLATES.index("p2")
         assert _fit(papers[p2][0]) >= _fit(generate_paper("p2", level, seed)[0]), where
         # each report counts its own paper's topics, as the wizard adds them up
         assert sum((Counter(r["topics"]) for _, r in papers), Counter()) == together, where
     # the fill is greedy, paper by paper, so one set may sit a question or two further over the
-    # cap than its papers made apart (P6 seed 12 once multi-part questions pick first, EXA-154);
-    # over the seeds a set has clearly fewer (seeds 1-30: P5 360 against 426, P6 70 against
-    # 118; picking multi-part first under the cap cost the P6 sets 65 -> 70)
+    # caps than its papers made apart; over the seeds a set has clearly fewer
     assert over_together <= 0.9 * over_apart, (level, over_together, over_apart)
 
 
@@ -404,20 +397,40 @@ def test_an_exam_set_spreads_its_topics(level):
 _CONVERTIBLE = {"integer", "decimal", "quantity", "fraction", "expression"}
 
 
+# A Booklet A's 15 questions span at least this many topics (EXA-200 weights them, so a heavy
+# topic may take two: seeds 1-200 give 10-15, mostly 12-14; about 15 before the weights) ...
+_BOOKLET_A_TOPICS = 9
+# ... and leave out at most this many one-mark topics beyond what its slots force (seeds 1-200:
+# at most 2 in P5, 1 in P6). Content changes may need these retuned.
+_BOOKLET_A_MISSING = 3
+
+
 @pytest.mark.parametrize("level", LEVELS)
 def test_booklet_a_fills_every_slot_and_spreads_topics(level):
     """EXA-145: P5 and P6 Booklet A have no placeholders, and replaying the fill from the
     document shows each question came from the best-fitting rung for its marks (EXA-146), then
-    a least-used topic, among the blueprints still free for its slot, so the new one-mark
-    topics never crowd out an older one. The 2-mark slots choose first (their rung rule leaves
-    the fewest blueprints), then the 1-mark ones, each group in print order."""
+    a topic the paper has fewer than two questions of while one is free, among the blueprints
+    still free for its slot. (Which of those topics is weighted by the real papers, EXA-200:
+    see test_topic_balance.py.) The 2-mark slots choose first (their rung rule leaves the
+    fewest blueprints), then the 1-mark ones, each group in print order. Each paper has at
+    least _BOOKLET_A_TOPICS topics and leaves out at most _BOOKLET_A_MISSING more of the topics
+    with a one-mark multiple-choice blueprint than its one-mark slots force, and over the seeds
+    every such topic gets a question in some paper."""
     allowed = LEVELS[: LEVELS.index(level) + 1]
+    eligible = {
+        m["topic"]
+        for m in META.values()
+        if m["level"] in allowed
+        and m["marks"] == 1
+        and m["parts"] == 1
+        and (m["answer_types"] <= _CONVERTIBLE or m["answer_types"] == {"choice"})
+    }
+    seen = set()
     for seed in SEEDS:
         doc, report = generate_paper("p1_booklet_a", level, seed)
         assert report["placeholders"] == unfilled_placeholders(doc) == 0, seed
         used: set[str] = set()
         counts: Counter[str] = Counter()
-        paper_topics = set()
         codes = [n["attrs"]["question"]["blueprint_code"] for n in _questions(doc)]
         for code in sorted(codes, key=lambda c: -META[c]["marks"]):  # stable: print order
             marks = META[code]["marks"]
@@ -430,27 +443,17 @@ def test_booklet_a_fills_every_slot_and_spreads_topics(level):
             fit = min(_shortfall(c, marks) for c in free)
             assert _shortfall(code, marks) == fit, (seed, code)
             least = min(counts[META[c]["topic"]] for c in free if _shortfall(c, marks) == fit)
-            assert counts[META[code]["topic"]] == least, (seed, code, dict(counts))
+            assert counts[META[code]["topic"]] < max(2, least + 1), (seed, code, dict(counts))
             used.add(code)
             counts[META[code]["topic"]] += 1
-            paper_topics.add(META[code]["topic"])
-        # every topic with a one-mark multiple-choice blueprint gets a question (a topic whose
-        # 2-mark question was chosen first may give its 1-mark slot to a less-used topic)
-        eligible = {
-            m["topic"]
-            for m in META.values()
-            if m["level"] in allowed
-            and m["marks"] == 1
-            and m["parts"] == 1
-            and (m["answer_types"] <= _CONVERTIBLE or m["answer_types"] == {"choice"})
-        }
-        # since EXA-147 (Solids, Nets) P6 has 13 such topics for its 10 one-mark slots, so a
-        # paper may leave out up to 3; P5 has 10 and leaves out none
+            seen.add(META[code]["topic"])
+        topics = {META[c]["topic"] for c in codes}
+        assert len(topics) >= _BOOKLET_A_TOPICS, (seed, len(topics))
+        # P6 has 14 such topics for its 10 one-mark slots, so 4 must go; P5 has 11
         one_mark = sum(1 for c in codes if META[c]["marks"] == 1)
-        assert len(eligible - paper_topics) <= max(0, len(eligible) - one_mark), (
-            seed,
-            eligible - paper_topics,
-        )
+        forced = max(0, len(eligible) - one_mark)
+        assert len(eligible - topics) <= forced + _BOOKLET_A_MISSING, (seed, eligible - topics)
+    assert eligible <= seen, eligible - seen
 
 
 @pytest.mark.parametrize("level", LEVELS)
@@ -506,12 +509,11 @@ def test_what_todays_content_fills():
     assert fill("p1_booklet_a", "P5") == (15, 0)  # 13 one-mark at P5 (cubes_count, EXA-147)
     assert fill("p1_booklet_b", "P6") == (15, 0)
     assert fill("p1_booklet_b", "P5") == (15, 0)  # all 10 P5 two-mark mediums (EXA-147, 148, 154)
-    assert fill("p2", "P6") == (
-        16,
-        0,
-    )  # Section B: 11 multi-part (tank graph, EXA-158), no stand-in
+    # Section B: 9 multi-part, one a topic (11 blueprints, but Ratio and Money have two each:
+    # EXA-200), and 3 stand-ins
+    assert fill("p2", "P6") == (17, 0)
     _, r = generate_paper("p2", "P6", 1)
-    assert [(s["multipart"], s["stand_ins"]) for s in r["sections"]] == [(0, 0), (11, 0)]
+    assert [(s["multipart"], s["stand_ins"]) for s in r["sections"]] == [(0, 0), (9, 3)]
     # Section B: the 3 P5 multi-part questions (EXA-117) + 12 stand-ins, no placeholder
     assert fill("p2", "P5") == (20, 0)
     _, r = generate_paper("p2", "P5", 1)
@@ -539,6 +541,53 @@ def test_a_shortfall_the_content_cannot_fill_becomes_placeholders(monkeypatch):
             slot = n["attrs"].get("slot", {})
             if slot.get("placeholder"):
                 assert n["type"] == "freeformQuestion" and 3 <= slot["marks"] <= 5, seed
+
+
+def _multipart_topics(doc) -> list[str]:
+    return [
+        META[c]["topic"]
+        for n in _questions(doc)
+        if n["type"] == "templatedQuestion"
+        and META[c := n["attrs"]["question"]["blueprint_code"]]["parts"] > 1
+    ]
+
+
+@pytest.mark.parametrize("level", LEVELS)
+def test_one_multipart_question_a_topic_while_anything_else_fits(level):
+    """EXA-200: a paper never has two multi-part questions of one topic while a stand-in or a
+    multi-part question of another topic could take the place. P6 has two Ratio and two Money
+    multi-part blueprints (and EXA-194 adds two Patterns ones at P5); stand-ins always fit
+    today's Section B, so no Paper 2, alone or in a set, repeats a topic."""
+    papers = [generate_paper("p2", level, s)[0] for s in SEEDS]
+    papers += [ps[TEMPLATES.index("p2")][0] for ps in _sets(level).values()]
+    for doc in papers:
+        topics = _multipart_topics(doc)
+        assert len(topics) == len(set(topics)), Counter(topics)
+
+
+def test_a_second_multipart_question_of_a_topic_beats_a_placeholder(monkeypatch):
+    """When nothing else fits (no single-part blueprint of 2 marks or more is left to stand in),
+    a second multi-part question of a topic fills the marks rather than a placeholder, and the
+    section still hits its target."""
+    from exam_engine import paper
+
+    real = paper.candidates
+    monkeypatch.setattr(
+        paper,
+        "candidates",
+        lambda level: [c for c in real(level) if c.kind == "multipart" or c.marks < 2],
+    )
+    for seed in range(1, 11):
+        doc, report = generate_paper("p2", "P6", seed)
+        assert validate_document(doc) == [], seed
+        topics = _multipart_topics(doc)
+        assert len(topics) > len(set(topics)), (seed, topics)  # a topic repeats ...
+        section_b = report["sections"][1]
+        # ... and every multi-part blueprint that fits is used before any placeholder
+        assert section_b["multipart"] == len(MULTIPART["P6"]), (seed, section_b)
+        assert section_b["stand_ins"] == 0, seed
+        for info in paper_outline(doc):
+            assert info["marks"] == info["marks_target"], (seed, info)
 
 
 def test_unknown_template_and_level_are_refused():

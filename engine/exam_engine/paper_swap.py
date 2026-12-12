@@ -11,7 +11,7 @@ document → document transforms. They keep every P8a rule (``paper.generate_pap
 
 - ``like``  — another question for the same slot: an unused blueprint of the same topic and
   marks, else a new seed of the same blueprint (a placeholder takes any unused blueprint that
-  fits, least-used topic first — it is *filled*);
+  fits, the topic most under its weighted share first (EXA-200) — it is *filled*);
 - ``topic`` — an unused blueprint with the same marks from another topic, preferring topics
   the paper doesn't use yet (on a placeholder: fills it from a topic the paper lacks);
 - ``own``   — a free-form placeholder with the slot's marks and an empty body, for the
@@ -43,7 +43,8 @@ in ``generate_paper``: ``like`` on a multi-part question takes another multi-par
 the same topic and marks, else a new seed of it, else a single-part one (a stand-in); ``like``
 on a stand-in prefers a multi-part question of its topic; ``topic`` and placeholders try the
 multi-part candidates before the single-part ones; ``regenerate_unlocked`` fills structured
-slots with multi-part questions first, then stand-ins. A single-part question in a structured
+slots with multi-part questions first, one a topic as the generator does (EXA-200: a second of
+a topic only when no stand-in fits the slot), then stand-ins. A single-part question in a structured
 slot is flagged ``stand_in``; a multi-part one is not.
 
 Pure and deterministic: the API chooses the seed and stamps ``created_at``.
@@ -71,6 +72,8 @@ from .paper import (
     as_slot_question,
     candidates,
     rung_shortfall,
+    topic_priority,
+    topic_starts,
 )
 from .pipeline import generate
 
@@ -179,6 +182,8 @@ class _Paper:
         self.pool = candidates(level)
         self.used: set[str] = set()
         self.topics: dict[str, int] = {}
+        self.multipart_topics: set[str] = set()  # EXA-200: one multi-part question a topic
+        multipart = {c.code for c in self.pool if c.kind == "multipart"}
         for i, n in enumerate(blocks):
             if i in skip:
                 continue
@@ -187,6 +192,8 @@ class _Paper:
                 self.used.add(code)
             if topic:
                 self.topics[topic] = self.topics.get(topic, 0) + 1
+                if code in multipart:
+                    self.multipart_topics.add(topic)
 
     def options(self, slot: dict, capped: bool = True) -> list[Candidate]:
         """Unused blueprints for ``slot``; with ``capped``, only from a topic the paper has
@@ -203,6 +210,14 @@ class _Paper:
     def take(self, c: Candidate) -> None:
         self.used.add(c.code)
         self.topics[c.topic] = self.topics.get(c.topic, 0) + 1
+        if c.kind == "multipart":
+            self.multipart_topics.add(c.topic)
+
+    def no_repeat(self, options: list[Candidate]) -> list[Candidate]:
+        """``options`` without a multi-part question of a topic the paper already has one of
+        (EXA-200), as ``generate_paper`` picks; all of them if that leaves none."""
+        kept = [c for c in options if c.kind != "multipart" or c.topic not in self.multipart_topics]
+        return kept or options
 
 
 def _slot_takes(c: Candidate, slot: dict) -> bool:
@@ -221,8 +236,9 @@ def _tiers(options: list[Candidate]) -> list[list[Candidate]]:
 def _first(
     tiers: list[list[Candidate]], topics: dict[str, int], rng: random.Random, marks: int
 ) -> Candidate | None:
-    """The least-used-topic candidate of the first tier that has any, among the candidates of
-    the best-fitting rung for ``marks`` (EXA-146): the rung rule outranks the tiers."""
+    """The candidate of the first tier that has any whose topic is most under its share
+    (:func:`_least_used`), among the candidates of the best-fitting rung for ``marks``
+    (EXA-146): the rung rule outranks the tiers."""
     shortfalls = [rung_shortfall(c.rung, marks) for tier in tiers for c in tier]
     if not shortfalls:
         return None
@@ -239,12 +255,21 @@ def _first(
 def _least_used(
     options: list[Candidate], topics: dict[str, int], rng: random.Random, marks: int
 ) -> Candidate | None:
-    """The best-fitting rung for ``marks``, then the least-used topic (seeded ties)."""
+    """The best-fitting rung for ``marks``, then the topic most under its share of the paper,
+    weighted by the real papers as ``generate_paper`` weighs it (EXA-200:
+    :func:`paper.topic_priority`, seeded starting points), seeded ties."""
     if not options:
         return None
     options = list(options)
     rng.shuffle(options)
-    return min(options, key=lambda c: (rung_shortfall(c.rung, marks), topics.get(c.topic, 0)))
+    starts = topic_starts(rng, {c.topic for c in options})
+    return min(
+        options,
+        key=lambda c: (
+            rung_shortfall(c.rung, marks),
+            topic_priority(c.topic, topics.get(c.topic, 0), starts[c.topic]),
+        ),
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -375,7 +400,7 @@ def swap_question(
     choice: Candidate | None
     if mode == "like":
         if node["type"] == "freeformQuestion":  # filling a placeholder
-            choice = _first(_tiers(options), paper.topics, rng, slot["marks"])
+            choice = _first(_tiers(paper.no_repeat(options)), paper.topics, rng, slot["marks"])
         else:
             multi, single = _tiers([c for c in options if c.topic == topic])
             itself = [c for c in options if c.code == current]  # a new seed of it
@@ -388,7 +413,7 @@ def swap_question(
                 order = [multi, single, itself]
             choice = _first(order, {}, rng, slot["marks"])
     else:  # topic
-        others = [c for c in options if c.topic != topic]
+        others = paper.no_repeat([c for c in options if c.topic != topic])
         order = []
         for tier in _tiers(others):
             fresh = [c for c in tier if not paper.topics.get(c.topic)]
@@ -547,16 +572,45 @@ def regenerate_unlocked(doc: dict, level: str | None, seed: int) -> tuple[dict, 
     rng = random.Random(f"regenerate|{level}|{seed}")
     report = {"replaced": 0, "placeholders": 0, "kept": 0}
     report["kept"] = sum(1 for n in blocks if n["type"] in QUESTION_TYPES) - len(targets)
+
     # P8c: like generate_paper, structured slots take multi-part questions first, so a later
-    # stand-in slot can't use up a multi-part blueprint an earlier slot could have had.
-    chosen: dict[int, Candidate] = {}
-    for i in targets:
+    # stand-in slot can't use up a multi-part blueprint an earlier slot could have had. The
+    # slots are fixed here, so which slot gets which topic is a matching: as many structured
+    # slots as possible, each a topic of its own (EXA-200). Slot by slot, in any order, a slot
+    # took a topic another slot needed, which then repeated a topic or lost one.
+    def fresh(i: int) -> list[Candidate]:
         slot = _slot_of(blocks[i], modes[i])
-        if slot["kind"] == "structured":
-            c = _least_used(_tiers(paper.options(slot))[0], paper.topics, rng, slot["marks"])
-            if c is not None:
-                paper.take(c)
-                chosen[i] = c
+        return [c for c in _tiers(paper.options(slot))[0] if c.topic not in paper.multipart_topics]
+
+    def marks(i: int) -> int:
+        return int(_slot_of(blocks[i], modes[i])["marks"])
+
+    structured = sorted(
+        (i for i in targets if _slot_of(blocks[i], modes[i])["kind"] == "structured"),
+        key=lambda i: (-marks(i), i),
+    )
+    choices = {i: sorted({c.topic for c in fresh(i)}) for i in structured}
+    for i in structured:
+        rng.shuffle(choices[i])  # seeded: which matching, not how big it is
+    holder: dict[str, int] = {}  # topic -> the slot it fills
+
+    def place(i: int, tried: set[str]) -> bool:  # an augmenting path (Kuhn's algorithm)
+        for t in choices[i]:
+            if t not in tried:
+                tried.add(t)
+                if t not in holder or place(holder[t], tried):
+                    holder[t] = i
+                    return True
+        return False
+
+    for i in structured:
+        place(i, set())
+    chosen: dict[int, Candidate] = {}
+    for t, i in sorted(holder.items(), key=lambda ti: (-marks(ti[1]), ti[1])):
+        c = _least_used([c for c in fresh(i) if c.topic == t], paper.topics, rng, marks(i))
+        if c is not None:
+            paper.take(c)
+            chosen[i] = c
 
     # then the rest in print order, except that structured stand-ins go biggest first, as in
     # generate_paper, so a 3-mark question claims a topic before a 2-mark one (EXA-154)
@@ -567,7 +621,9 @@ def regenerate_unlocked(doc: dict, level: str | None, seed: int) -> tuple[dict, 
     for i in sorted(targets, key=order):
         node = blocks[i]
         slot = _slot_of(node, modes[i])
-        c = chosen.get(i) or _least_used(paper.options(slot), paper.topics, rng, slot["marks"])
+        c = chosen.get(i) or _least_used(
+            paper.no_repeat(paper.options(slot)), paper.topics, rng, slot["marks"]
+        )
         if c is None:
             if node["type"] == "templatedQuestion":
                 blocks[i] = _placeholder_block(node, slot)
