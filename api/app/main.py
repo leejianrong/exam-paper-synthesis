@@ -127,9 +127,11 @@ def ready() -> dict:
     return {"status": "ready"}
 
 
-# The slim production image has no /etc/mime.types, and Python's own table lacks .webp, so the
-# front page's sample images went out as application/octet-stream.
+# The slim production image has no /etc/mime.types, and Python's own (strict) table lacks .webp
+# and .woff2, so the front page's sample images and every bundled Inter font went out as
+# application/octet-stream.
 mimetypes.add_type("image/webp", ".webp")
+mimetypes.add_type("font/woff2", ".woff2")
 
 
 class WebFiles(StaticFiles):
