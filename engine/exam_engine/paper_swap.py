@@ -573,18 +573,43 @@ def regenerate_unlocked(doc: dict, level: str | None, seed: int) -> tuple[dict, 
     report = {"replaced": 0, "placeholders": 0, "kept": 0}
     report["kept"] = sum(1 for n in blocks if n["type"] in QUESTION_TYPES) - len(targets)
     # P8c: like generate_paper, structured slots take multi-part questions first, so a later
-    # stand-in slot can't use up a multi-part blueprint an earlier slot could have had.
-    chosen: dict[int, Candidate] = {}
-    for i in targets:
+    # stand-in slot can't use up a multi-part blueprint an earlier slot could have had. The
+    # slots are fixed here, so which slot gets which topic is a matching: as many structured
+    # slots as possible, each a topic of its own (EXA-200). Slot by slot, in any order, a slot
+    # took a topic another slot needed, which then repeated a topic or lost one.
+    def fresh(i: int) -> list[Candidate]:
         slot = _slot_of(blocks[i], modes[i])
-        if slot["kind"] == "structured":
-            fresh = [
-                c for c in _tiers(paper.options(slot))[0] if c.topic not in paper.multipart_topics
-            ]
-            c = _least_used(fresh, paper.topics, rng, slot["marks"])
-            if c is not None:
-                paper.take(c)
-                chosen[i] = c
+        return [c for c in _tiers(paper.options(slot))[0] if c.topic not in paper.multipart_topics]
+
+    def marks(i: int) -> int:
+        return int(_slot_of(blocks[i], modes[i])["marks"])
+
+    structured = sorted(
+        (i for i in targets if _slot_of(blocks[i], modes[i])["kind"] == "structured"),
+        key=lambda i: (-marks(i), i),
+    )
+    choices = {i: sorted({c.topic for c in fresh(i)}) for i in structured}
+    for i in structured:
+        rng.shuffle(choices[i])  # seeded: which matching, not how big it is
+    holder: dict[str, int] = {}  # topic -> the slot it fills
+
+    def place(i: int, tried: set[str]) -> bool:  # an augmenting path (Kuhn's algorithm)
+        for t in choices[i]:
+            if t not in tried:
+                tried.add(t)
+                if t not in holder or place(holder[t], tried):
+                    holder[t] = i
+                    return True
+        return False
+
+    for i in structured:
+        place(i, set())
+    chosen: dict[int, Candidate] = {}
+    for t, i in sorted(holder.items(), key=lambda ti: (-marks(ti[1]), ti[1])):
+        c = _least_used([c for c in fresh(i) if c.topic == t], paper.topics, rng, marks(i))
+        if c is not None:
+            paper.take(c)
+            chosen[i] = c
 
     # then the rest in print order, except that structured stand-ins go biggest first, as in
     # generate_paper, so a 3-mark question claims a topic before a 2-mark one (EXA-154)
