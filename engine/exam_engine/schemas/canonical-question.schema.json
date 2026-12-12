@@ -357,7 +357,8 @@
         { "$ref": "#/$defs/diagram_panels" },
         { "$ref": "#/$defs/diagram_cube_stack" },
         { "$ref": "#/$defs/diagram_net" },
-        { "$ref": "#/$defs/diagram_grid" }
+        { "$ref": "#/$defs/diagram_grid" },
+        { "$ref": "#/$defs/diagram_pattern" }
       ]
     },
     "diagram_bar_model": {
@@ -748,7 +749,8 @@
         { "$ref": "#/$defs/diagram_number_line" },
         { "$ref": "#/$defs/diagram_cube_stack" },
         { "$ref": "#/$defs/diagram_net" },
-        { "$ref": "#/$defs/diagram_grid" }
+        { "$ref": "#/$defs/diagram_grid" },
+        { "$ref": "#/$defs/diagram_pattern" }
       ]
     },
     "diagram_cube_stack": {
@@ -847,6 +849,47 @@
               "x": { "type": "integer", "minimum": 0 },
               "y": { "type": "integer", "minimum": 0 },
               "label": { "type": "string", "pattern": "^[A-Z][0-9]?$" }
+            }
+          }
+        }
+      }
+    },
+    "diagram_pattern": {
+      "type": "object", "additionalProperties": false,
+      "required": ["type", "figures"],
+      "$comment": "The first figures of a growing pattern, side by side, each labelled below (added schema 1.18.0, EXA-194). Lattice `square`: point (x, y) is x units right and y down, tile (col, row) has its top-left corner at (col, row). Lattice `triangle`: x counts half sides and y rows of triangle height, for equilateral triangles. Rods are one unit long, distinct within a figure; dots and tiles are distinct; tiles only on the square lattice; 2-4 figures with unique labels. Enforced at load by exam_engine.pattern.check_pattern_consistency.",
+      "properties": {
+        "type": { "const": "pattern" },
+        "title": { "type": ["string", "null"] },
+        "lattice": { "enum": ["square", "triangle"], "default": "square" },
+        "rod_style": { "enum": ["stick", "line"], "default": "stick", "description": "stick: thick matchsticks with a gap at each end; line: thin lines joining dots." },
+        "figures": {
+          "type": "array", "minItems": 2, "maxItems": 4,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["label"],
+            "properties": {
+              "label": { "type": "string", "minLength": 1, "maxLength": 20 },
+              "rods": {
+                "type": "array", "maxItems": 120,
+                "items": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "integer", "minimum": 0, "maximum": 24 } }
+              },
+              "dots": {
+                "type": "array", "maxItems": 120,
+                "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer", "minimum": 0, "maximum": 24 } }
+              },
+              "tiles": {
+                "type": "array", "maxItems": 120,
+                "items": {
+                  "type": "object", "additionalProperties": false,
+                  "required": ["col", "row"],
+                  "properties": {
+                    "col": { "type": "integer", "minimum": 0, "maximum": 23 },
+                    "row": { "type": "integer", "minimum": 0, "maximum": 23 },
+                    "shaded": { "type": "boolean", "default": false }
+                  }
+                }
+              }
             }
           }
         }

@@ -40,8 +40,17 @@ CODES = {
     "tap_tank_structured": ("Volume", [2, 2]),
     "savings_structured": ("Money", [2, 2]),
     "garden_path_structured": ("Geometry (Area & Perimeter)", [2, 2]),
+    # EXA-194: growing patterns
+    "pattern_structured": ("Patterns", [1, 1, 2]),
+    "pattern_tiles_structured": ("Patterns", [2, 2]),
 }
-P5 = {"tap_tank_structured", "savings_structured", "garden_path_structured"}
+P5 = {
+    "tap_tank_structured",
+    "savings_structured",
+    "garden_path_structured",
+    "pattern_structured",
+    "pattern_tiles_structured",
+}
 SEEDS = range(1, 151)
 
 

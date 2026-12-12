@@ -567,3 +567,26 @@ table of real P5–P6 papers: a list of statements, each ticked in exactly one c
   the statements in the question body and the ticks in the written answer.
 - Blueprint: `average_statements` (P5 Average, 2 marks: B1 for two rows right, B1 more for all
   three, as school keys mark these tables).
+
+## `diagram.type: "pattern"` (schema 1.18.0)
+
+Additive (EXA-194); every 1.17.0 object still validates. The first figures of a growing pattern
+(sticks, dots and lines, square tiles) side by side on one base line, each labelled below
+("Figure 1", "Figure 2", ...), as real P5–P6 pattern questions draw them.
+
+- `lattice`: `square` (default; point `(x, y)` is `x` units right and `y` down, tile
+  `(col, row)` has its top-left corner at `(col, row)`) or `triangle` (for equilateral
+  triangles: `x` counts half sides and `y` rows of triangle height).
+- `rod_style`: `stick` (default; thick matchsticks with a gap at each end, so each can be
+  counted) or `line` (thin lines joining dots).
+- `figures` (2–4): `{label, rods?, dots?, tiles?}`. `rods`: `[x1, y1, x2, y2]` lattice points
+  one unit apart; `dots`: `[x, y]`; `tiles`: `{col, row, shaded?}` (`shaded` = grey).
+- Load gate (`exam_engine.pattern.check_pattern_consistency`): 2–4 figures with unique labels,
+  none empty, coordinates in range, every rod one unit long (on the triangle lattice a step of
+  `(±2, 0)` or `(±1, ±1)`), no rod, dot or tile drawn twice, tiles on the square lattice only.
+  Valid in `panels`. Server-side rendering only (`render_pattern_svg`, print greys, labels by
+  `label_layout`); each figure is a `<g data-figure="k">`, so a test counts what it is drawn with.
+- The figure is the question: `document.verify_snapshot` re-draws it from the parameters and
+  refuses a snapshot whose figure differs (as for `cube_stack`, `net` and `grid`).
+- Blueprints: `pattern_figure`, `pattern_general`, `pattern_reverse`, `pattern_structured`,
+  `pattern_tiles_structured` (`blueprints/solvers/patterns.py`).

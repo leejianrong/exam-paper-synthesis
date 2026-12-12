@@ -62,7 +62,8 @@ DRAWING = _drawing_blueprints()
 
 def test_the_sweep_sees_every_figure_family():
     kinds = {s["type"] for c in DRAWING for s, _ in _figures(generate(c, 1))}
-    assert {"geometry_figure", "bar_model", "chart", "solid", "cube_stack", "net"} <= kinds, kinds
+    want = {"geometry_figure", "bar_model", "chart", "solid", "cube_stack", "net", "pattern"}
+    assert want <= kinds, kinds
     assert any(c.startswith("geometry_area") for c in DRAWING)
 
 

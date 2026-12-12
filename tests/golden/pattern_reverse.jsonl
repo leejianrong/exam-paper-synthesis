@@ -1,0 +1,3 @@
+{"params": {"name": "Faridah", "family": "squares", "shown": 3, "n": 20}, "expected": {"answer": {"type": "integer", "value": 20}, "total_marks": 2}}
+{"params": {"name": "Hui Ling", "family": "l_tiles", "shown": 4, "n": 33}, "expected": {"answer": {"type": "integer", "value": 33}, "total_marks": 2}}
+{"params": {"name": "Aisha", "family": "border_square", "shown": 3, "n": 24}, "expected": {"answer": {"type": "integer", "value": 24}, "total_marks": 2}}

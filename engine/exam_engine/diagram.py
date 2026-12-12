@@ -31,6 +31,7 @@ from .label_layout import (
 )
 from .net import check_net_consistency, render_net_svg
 from .number_line import check_number_line_consistency, render_number_line_svg
+from .pattern import check_pattern_consistency, render_pattern_svg
 from .solid import check_solid_consistency, render_solid_svg
 
 # ---------------------------------------------------------------------------
@@ -72,6 +73,8 @@ def check_consistency(spec: dict, params: dict, solution: dict) -> dict[str, boo
         return check_net_consistency(spec)
     if dtype == "grid":
         return check_grid_consistency(spec)
+    if dtype == "pattern":
+        return check_pattern_consistency(spec)
     raise ValueError(f"no consistency check for diagram type {dtype!r}")
 
 
@@ -397,6 +400,7 @@ _PANEL_STANDALONE = {
     "cube_stack": check_cube_stack_consistency,
     "net": check_net_consistency,
     "grid": check_grid_consistency,
+    "pattern": check_pattern_consistency,
 }
 
 
@@ -532,6 +536,8 @@ def render_svg(spec: dict, given: dict | None = None) -> str:
         return render_net_svg(spec)
     if dtype == "grid":
         return render_grid_svg(spec)
+    if dtype == "pattern":
+        return render_pattern_svg(spec)
     raise ValueError(f"no SVG renderer for diagram type {dtype!r}")
 
 

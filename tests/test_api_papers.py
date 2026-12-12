@@ -99,12 +99,14 @@ def test_generate_one_paper_of_a_set_passes_the_sets_topics_to_the_engine():
     so_far = {"Volume": 3, "Rate": 2}
     resp = client.post(
         "/documents/generate",
-        json={"template": "p2", "level": "P6", "seed": 5, "set_topics": so_far},
+        json={"template": "p2", "level": "P6", "seed": 1, "set_topics": so_far},
         headers=ALICE,
     )
     assert resp.status_code == 201
-    assert resp.json()["report"] == generate_paper("p2", "P6", 5, so_far)[1]
-    assert resp.json()["report"] != generate_paper("p2", "P6", 5)[1]
+    # the request's topics reach the engine: a seed where they change the pick (not every seed
+    # does; seed 5 picks the same paper either way since EXA-194)
+    assert resp.json()["report"] == generate_paper("p2", "P6", 1, so_far)[1]
+    assert resp.json()["report"] != generate_paper("p2", "P6", 1)[1]
     for bad in ({"Volume": -1}, {"x" * 101: 1}, {f"t{i}": 1 for i in range(101)}):
         assert (
             client.post(
@@ -167,8 +169,8 @@ def test_export_refuses_empty_placeholders_unless_told_to_print_anyway(monkeypat
         assert resp.status_code == 409, mode
         detail = resp.json()["detail"]
         assert detail["code"] == "unfilled_placeholders"
-        assert detail["questions"] == [20]  # the last Section B question
-        assert "Question 20 is still empty" in detail["message"]
+        assert detail["questions"] == [19]  # the last Section B question
+        assert "Question 19 is still empty" in detail["message"]
     assert charged == []  # refused before any export allowance is spent
 
     ok = client.post(f"{url}/student?allow_placeholders=true", headers=ALICE)
