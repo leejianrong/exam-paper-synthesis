@@ -204,6 +204,24 @@ def test_the_front_page_reports_a_no_javascript_request_access_post(tmp_path):
     assert "Too many requests" not in client.get("/?request_error=<script>").text
 
 
+def test_hashed_build_files_are_cached_for_a_year_and_the_pages_are_revalidated(tmp_path):
+    dist = _front_page_build(tmp_path)
+    (dist / "static").mkdir()
+    (dist / "static" / "main-AbC123.js").write_text("console.log(1)")
+    (dist / "favicon.svg").write_text("<svg/>")
+    target = FastAPI()
+    mount_web(target, dist)
+    client = TestClient(target)
+    hashed = client.get("/static/main-AbC123.js")
+    assert hashed.headers["cache-control"] == "public, max-age=31536000, immutable"
+    # a file that keeps its name across deploys is not pinned
+    assert "immutable" not in client.get("/favicon.svg").headers.get("cache-control", "")
+    assert client.get("/static/missing.js").status_code == 404
+    assert "immutable" not in client.get("/static/missing.js").headers.get("cache-control", "")
+    assert client.get("/").headers["cache-control"] == "no-cache"
+    assert client.get("/app/").headers["cache-control"] == "no-cache"
+
+
 def test_cors_origins_drop_the_path_of_the_web_url(monkeypatch):
     from app.main import _cors_origins
 

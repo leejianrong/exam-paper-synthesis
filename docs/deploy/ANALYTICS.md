@@ -38,11 +38,12 @@ form to anyone who opens `STATS_HOST`.
    **DNS only** (grey cloud), so Caddy can get its certificate.
 2. In `deploy/.env`: `STATS_HOST=stats.examsmith.app`.
 3. Create the site and your login with a one-off container (the password is asked for, never
-   typed on the command line):
+   typed on the command line). `-createdb` makes the empty database on the first run; without
+   it GoatCounter stops with "database doesn't exist":
 
    ```sh
    docker compose pull goatcounter
-   docker compose run --rm -it goatcounter db create site \
+   docker compose run --rm -it goatcounter db create site -createdb \
      -db sqlite+/home/goatcounter/goatcounter-data/goatcounter.sqlite3 \
      -vhost stats.examsmith.app -user.email you@example.com
    ```

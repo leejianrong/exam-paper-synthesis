@@ -10,6 +10,20 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
 ### Fixed
 
+- **Small fixes after launch.**
+  - The front page's hashed build files (`/static/*`) are cached by browsers for a year
+    (`WebFiles` in `api/app/main.py`), and the front page and app shell are revalidated on every
+    visit, so a deploy shows at once; PageSpeed had flagged 149 KB re-downloaded on each visit.
+  - The two sample images on the front page are lossless WebP (110 KB and 55 KB PNG down to
+    27 KB and 20 KB), and the large one is fetched first (`fetchpriority="high"`).
+  - `fractions_easy` no longer says "of which 1 are shaded": the step reads "Shaded: 1 of the 6
+    equal parts." Saved copies of that question show "Not verified" until swapped.
+  - Shorts: the worked bar model stays hidden until every step is shown (it labelled
+    "1 unit = $9" before the step that works it out), and part answers read "Answer (a): …".
+  - Runbooks: `-createdb` on GoatCounter's first `db create` (ANALYTICS.md), and the certificate
+    alert's `--comparison less_than` plus the verified-team-member rule for alert emails
+    (DROPLET.md).
+
 - **Maths in the editor in production.** The editor typesets its embedded questions with a
   script it fetches from `/render/katex.js` and runs inline, and the Content-Security-Policy
   allowed only the print HTML's own inline scripts, so on examsmith.app every formula in the
@@ -19,6 +33,9 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
 ### Added
 
+- **Upload text for every short.** `make_short.py` writes a `.txt` beside each video with a
+  YouTube Shorts title (never the answer) and a description with the question, the link and
+  hashtags (`shorts_plan.upload_text`).
 - **The Examsmith logo ("Paper Anvil": a ticked paper on an anvil, on the verify-green tile)**
   replaces the plain tick in the app header, the sign-in card, the front page and the favicon
   (SVG, a 32 px PNG fallback and an opaque 180 px Apple touch icon). The app draws it from one

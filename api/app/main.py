@@ -13,6 +13,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.types import Scope
 
 from . import config
 from .csp import EXEMPT_PATHS, content_security_policy
@@ -125,6 +126,19 @@ def ready() -> dict:
     return {"status": "ready"}
 
 
+class WebFiles(StaticFiles):
+    """The built web files. Vite names everything under ``static/`` by a hash of its content, so
+    a browser may keep those for a year; a deploy changes the names, never the bytes behind one.
+    Everything else (favicons, robots.txt, og.png) keeps its name across deploys and is left to
+    the browser's own revalidation."""
+
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        response = await super().get_response(path, scope)
+        if response.status_code in (200, 304) and Path(path).parts[:1] == ("static",):
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
+
+
 def mount_web(target: FastAPI, dist: Path | None = None) -> bool:
     """Serve the built web app from the API (one origin in production: first-party cookies,
     no CORS). Mounted last so every API route wins. Returns whether a build was found.
@@ -151,7 +165,8 @@ def mount_web(target: FastAPI, dist: Path | None = None) -> bool:
                 outcome = "received"
             elif "request_error" in q:
                 outcome = "rate" if q["request_error"] == "rate" else "invalid"
-            return HTMLResponse(fronts[outcome])
+            # no-cache: after a deploy the page must name the new hashed files at once
+            return HTMLResponse(fronts[outcome], headers={"Cache-Control": "no-cache"})
 
         def app_shell() -> HTMLResponse:
             return HTMLResponse(app_page, headers={"Cache-Control": "no-cache"})
@@ -167,7 +182,7 @@ def mount_web(target: FastAPI, dist: Path | None = None) -> bool:
         target.add_api_route("/app", to_app, methods=["GET", "HEAD"], include_in_schema=False)
         for path in ("/landing.html", "/index.html"):
             target.add_api_route(path, to_front, methods=["GET", "HEAD"], include_in_schema=False)
-    target.mount("/", StaticFiles(directory=directory, html=True), name="web")
+    target.mount("/", WebFiles(directory=directory, html=True), name="web")
     return True
 
 
