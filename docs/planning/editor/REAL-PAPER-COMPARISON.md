@@ -212,7 +212,7 @@ over-produced several topics (ratio, percentage, decimals, speed, rate and volum
 proxy for coverage: even within topics we "cover", the real subtypes are mostly missing. Examples are
 fraction comparison and ordering, number-line reading, discount and GST, and reflex or folded angles.
 
-### 2c. Topic balance of generated papers (EXA-200, #PRNUM)
+### 2c. Topic balance of generated papers (EXA-200, #297)
 
 Since EXA-200 the generator weights each topic by its real mean (`paper.REAL_TOPIC_MEANS`, the
 "Real avg / set" column above, with Data split 2.5 charts / 1.3 tables and nets/solids 0.9 /
@@ -473,5 +473,5 @@ such items. (Since EXA-158 it prints ticked tables: the `tick_table` answer.)
     - ~~Rebalance the topic spread: speed, rate and volume are about 2× over-represented relative to the
       real papers.~~ Addressed for exam sets in #227 (EXA-153): a set made by the "+ New" wizard
       spreads its topics over the whole set, at most 4 questions on one topic in a P6 set (was up
-      to 6). ~~A single paper is unchanged.~~ Since EXA-200 (#PRNUM) single papers and sets
+      to 6). ~~A single paper is unchanged.~~ Since EXA-200 (#297) single papers and sets
       follow the real topic mix by weight (2c).

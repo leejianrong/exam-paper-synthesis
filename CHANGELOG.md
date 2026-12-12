@@ -41,7 +41,7 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
 ### Changed
 
-- **Generated papers follow the real papers' topic mix (EXA-200).** Topics used to be spread
+- **Generated papers follow the real papers' topic mix (EXA-200, #297).** Topics used to be spread
   evenly, so a P6 set gave Speed, Rate and Average about 2.4 questions each and Fractions and
   Angles only 2–2.5. Each topic now has a weight, its mean in four real P6 sets
   (`paper.REAL_TOPIC_MEANS`; a topic not in the table, such as a new one, weighs 1.5), and a
