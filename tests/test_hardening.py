@@ -209,11 +209,13 @@ def test_hashed_build_files_are_cached_for_a_year_and_the_pages_are_revalidated(
     (dist / "static").mkdir()
     (dist / "static" / "main-AbC123.js").write_text("console.log(1)")
     (dist / "favicon.svg").write_text("<svg/>")
+    (dist / "static" / "sample-AbC123.webp").write_bytes(b"RIFF\0\0\0\0WEBP")
     target = FastAPI()
     mount_web(target, dist)
     client = TestClient(target)
     hashed = client.get("/static/main-AbC123.js")
     assert hashed.headers["cache-control"] == "public, max-age=31536000, immutable"
+    assert client.get("/static/sample-AbC123.webp").headers["content-type"] == "image/webp"
     # a file that keeps its name across deploys is not pinned
     assert "immutable" not in client.get("/favicon.svg").headers.get("cache-control", "")
     assert client.get("/static/missing.js").status_code == 404

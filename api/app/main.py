@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import mimetypes
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -124,6 +125,11 @@ def ready() -> dict:
         except Exception:
             raise HTTPException(status_code=503, detail="database unavailable") from None
     return {"status": "ready"}
+
+
+# The slim production image has no /etc/mime.types, and Python's own table lacks .webp, so the
+# front page's sample images went out as application/octet-stream.
+mimetypes.add_type("image/webp", ".webp")
 
 
 class WebFiles(StaticFiles):
