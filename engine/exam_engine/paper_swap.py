@@ -572,6 +572,7 @@ def regenerate_unlocked(doc: dict, level: str | None, seed: int) -> tuple[dict, 
     rng = random.Random(f"regenerate|{level}|{seed}")
     report = {"replaced": 0, "placeholders": 0, "kept": 0}
     report["kept"] = sum(1 for n in blocks if n["type"] in QUESTION_TYPES) - len(targets)
+
     # P8c: like generate_paper, structured slots take multi-part questions first, so a later
     # stand-in slot can't use up a multi-part blueprint an earlier slot could have had. The
     # slots are fixed here, so which slot gets which topic is a matching: as many structured
