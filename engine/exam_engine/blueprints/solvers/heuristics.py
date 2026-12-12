@@ -14,6 +14,15 @@ built on the named PSLE heuristics (docs/planning/editor/REAL-PAPER-COMPARISON.m
 * ``equal_number_amount_structured`` (4 = 2 + 2) — two goods at two prices: (a) an equal
   number of each, a difference in money spent; (b) an equal amount on each, the money spent.
 
+EXA-195 added two P5 ones (3 = 1 + 2 each):
+
+* ``excess_shortage_structured`` — items shared out at two rates per pupil, with some left
+  over or too few each time (excess + shortage, excess + excess, shortage + shortage):
+  (a) how many more items it takes to give each pupil the larger share; (b) how many items.
+* ``transfer_structured`` — one person has some more than another, gives some away and ends
+  with fewer (the total never changes): (a) how many were given; (b) from the ratio at the
+  end, how many the giver had at first.
+
 Every quantity is a whole number by construction (ADR-0014); ``validate`` rejects the
 degenerate cases (nothing of one kind, a remainder that never matters, a ratio that is
 already true now).
@@ -416,8 +425,212 @@ class EqualNumberAmountStructuredSolver:
         return {"ok": all(checks.values()), "checks": checks}
 
 
+# --------------------------------------------------------------------------- excess and shortage
+
+
+# (verb, tail) printed round "{first} {item}": "will have 12 stickers left over" /
+# "will be short of 8 stickers".
+_EXCESS = ("have", " left over")
+_SHORTAGE = ("be short of", "")
+EXCESS_CASES = ["excess_shortage", "excess_excess", "shortage_shortage"]
+
+
+class ExcessShortageStructuredSolver:
+    ITEM_POOL = ["stickers", "sweets", "pencils", "stamps", "marbles", "biscuits"]
+
+    def sample(self, schema: dict, rng: random.Random) -> dict:
+        while True:
+            a = rng.randint(2, 8)
+            b = a + rng.randint(2, 4)
+            pupils = rng.randint(12, 40)
+            gap = (b - a) * pupils
+            case = rng.choice(EXCESS_CASES)
+            if case == "excess_shortage":
+                first = rng.randint(2, gap - 2)
+                second = gap - first
+            elif case == "excess_excess":
+                second = rng.randint(2, pupils - 1)
+                first = second + gap
+            else:
+                first = rng.randint(2, pupils - 1)
+                second = first + gap
+            params = {
+                "name": rng.choice(NAME_POOL),
+                "item": rng.choice(self.ITEM_POOL),
+                "case": case,
+                "a": a,
+                "b": b,
+                "first": first,
+                "second": second,
+            }
+            if self.validate(params, self.solve(params))["ok"]:
+                return params
+
+    @staticmethod
+    def _gap(case: str, first: int, second: int) -> int:
+        if case == "excess_shortage":
+            return first + second
+        if case == "excess_excess":
+            return first - second
+        return second - first
+
+    def solve(self, params: dict) -> dict:
+        case, a, b = params["case"], params["a"], params["b"]
+        first, second = params["first"], params["second"]
+        gap = self._gap(case, first, second)
+        k = b - a
+        pupils = gap // k
+        surplus_first = case != "shortage_shortage"
+        total = a * pupils + first if surplus_first else a * pupils - first
+        verb1, tail1 = _EXCESS if surplus_first else _SHORTAGE
+        verb2, tail2 = _EXCESS if case == "excess_excess" else _SHORTAGE
+        if case == "excess_shortage":
+            gap_line = (
+                f"With {b} each, the {first} left over are used up and {second} more are "
+                f"needed: {first} + {second} = {gap}."
+            )
+            gap_expr = f"{first}+{second}"
+        elif case == "excess_excess":
+            gap_line = (
+                f"With {b} each, only {second} are left over instead of {first}: "
+                f"{first} − {second} = {gap}."
+            )
+            gap_expr = f"{first}-{second}"
+        else:
+            gap_line = (
+                f"With {b} each, the shortage grows from {first} to {second}: "
+                f"{second} − {first} = {gap}."
+            )
+            gap_expr = f"{second}-{first}"
+        return {
+            "answers": [_count(gap), _count(total)],
+            "intermediates": {
+                "verb1": verb1,
+                "tail1": tail1,
+                "verb2": verb2,
+                "tail2": tail2,
+                "gap": gap,
+                "gap_line": gap_line,
+                "gap_expr": gap_expr,
+                "k": k,
+                "pupils": pupils,
+                "sign": "+" if surplus_first else "−",
+                "op": "+" if surplus_first else "-",
+                "total": total,
+            },
+        }
+
+    def validate(self, params: dict, solution: dict) -> dict:
+        case, a, b = params["case"], params["a"], params["b"]
+        first, second = params["first"], params["second"]
+        gap, total = (x["value"] for x in solution["answers"])
+        k = b - a
+        pupils = gap // k if k else 0
+        have_first = total - a * pupils if case != "shortage_shortage" else a * pupils - total
+        have_second = total - b * pupils if case == "excess_excess" else b * pupils - total
+        checks = {
+            "known_case": case in EXCESS_CASES,
+            "larger_share_second": k >= 2,
+            "whole_number_of_pupils": gap > 0 and gap % k == 0,
+            "a_class": 12 <= pupils <= 40,
+            "both_amounts_shown": first >= 2 and second >= 2,
+            "natural_left_over": case != "excess_excess" or second < pupils,
+            "natural_shortage": case != "shortage_shortage" or first < pupils,
+            "within_level": 20 <= total <= 600,
+            "answers_verified": (
+                gap == self._gap(case, first, second)
+                and have_first == first
+                and have_second == second
+            ),
+        }
+        return {"ok": all(checks.values()), "checks": checks}
+
+
+# --------------------------------------------------------------------------- transfer
+
+
+class TransferStructuredSolver:
+    ITEM_POOL = ["marbles", "stickers", "stamps", "beads", "cards", "seashells"]
+
+    def sample(self, schema: dict, rng: random.Random) -> dict:
+        while True:
+            r = rng.randint(1, 6)
+            s = rng.randint(r + 1, 9)
+            if gcd(r, s) != 1:
+                continue
+            unit = rng.randint(3, 20)
+            more_after = (s - r) * unit
+            a_end, b_end = r * unit, s * unit
+            # A gave g; at first A had a_end + g and B had b_end - g, A ahead.
+            g = rng.randint(more_after // 2 + 1, b_end - 4)
+            more = (a_end + g) - (b_end - g)
+            params = {
+                "names": rng.sample(NAME_POOL, 2),
+                "item": rng.choice(self.ITEM_POOL),
+                "more": more,
+                "more_after": more_after,
+                "ratio_after": [r, s],
+            }
+            if self.validate(params, self.solve(params))["ok"]:
+                return params
+
+    def solve(self, params: dict) -> dict:
+        more, more_after = params["more"], params["more_after"]
+        r, s = params["ratio_after"]
+        swing = more + more_after
+        given = swing // 2
+        diff_units = s - r
+        unit = more_after // diff_units
+        a_end = r * unit
+        a_first = a_end + given
+        return {
+            "answers": [_count(given), _count(a_first)],
+            "intermediates": {
+                "swing": swing,
+                "given": given,
+                "diff_units": diff_units,
+                "diff_units_text": _units(diff_units),
+                "unit_line": (
+                    f"So 1 unit = {more_after}."
+                    if diff_units == 1
+                    else f"1 unit = {more_after} ÷ {diff_units} = {unit}."
+                ),
+                "unit": unit,
+                "a_end": a_end,
+                "b_end": s * unit,
+                "total": (r + s) * unit,
+                "a_first": a_first,
+                "b_first": a_first - more,
+            },
+        }
+
+    def validate(self, params: dict, solution: dict) -> dict:
+        more, more_after = params["more"], params["more_after"]
+        r, s = params["ratio_after"]
+        given, a_first = (x["value"] for x in solution["answers"])
+        b_first = a_first - more
+        a_end, b_end = a_first - given, b_first + given
+        checks = {
+            "ratio_simplest": gcd(r, s) == 1 and 0 < r < s,
+            "whole_number_given": (more + more_after) % 2 == 0,
+            "whole_unit": more_after % (s - r) == 0,
+            "giver_ahead_at_first": more >= 2,
+            "giver_behind_at_end": more_after >= 2,
+            "everyone_has_some": b_first >= 4 and a_end >= 3,
+            "within_level": a_first + b_first <= 400,
+            "answers_verified": (
+                a_end * s == b_end * r
+                and b_end - a_end == more_after
+                and a_first + b_first == a_end + b_end
+            ),
+        }
+        return {"ok": all(checks.values()), "checks": checks}
+
+
 register("supposition_structured", SuppositionStructuredSolver())
 register("fraction_remainder_structured", FractionRemainderStructuredSolver())
 register("lcm_packs_structured", LcmPacksStructuredSolver())
 register("age_difference_structured", AgeDifferenceStructuredSolver())
 register("equal_number_amount_structured", EqualNumberAmountStructuredSolver())
+register("excess_shortage_structured", ExcessShortageStructuredSolver())
+register("transfer_structured", TransferStructuredSolver())

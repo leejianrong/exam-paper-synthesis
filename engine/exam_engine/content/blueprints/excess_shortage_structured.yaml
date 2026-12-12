@@ -1,0 +1,68 @@
+code: excess_shortage_structured
+syllabus:
+  level: P5
+  strand: "Number and Algebra"
+  topic: "Whole Numbers"
+  subtopic: "Structured: excess and shortage (the extra needed for a larger share, then the number of items)"
+  skill_codes: ["WN.EXCESS.SHORTAGE"]   # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: hard
+  cognitive_level: non_routine_heuristic
+  difficulty_levers: ["Reasoning depth", "Hidden structure"]
+marks: 3                                # the question total; each part's marks are below
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [name, item, case, a, b, first, second]
+  properties:
+    name: { type: string }
+    item: { type: string }
+    # what happens at each share: left over (excess) or too few (shortage)
+    case: { type: string, enum: [excess_shortage, excess_excess, shortage_shortage] }
+    a: { type: integer, minimum: 2, maximum: 8 }            # the smaller share per pupil
+    b: { type: integer, minimum: 4, maximum: 12 }           # the larger share per pupil
+    first: { type: integer, minimum: 2, maximum: 600 }      # left over / short with a each
+    second: { type: integer, minimum: 2, maximum: 600 }     # left over / short with b each
+# Every parameter_schema property needs a role (W1a).
+param_roles:
+  name:   { role: name }
+  item:   { role: item }
+  case:   { role: choice }
+  a:      { role: number }
+  b:      { role: number }
+  first:  { role: number }
+  second: { role: number }
+# P8c multi-part: shared stem here, each part's text/marks/scheme/steps/answer under `parts`.
+# verb/tail come from the case: "will have 12 stickers left over" / "will be short of 8 stickers".
+story_templates:
+  - stem: >
+      {name} has some {item} to give to the pupils in a class. If each pupil gets {a} {item},
+      {name} will {verb1} {first} {item}{tail1}. If each pupil gets {b} {item}, {name} will
+      {verb2} {second} {item}{tail2}.
+parts:
+  - label: a
+    marks: 1
+    text: "How many more {item} does it take to give each pupil {b} {item} instead of {a}?"
+    solution_template:
+      steps:
+        - text: "{gap_line}"
+          expr: "{gap_expr}"
+        - text: "It takes {gap} more {item}."
+    marking_scheme:
+      - { mark: 1, type: A, description: "Correct difference in the number of items needed." }
+    answer: { type: integer }
+  - label: b
+    marks: 2
+    text: "How many {item} does {name} have?"
+    solution_template:
+      steps:
+        - text: "Each pupil gets {b} − {a} = {k} more {item}."
+          expr: "{b}-{a}"
+        - text: "Number of pupils = {gap} ÷ {k} = {pupils} (using (a))."
+          expr: "{gap}/{k}"
+        - text: "Number of {item} = {a} × {pupils} {sign} {first} = {total}."
+          expr: "{a}*{pupils}{op}{first}"
+    marking_scheme:
+      - { mark: 1, type: M, description: "Number of pupils = the extra needed ÷ the difference in shares." }
+      - { mark: 1, type: A, description: "Correct number of items." }
+    answer: { type: integer }

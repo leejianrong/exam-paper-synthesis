@@ -279,3 +279,115 @@ def test_equal_number_and_equal_amount_bought_one_at_a_time(params):
     n_a = next(x for x in range(1, 1000) if x * pa * 2 == spent)
     n_b = next(x for x in range(1, 1000) if x * pb * 2 == spent)
     assert b["answer"]["value"] == n_a - n_b
+
+
+# --------------------------------------------------------------------------- excess and shortage
+# EXA-195: the stem is read back (shares, and what is left over or short at each), then every
+# class size is tried until both statements hold of one number of items.
+
+
+@st.composite
+def excess_params(draw) -> dict:
+    a = draw(st.integers(2, 8))
+    b = draw(st.integers(a + 2, min(12, a + 4)))
+    pupils = draw(st.integers(12, 40))
+    case = draw(st.sampled_from(["excess_shortage", "excess_excess", "shortage_shortage"]))
+    # One number of items, then what each share leaves over or is short of.
+    if case == "shortage_shortage":
+        items = a * pupils - draw(st.integers(2, pupils - 1))
+    elif case == "excess_excess":
+        items = b * pupils + draw(st.integers(2, pupils - 1))
+    else:
+        items = draw(st.integers(a * pupils + 2, b * pupils - 2))
+    assume(20 <= items <= 600)
+    return {
+        "name": draw(_NAME),
+        "item": draw(st.sampled_from(["stickers", "sweets", "pencils", "stamps"])),
+        "case": case,
+        "a": a,
+        "b": b,
+        "first": abs(items - a * pupils),
+        "second": abs(items - b * pupils),
+    }
+
+
+_OUTCOME = r"If each pupil gets (\d+) \w+, [A-Z ]+ will (have|be short of) (\d+) \w+( left over)?"
+
+
+@given(params=excess_params())
+def test_excess_and_shortage_found_by_trying_every_class_size(params):
+    obj = build_object("excess_shortage_structured", params)
+    a, b = _contract(obj, [1, 2])
+    stem = obj["question"]["stem"]
+    found = re.findall(_OUTCOME, stem)
+    assert len(found) == 2, stem
+    (s1, v1, n1, _), (s2, v2, n2, _) = found
+    share1, share2 = int(s1), int(s2)
+
+    def items_for(pupils: int, share: int, verb: str, n: str) -> int:
+        return share * pupils + int(n) if verb == "have" else share * pupils - int(n)
+
+    fits = [
+        (p, items_for(p, share1, v1, n1))
+        for p in range(1, 300)
+        if items_for(p, share1, v1, n1) == items_for(p, share2, v2, n2)
+    ]
+    assert len(fits) == 1, (stem, fits)
+    pupils, items = fits[0]
+    assert items > 0
+
+    # (a): the extra it takes to give everyone the larger share instead of the smaller.
+    assert a["answer"]["value"] == share2 * pupils - share1 * pupils > 0
+    # (b): the items there are.
+    assert b["answer"]["value"] == items
+
+
+# --------------------------------------------------------------------------- transfer
+# EXA-195: hand over one at a time until the lead has turned round; then try every number the
+# giver could have had at first against the ratio at the end.
+
+
+@st.composite
+def transfer_params(draw) -> dict:
+    r = draw(st.integers(1, 8))
+    s = draw(st.integers(r + 1, 9))
+    assume(gcd(r, s) == 1)
+    unit = draw(st.integers(3, 20))
+    a_end, b_end = r * unit, s * unit
+    b_first = draw(st.integers(4, b_end - 1))
+    given = b_end - b_first
+    a_first = a_end + given
+    assume(a_first - b_first >= 2 and a_end >= 3 and a_first + b_first <= 400)
+    return {
+        "names": draw(st.lists(_NAME, min_size=2, max_size=2, unique=True)),
+        "item": draw(st.sampled_from(["marbles", "stickers", "stamps", "beads"])),
+        "more": a_first - b_first,
+        "more_after": b_end - a_end,
+        "ratio_after": [r, s],
+    }
+
+
+@given(params=transfer_params())
+def test_transfer_handed_over_one_at_a_time(params):
+    obj = build_object("transfer_structured", params)
+    a, b = _contract(obj, [1, 2])
+    stem = obj["question"]["stem"]
+    more, more_after = map(int, re.findall(r"had (\d+) more", stem))
+    r, s = map(int, re.search(r"was (\d+) : (\d+)\.", b["text"]).groups())
+
+    # (a): hand over one at a time; the giver's lead drops by 2 each time.
+    lead, given = more, 0
+    while lead > -more_after:
+        lead, given = lead - 2, given + 1
+    assert lead == -more_after, "the lead lands exactly on the printed one"
+    assert a["answer"]["value"] == given
+
+    # (b): the one number at first that ends in the printed ratio after giving that many.
+    firsts = [
+        x
+        for x in range(more + 1, 2000)
+        if x - given > 0 and (x - given) * s == (x - more + given) * r
+    ]
+    assert firsts == [b["answer"]["value"]]
+    x = firsts[0]  # the total is the same before and after
+    assert x + (x - more) == (x - given) + (x - more + given)

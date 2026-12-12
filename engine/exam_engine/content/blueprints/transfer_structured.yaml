@@ -1,0 +1,75 @@
+code: transfer_structured
+syllabus:
+  level: P5
+  strand: "Ratio"
+  topic: "Ratio"
+  subtopic: "Structured: a transfer that turns who has more round (constant total), then the number at first from the ratio at the end"
+  skill_codes: ["RATIO.TRANSFER.REVERSE"]   # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: hard
+  cognitive_level: non_routine_heuristic
+  difficulty_levers: ["Hidden structure", "Reasoning depth"]
+marks: 3                                # the question total; each part's marks are below
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [names, item, more, more_after, ratio_after]
+  properties:
+    names:
+      type: array
+      items: { type: string }
+      minItems: 2
+      maxItems: 2
+    item: { type: string }
+    more: { type: integer, minimum: 2, maximum: 400 }        # the giver's lead at first
+    more_after: { type: integer, minimum: 2, maximum: 400 }  # the receiver's lead at the end
+    ratio_after:
+      type: array
+      items: { type: integer, minimum: 1, maximum: 9 }
+      minItems: 2
+      maxItems: 2
+# Every parameter_schema property needs a role (W1a).
+param_roles:
+  names:       { role: name }
+  item:        { role: item }
+  more:        { role: number }
+  more_after:  { role: number }
+  ratio_after: { role: number }
+# P8c multi-part: shared stem here, each part's text/marks/scheme/steps/answer under `parts`.
+story_templates:
+  - stem: >
+      {names[0]} had {more} more {item} than {names[1]}. After {names[0]} gave {names[1]}
+      some {item}, {names[1]} had {more_after} more {item} than {names[0]}.
+parts:
+  - label: a
+    marks: 1
+    text: "How many {item} did {names[0]} give {names[1]}?"
+    solution_template:
+      steps:
+        - text: "{names[0]} went from {more} more to {more_after} fewer, so the difference changed by {more} + {more_after} = {swing}."
+          expr: "{more}+{more_after}"
+        - text: "Each one given makes {names[0]} 1 fewer and {names[1]} 1 more: the difference changes by 2."
+        - text: "Number given = {swing} ÷ 2 = {given}."
+          expr: "{swing}/2"
+    marking_scheme:
+      - { mark: 1, type: A, description: "Correct number given (the change in the difference ÷ 2)." }
+    answer: { type: integer }
+  - label: b
+    marks: 2
+    text: >
+      In the end, the ratio of the number of {item} {names[0]} had to the number of {item}
+      {names[1]} had was {ratio_after[0]} : {ratio_after[1]}. How many {item} did
+      {names[0]} have at first?
+    solution_template:
+      steps:
+        - text: "In the end, {names[1]} had {ratio_after[1]} − {ratio_after[0]} = {diff_units_text} more than {names[0]}, that is {more_after}. {unit_line}"
+          expr: "{more_after}/{diff_units}"
+        - text: "In the end, {names[0]} had {ratio_after[0]} × {unit} = {a_end}."
+          expr: "{ratio_after[0]}*{unit}"
+        - text: "At first, {names[0]} had {a_end} + {given} = {a_first} (using (a))."
+          expr: "{a_end}+{given}"
+        - text: "Check: {names[1]} had {a_first} − {more} = {b_first} at first. The total, {total}, is the same before and after."
+    marking_scheme:
+      - { mark: 1, type: M, description: "Uses the difference at the end as the difference in ratio units to find one unit." }
+      - { mark: 1, type: A, description: "Correct number at first." }
+    answer: { type: integer }

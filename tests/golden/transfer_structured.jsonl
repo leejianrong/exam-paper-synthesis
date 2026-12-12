@@ -1,0 +1,3 @@
+{"params": {"names": ["Ben", "Hui Ling"], "item": "beads", "more": 17, "more_after": 25, "ratio_after": [2, 7]}, "expected": {"answers": [{"type": "integer", "value": 21}, {"type": "integer", "value": 31}], "marks": [1, 2], "total_marks": 3}}
+{"params": {"names": ["Chloe", "Kavya"], "item": "stamps", "more": 6, "more_after": 10, "ratio_after": [1, 3]}, "expected": {"answers": [{"type": "integer", "value": 8}, {"type": "integer", "value": 13}], "marks": [1, 2], "total_marks": 3}}
+{"params": {"names": ["Hui Ling", "Chloe"], "item": "marbles", "more": 26, "more_after": 18, "ratio_after": [2, 5]}, "expected": {"answers": [{"type": "integer", "value": 22}, {"type": "integer", "value": 34}], "marks": [1, 2], "total_marks": 3}}

@@ -514,11 +514,12 @@ def test_what_todays_content_fills():
     assert fill("p2", "P6") == (17, 0)
     _, r = generate_paper("p2", "P6", 1)
     assert [(s["multipart"], s["stand_ins"]) for s in r["sections"]] == [(0, 0), (9, 3)]
-    # Section B: 4 P5 multi-part questions, one a topic (the 3 of EXA-117 and one of the two
-    # Patterns ones, EXA-194) + 10 stand-ins, no placeholder
+    # Section B: 6 P5 multi-part questions, one a topic (the 3 of EXA-117, one of the two
+    # Patterns ones, EXA-194, and the Whole Numbers and Ratio ones of EXA-195) + 8 stand-ins,
+    # no placeholder
     assert fill("p2", "P5") == (19, 0)
     _, r = generate_paper("p2", "P5", 1)
-    assert [(s["multipart"], s["stand_ins"]) for s in r["sections"]] == [(0, 0), (4, 10)]
+    assert [(s["multipart"], s["stand_ins"]) for s in r["sections"]] == [(0, 0), (6, 8)]
 
 
 def test_a_shortfall_the_content_cannot_fill_becomes_placeholders(monkeypatch):
