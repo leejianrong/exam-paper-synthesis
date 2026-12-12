@@ -33,6 +33,17 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
 ### Added
 
+- **Single-part money questions** (EXA-218). Four blueprints on a new Money ladder, so a
+  generated exam set has about as many money questions as a real one (P6 set: 1.0 → 3.2 a set,
+  real 3.0): `money_coins` (P5, 1 mark: coins making an amount, or how many 20-cent coins make
+  $3.60), `money_change` (P5, 2 marks: change from a note after buying several of one item),
+  `money_unit_price` (P5, 2 marks: how much is saved by buying a number of items in the
+  cheaper of two pack sizes) and `money_least_cost` (P6, 3 marks: the least cost of exactly N
+  items in two pack sizes, where the cheaper pack alone cannot make N). Money prints as plain
+  text; every rung has a `distractors` hook for multiple choice. The invariant test re-derives
+  each answer from the printed numbers (coin values added, change plus spending is the note,
+  the saving on one times the number, every way of buying exactly N tried). The front page now
+  says 93 kinds of question.
 - **Upload text for every short.** `make_short.py` writes a `.txt` beside each video with a
   YouTube Shorts title (never the answer) and a description with the question, the link and
   hashtags (`shorts_plan.upload_text`).
