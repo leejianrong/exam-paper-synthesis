@@ -523,12 +523,18 @@ def test_what_todays_content_fills():
 
 def test_a_shortfall_the_content_cannot_fill_becomes_placeholders(monkeypatch):
     """Every template fills since EXA-117, so the placeholder fallback is driven here by taking
-    the multi-part blueprints away: a P5 Section B then falls short again (as it did before)."""
+    the multi-part blueprints away: a P5 Section B then falls short again (as it did before).
+    The single-part Money blueprints go too (EXA-218): with their 2-mark stand-ins a P5 Section B
+    fills even without multi-part questions."""
     from exam_engine import paper
 
     real = paper.candidates
     monkeypatch.setattr(
-        paper, "candidates", lambda level: [c for c in real(level) if c.kind != "multipart"]
+        paper,
+        "candidates",
+        lambda level: [
+            c for c in real(level) if c.kind != "multipart" and not c.code.startswith("money_")
+        ],
     )
     for seed in range(1, 11):
         doc, report = generate_paper("p2", "P5", seed)

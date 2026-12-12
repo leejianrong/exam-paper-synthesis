@@ -1,0 +1,47 @@
+code: money_change
+syllabus:
+  level: P5
+  strand: "Measurement"
+  topic: "Money"
+  subtopic: "Change from a note after buying several of one item"
+  skill_codes: ["MONEY.CHANGE"]         # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: medium
+  cognitive_level: routine_procedural
+  difficulty_levers: ["Reasoning depth"]
+marks: 2
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [name, item, n, price, note]
+  properties:
+    name:
+      type: string
+    item:
+      type: string
+    n: { type: integer, minimum: 2, maximum: 9 }           # items bought
+    price: { type: integer, minimum: 65, maximum: 1990 }   # cents each
+    note: { type: integer, enum: [5, 10, 50, 100] }        # the note paid with, whole dollars
+# Every parameter_schema property needs a role (W1a). name|item = cosmetic (teacher-editable,
+# never enters solve()); number|choice drive the maths and are not cosmetically editable.
+param_roles:
+  name:  { role: name }
+  item:  { role: item }
+  n:     { role: number }
+  price: { role: number }
+  note:  { role: number }
+story_templates:
+  - stem: null
+    text: "{name} bought {n} {item} at {price_text} each and paid with a {note_text} note. How much change did {name} receive?"
+solution_template:
+  steps:
+    - text: "Cost of {n} {item} = {n} × {price_text} = {cost_text}."
+      expr: "{n}*{price_plain}"
+    - text: "Change = {note_text} − {cost_text} = {change_text}."
+      expr: "{note}-{cost_plain}"
+marking_scheme:
+  - { mark: 1, type: M, description: "Total cost = number of items × price of one." }
+  - { mark: 1, type: A, description: "Correct change, with the $ unit and 2 decimal places." }
+answer:
+  type: decimal
+  unit: "$"
