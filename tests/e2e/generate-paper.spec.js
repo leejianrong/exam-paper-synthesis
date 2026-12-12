@@ -60,15 +60,15 @@ test('generate a P5 Paper 2: every slot filled; a question replaced is a placeho
   await generateSinglePaper(page, 'Paper 2', 'P5')
   await expect(page).toHaveURL(/#\/docs\/[0-9a-f-]+$/)
 
-  // Section B has the 3 P5 multi-part questions and 12 stand-ins, no placeholder (EXA-117)
-  await expect(page.getByTestId('generate-report')).toContainText('Filled 20 of 20 questions')
-  await expect(page.getByTestId('generate-report')).toContainText('Section B has 3 multi-part questions')
+  // Section B has the 5 P5 multi-part questions and 9 stand-ins, no placeholder (EXA-117, EXA-194)
+  await expect(page.getByTestId('generate-report')).toContainText('Filled 19 of 19 questions')
+  await expect(page.getByTestId('generate-report')).toContainText('Section B has 5 multi-part questions')
   await expect(page.getByTestId('placeholders-left')).toHaveCount(0)
 
   // "Replace with my own question" on the last one leaves a placeholder of its marks.
   const blocks = page.getByTestId('question-block')
-  await expect(blocks.nth(19)).toBeVisible()
-  await questionMenu(blocks.nth(19), 'Replace with my own question')
+  await expect(blocks.nth(18)).toBeVisible()
+  await questionMenu(blocks.nth(18), 'Replace with my own question')
   await expect(page.getByTestId('placeholders-left')).toHaveText('1 placeholder to write')
   const hints = page.locator('.ff-placeholder-hint:visible')
   await expect(hints).toHaveCount(1)

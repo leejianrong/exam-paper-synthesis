@@ -167,8 +167,8 @@ def test_export_refuses_empty_placeholders_unless_told_to_print_anyway(monkeypat
         assert resp.status_code == 409, mode
         detail = resp.json()["detail"]
         assert detail["code"] == "unfilled_placeholders"
-        assert detail["questions"] == [20]  # the last Section B question
-        assert "Question 20 is still empty" in detail["message"]
+        assert detail["questions"] == [19]  # the last Section B question
+        assert "Question 19 is still empty" in detail["message"]
     assert charged == []  # refused before any export allowance is spent
 
     ok = client.post(f"{url}/student?allow_placeholders=true", headers=ALICE)

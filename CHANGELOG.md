@@ -19,6 +19,18 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
 ### Added
 
+- **Pattern questions: sticks, dots and lines, tiles** (EXA-194). A new `pattern` figure
+  (canonical schema 1.18.0) draws Figures 1 to 3 (or 4) of a growing pattern side by side, each
+  labelled below: matchsticks making squares or triangles, dots joined by lines, square tiles
+  (grey round white). Five blueprints on the new Patterns topic: `pattern_figure` (P5, 1 mark,
+  the next few figures), `pattern_general` (P5, 2 marks, a far figure), `pattern_reverse` (P6,
+  2 marks, which figure has a given number), and for Paper 2 Section B `pattern_structured`
+  (P5, 4 marks: a table to complete, a far figure, which figure uses N sticks) and
+  `pattern_tiles_structured` (P5, 4 marks: grey tiles in a far figure, then the white tiles in
+  the figure with G grey ones). The single-part ones go into multiple-choice slots with named
+  slips. The invariant test counts each drawn figure off the SVG and rebuilds the figures its
+  own way. The two multi-part ones are P5 for now: the P6 multi-part pool is exactly a
+  Section B's 45 marks, and the generator's greedy pick would sometimes leave a 1-mark hole.
 - **The Examsmith logo ("Paper Anvil": a ticked paper on an anvil, on the verify-green tile)**
   replaces the plain tick in the app header, the sign-in card, the front page and the favicon
   (SVG, a 32 px PNG fallback and an opaque 180 px Apple touch icon). The app draws it from one

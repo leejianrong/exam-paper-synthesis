@@ -202,7 +202,7 @@ How the marks are split across parts:
 | **Grid geometry** (∥/⊥, symmetry, 8-point directions, draw/measure) | 2 | 5 | 4 | 2 | 3.3 | 0 | **none** |
 | **Measurement & conversion** (scales, ruler, estimate, ℓ/mℓ, kg/g, ordering) | 3 | 3 | 3 | 2 | 2.8 | 0 | **none** |
 | **Time** (durations, timetables, start/end times) | 0 | 2 | 1 | 1 | 1.0 | 0 | **none** |
-| **Patterns / sequences** (rods, dots and lines, tiling, general term) | 1 | 0 | 3 | 1 | 1.3 | 0 | **none** |
+| Patterns / sequences (rods, dots and lines, tiling, general term) | 1 | 0 | 3 | 1 | 1.3 | 0 | yes since EXA-194 (a `pattern` figure, five blueprints; multi-part at P5 only) |
 | **Money heuristics** (supposition, coins, equal number/amount, LCM packs, excess-shortage) | 1 | 2 | 5 | 4 | 3.0 | 0 | **none** (except `whole_numbers_hard`) |
 | Placeholder (unfilled) | – | – | – | – | – | 2 | |
 | **Total** | 47 | 47 | 47 | 47 | 47 | 47 | |
@@ -410,10 +410,16 @@ such items. (Since EXA-158 it prints ticked tables: the `tick_table` answer.)
      triangles; reflex angles at a point; 2-part angle questions for Section B.
    - Real: 16 questions (the most frequent single topic after fractions); ours: 3, at 1–2 steps.
    - Extends `geometry_figure`; folding needs a two-panel figure (`panels` exists).
-9. **Patterns and sequences (figure n, general term, reverse lookup).**
+9. ~~**Patterns and sequences (figure n, general term, reverse lookup).**~~ Done in #PRNUM (EXA-194): a
+   `pattern` figure (schema 1.18.0) drawing Figures 1 to 3 (or 4) of sticks, dots and lines or
+   tiles; `pattern_figure` (P5, 1 mark), `pattern_general` (P5, 2), `pattern_reverse` (P6, 2), and
+   the multi-part `pattern_structured` (a table to complete, a far figure, which figure has N;
+   4 marks) and `pattern_tiles_structured` (grey round white tiles; 4 marks). Not yet: the
+   multi-part ones are P5, so a generated P6 Section B has none (the P6 multi-part pool is
+   exactly its 45 marks; adding one needs the generator to pick multi-part questions that fill
+   the section exactly); patterns that grow by a changing amount (squares of dots, staircases).
    - Rods, dots and lines, tiling; often with a table to complete. Real: 5 questions, mostly 3–5-mark
      Section B items.
-   - Needs a simple pattern-strip diagram (or the `panels` of small figures).
 10. **Algebra "in terms of" answers.**
     - Express a total in terms of y/p/w, often as part (a) of a table question, then solve in part (b).
     - Real: about 6. The `expression` answer type exists; the algebra solvers currently force numeric answers.

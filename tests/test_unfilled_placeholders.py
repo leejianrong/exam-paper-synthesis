@@ -54,7 +54,7 @@ def test_the_generator_report_and_the_numbers_agree():
     assert unfilled_placeholder_numbers(doc) == [] and report["placeholders"] == 0
     last = [n for n in doc["content"]["content"] if n["type"] == "templatedQuestion"][-1]
     doc, _ = swap_question(doc, last["attrs"]["block_id"], "own", 1)  # "write my own"
-    assert unfilled_placeholder_numbers(doc) == [20]  # the last Section B question
+    assert unfilled_placeholder_numbers(doc) == [19]  # the last Section B question
 
 
 def _questions(html: str) -> list[str]:

@@ -1,0 +1,62 @@
+code: pattern_tiles_structured
+syllabus:
+  level: P5
+  strand: "Number and Algebra"
+  topic: "Patterns"
+  subtopic: "Structured: grey tiles round white tiles, a far figure, then the white tiles"
+  skill_codes: ["PATTERN.TERM", "PATTERN.REVERSE"]  # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: hard
+  cognitive_level: complex_familiar
+  difficulty_levers: ["Representation", "Hidden structure", "Reasoning depth"]
+marks: 4                                # the question total; each part's marks are below
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [name, family, shown, n, m]
+  properties:
+    name: { type: string }
+    family: { type: string, enum: [border_row, border_square] }
+    shown: { type: integer, enum: [3, 4] }
+    n: { type: integer, minimum: 10, maximum: 100 }
+    m: { type: integer, minimum: 8, maximum: 30 }
+param_roles:
+  name: { role: name }
+  family: { role: choice }
+  shown: { role: number }
+  n: { role: number }
+  m: { role: number }
+# P8c multi-part: shared stem here, each part's text/marks/scheme/steps/answer under `parts`.
+story_templates:
+  - stem: "{intro}"
+parts:
+  - label: a
+    marks: 2
+    text: "{ask_a}"
+    solution_template:
+      steps:
+        - text: "{a_step1}"
+          expr: "{a_expr1}"
+        - text: "{a_step2}"
+          expr: "{a_expr2}"
+    marking_scheme:
+      - { mark: 1, type: M, description: "Uses the same increase in grey tiles from each figure to the next." }
+      - { mark: 1, type: A, description: "Correct number of grey tiles." }
+    answer: { type: integer }
+  - label: b
+    marks: 2
+    text: "{ask_b}"
+    solution_template:
+      steps:
+        - text: "{b_step1}"
+          expr: "{b_expr1}"
+        - text: "{b_step2}"
+          expr: "{b_expr2}"
+        - text: "{b_step3}"
+          expr: "{b_expr3}"
+    marking_scheme:
+      - { mark: 1, type: M, description: "Finds the figure number from the number of grey tiles." }
+      - { mark: 1, type: A, description: "Correct number of white tiles." }
+    answer: { type: integer }
+diagram: pattern
+figure_in_stem: true                    # the figures print after the stem, before (a)
