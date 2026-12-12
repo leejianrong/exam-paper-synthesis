@@ -18,7 +18,7 @@ EXA-195 added two P5 ones (3 = 1 + 2 each):
 
 * ``excess_shortage_structured`` — items shared out at two rates per pupil, with some left
   over or too few each time (excess + shortage, excess + excess, shortage + shortage):
-  (a) how many more items it takes to give each pupil the larger share; (b) how many items.
+  (a) how many more items are needed for the larger share than the smaller; (b) how many.
 * ``transfer_structured`` — one person has some more than another, gives some away and ends
   with fewer (the total never changes): (a) how many were given; (b) from the ratio at the
   end, how many the giver had at first.
@@ -446,7 +446,7 @@ class ExcessShortageStructuredSolver:
             gap = (b - a) * pupils
             case = rng.choice(EXCESS_CASES)
             if case == "excess_shortage":
-                first = rng.randint(2, gap - 2)
+                first = rng.randint(2, pupils - 1)
                 second = gap - first
             elif case == "excess_excess":
                 second = rng.randint(2, pupils - 1)
@@ -534,7 +534,12 @@ class ExcessShortageStructuredSolver:
             "whole_number_of_pupils": gap > 0 and gap % k == 0,
             "a_class": 12 <= pupils <= 40,
             "both_amounts_shown": first >= 2 and second >= 2,
-            "natural_left_over": case != "excess_excess" or second < pupils,
+            # fewer left over than pupils: else each could have had one more
+            "natural_left_over": (
+                first < pupils
+                if case == "excess_shortage"
+                else case != "excess_excess" or second < pupils
+            ),
             "natural_shortage": case != "shortage_shortage" or first < pupils,
             "within_level": 20 <= total <= 600,
             "answers_verified": (

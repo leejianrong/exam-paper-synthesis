@@ -9,7 +9,11 @@ cognitive:
   difficulty: hard
   cognitive_level: non_routine_heuristic
   difficulty_levers: ["Hidden structure", "Reasoning depth"]
-marks: 3                                # the question total; each part's marks are below
+# P5, not P6: only the ratio at the end is used, with the difference in units (a P5 ratio
+# skill), and the transfer itself is whole-number reasoning (the lead turns round, so the
+# number given is the change in the difference ÷ 2). No "ratio before and after" (P6), which is
+# ratio_structured's shape; that one is P6 only and never shares a paper with this one.
+marks: 3                               # the question total; each part's marks are below
 parameter_schema:                       # ADR-0014: sampled params validate against this
   type: object
   additionalProperties: false

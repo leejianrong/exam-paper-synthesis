@@ -9,6 +9,9 @@ cognitive:
   difficulty: hard
   cognitive_level: non_routine_heuristic
   difficulty_levers: ["Reasoning depth", "Hidden structure"]
+# The single-part whole_numbers_hard asks the same problem (excess + shortage, how many items),
+# so a paper never has both (EXA-195; read both ways by paper.overlapping).
+overlaps: [whole_numbers_hard]
 marks: 3                                # the question total; each part's marks are below
 parameter_schema:                       # ADR-0014: sampled params validate against this
   type: object
@@ -42,12 +45,14 @@ story_templates:
 parts:
   - label: a
     marks: 1
-    text: "How many more {item} does it take to give each pupil {b} {item} instead of {a}?"
+    text: >
+      How many more {item} are needed to give each pupil {b} {item} than to give each
+      pupil {a} {item}?
     solution_template:
       steps:
         - text: "{gap_line}"
           expr: "{gap_expr}"
-        - text: "It takes {gap} more {item}."
+        - text: "{gap} more {item} are needed."
     marking_scheme:
       - { mark: 1, type: A, description: "Correct difference in the number of items needed." }
     answer: { type: integer }

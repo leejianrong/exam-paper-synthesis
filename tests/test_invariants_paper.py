@@ -46,11 +46,28 @@ def _blueprint_meta() -> dict[str, dict]:
                 (data.get("answer") or {}).get("types") or [(data.get("answer") or {}).get("type")]
             ),
             "rung": data["cognitive"]["difficulty"],
+            "overlaps": set(data.get("overlaps") or []),  # EXA-195
         }
     return out
 
 
 META = _blueprint_meta()
+for _code_, _m in list(META.items()):  # an overlap reads both ways (EXA-195)
+    for _other in _m["overlaps"]:
+        META[_other]["overlaps"].add(_code_)
+
+
+def _overlapping(codes) -> list[tuple[str, str]]:
+    """Pairs of blueprints in ``codes`` that ask the same problem (YAML ``overlaps``)."""
+    return [(a, b) for a in codes for b in META[a]["overlaps"] if b in codes]
+
+
+def _taken(codes) -> set[str]:
+    """What ``codes`` use up in a paper: themselves and every blueprint they overlap."""
+    codes = set(codes)
+    return codes.union(*(META[c]["overlaps"] for c in codes))
+
+
 SET_SEEDS = range(1, 31)
 
 
@@ -230,6 +247,7 @@ def test_generated_papers_keep_every_rule(code, level):
             if n["type"] == "templatedQuestion"
         ]
         assert len(codes) == len(set(codes)), (where, Counter(codes))  # no repeats
+        assert not _overlapping(codes), (where, _overlapping(codes))  # EXA-195
         for c in codes:
             assert META[c]["level"] in allowed, (where, c)
 
@@ -303,7 +321,7 @@ def test_generated_papers_keep_every_rule(code, level):
                     if m["marks"] == marks
                     and _takes(c, sec["mode"], level)
                     and _shortfall(c, marks) < _shortfall(bp, marks)
-                    and c not in codes
+                    and c not in _taken(codes)
                     and META[c]["topic"] not in full
                     and not _capped(c, sec["mode"], _topics_at_pick(doc, n))
                 ]
@@ -437,7 +455,7 @@ def test_booklet_a_fills_every_slot_and_spreads_topics(level):
             free = [
                 c
                 for c, m in META.items()
-                if c not in used and m["marks"] == marks and _takes(c, "mcq", level)
+                if c not in _taken(used) and m["marks"] == marks and _takes(c, "mcq", level)
             ]
             assert code in free, (seed, code)
             fit = min(_shortfall(c, marks) for c in free)
@@ -470,7 +488,7 @@ def test_difficulty_follows_marks_without_costing_a_question(code, level):
             for n in _questions(doc)
             if n["type"] == "templatedQuestion"
         ]
-        used = {q["blueprint_code"] for _, q in qs}
+        used = _taken(q["blueprint_code"] for _, q in qs)
         topics = Counter(q["syllabus"]["topic"] for _, q in qs)
         groups: dict[tuple[int, str], list[dict]] = {}
         for n in _questions(doc):

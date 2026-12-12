@@ -74,6 +74,7 @@ from .paper import (
     rung_shortfall,
     topic_priority,
     topic_starts,
+    uses,
 )
 from .pipeline import generate
 
@@ -189,7 +190,7 @@ class _Paper:
                 continue
             code, topic = _blueprint(n), _topic(n)
             if code:
-                self.used.add(code)
+                self.used |= uses(code)
             if topic:
                 self.topics[topic] = self.topics.get(topic, 0) + 1
                 if code in multipart:
@@ -208,7 +209,7 @@ class _Paper:
         ]
 
     def take(self, c: Candidate) -> None:
-        self.used.add(c.code)
+        self.used |= uses(c.code)
         self.topics[c.topic] = self.topics.get(c.topic, 0) + 1
         if c.kind == "multipart":
             self.multipart_topics.add(c.topic)

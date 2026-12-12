@@ -172,6 +172,9 @@ class BlueprintSpec:
     # A multi-part question whose figure belongs to the shared stem (printed after the stem,
     # before (a)) rather than to part (a), e.g. the tank graph (EXA-158).
     figure_in_stem: bool = False
+    # Blueprints that ask the same problem, so a paper never has both (EXA-195); read both
+    # ways by ``paper.overlapping``.
+    overlaps: list[str] = field(default_factory=list)
     _extra: dict = field(default_factory=dict)
 
     @property
@@ -214,6 +217,7 @@ class BlueprintSpec:
             "param_roles",
             "parts",
             "figure_in_stem",
+            "overlaps",
         }
         parts = data.get("parts") or []
         return cls(
@@ -231,6 +235,7 @@ class BlueprintSpec:
             param_roles=data.get("param_roles") or {},
             parts=parts,
             figure_in_stem=bool(data.get("figure_in_stem")),
+            overlaps=list(data.get("overlaps") or []),
             _extra={k: v for k, v in data.items() if k not in known},
         )
 

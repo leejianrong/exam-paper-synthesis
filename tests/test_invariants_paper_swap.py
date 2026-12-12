@@ -43,6 +43,7 @@ def _meta() -> dict[str, dict]:
             "marks": d["marks"],
             "parts": len(d.get("parts") or []) or 1,  # P8c multi-part blueprints
             "rung": d["cognitive"]["difficulty"],
+            "overlaps": set(d.get("overlaps") or []),  # EXA-195
             # every type its answers can have (EXA-155: a list when some are in terms of π)
             "answer_types": set(
                 (d.get("answer") or {}).get("types") or [(d.get("answer") or {}).get("type")]
@@ -52,6 +53,20 @@ def _meta() -> dict[str, dict]:
 
 
 META = _meta()
+for _code_, _m in list(META.items()):  # an overlap reads both ways (EXA-195)
+    for _other in _m["overlaps"]:
+        META[_other]["overlaps"].add(_code_)
+
+
+def _overlapping(codes) -> list[tuple[str, str]]:
+    """Pairs of blueprints in ``codes`` that ask the same problem (YAML ``overlaps``)."""
+    return [(a, b) for a in codes for b in META[a]["overlaps"] if b in codes]
+
+
+def _taken(codes) -> set[str]:
+    """What ``codes`` use up in a paper: themselves and every blueprint they overlap."""
+    codes = set(codes)
+    return codes.union(*(META[c]["overlaps"] for c in codes))
 
 
 def _blocks(doc):
@@ -83,6 +98,7 @@ def _check_rules(doc, level, where):
         assert info["marks"] == info["marks_target"], (where, info)
     codes = [_code(n) for n in _blocks(doc) if _code(n)]
     assert len(codes) == len(set(codes)), (where, Counter(codes))
+    assert not _overlapping(codes), (where, _overlapping(codes))  # EXA-195
     # EXA-154: a swap or a regenerate never gives a topic a third question in the paper
     topics = Counter(META[c]["topic"] for c in codes)
     assert max(topics.values(), default=0) <= 2, (where, topics)
@@ -150,7 +166,7 @@ def _possible_other_topic(doc, idx, level) -> bool:
     topic = META[_code(node)]["topic"] if _code(node) else None
     floor = _shortfall(_code(node), _marks(node)) if _code(node) else 2
     return any(
-        code not in used
+        code not in _taken(used)
         and m["level"] in allowed
         and m["marks"] == _marks(node)
         and m["topic"] != topic
@@ -179,7 +195,7 @@ def _check_rungs(doc, level, where, only=None):
         better = [
             c
             for c in META
-            if c not in used
+            if c not in _taken(used)
             and _could_fill(c, n, mode, level)
             and _shortfall(c, marks) < _shortfall(code, marks)
             and topics[META[c]["topic"]] - (META[c]["topic"] == META[code]["topic"]) < 2
@@ -192,7 +208,8 @@ def _possible_any(doc, idx, level) -> bool:
     allowed = LEVELS[: LEVELS.index(level) + 1]
     marks = _marks(_blocks(doc)[idx])
     return any(
-        c not in used and m["level"] in allowed and m["marks"] == marks for c, m in META.items()
+        c not in _taken(used) and m["level"] in allowed and m["marks"] == marks
+        for c, m in META.items()
     )
 
 
@@ -631,7 +648,7 @@ def _use_up_two_mark_mediums(doc: dict) -> None:
     topics = Counter(META[c]["topic"] for c in used)
     for code, m in sorted(META.items()):
         if (
-            code not in used
+            code not in _taken(used)
             and topics[m["topic"]] < TOPIC_CAP
             and m["level"] == "P5"
             and m["marks"] == 2
@@ -676,3 +693,25 @@ def test_another_topic_on_an_easy_two_marker_may_take_any_topic():
     assert report["topic"] != "Ratio"
     out = next(b for b in _blocks(new) if b["attrs"].get("block_id") == "hand-added")
     assert META[_code(out)]["rung"] == "easy"
+
+
+def test_an_overlapping_blueprint_never_joins_the_paper_through_a_swap_or_regenerate():
+    """EXA-195: a P5 Paper 2 with ``excess_shortage_structured`` locked never gets the
+    single-part ``whole_numbers_hard`` (the same problem) by any swap or by regenerating."""
+    assert "whole_numbers_hard" in META["excess_shortage_structured"]["overlaps"]
+    for seed in range(1, 6):
+        doc, _ = generate_paper("p2", "P5", seed)
+        blocks = _blocks(doc)
+        i = next(i for i, n in enumerate(blocks) if _code(n) == "excess_shortage_structured")
+        blocks[i]["attrs"]["locked"] = True
+        for k in range(1, 6):
+            new, _ = regenerate_unlocked(doc, "P5", k)
+            _check_rules(new, "P5", f"seed={seed} regenerate {k}")
+        for n in blocks:
+            if _code(n) and _code(n) != "excess_shortage_structured":
+                for mode in ("like", "topic"):
+                    try:
+                        new, _ = swap_question(doc, n["attrs"]["block_id"], mode, seed, "P5")
+                    except SwapNotPossible:
+                        continue
+                    _check_rules(new, "P5", f"seed={seed} {mode} {_code(n)}")
