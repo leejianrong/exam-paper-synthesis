@@ -222,11 +222,12 @@ class MoneyCoinsSolver:
 # ------------------------------------------------------------------ change (medium, 2 marks)
 
 # item -> a natural price range for one, in cents
+# (every price suits at least two items, so a teacher swapping the item always has a choice)
 ITEM_PRICES: dict[str, tuple[int, int]] = {
-    "storybooks": (395, 1290),
-    "pens": (85, 295),
+    "storybooks": (395, 1990),
+    "pens": (65, 295),
     "files": (115, 390),
-    "towels": (450, 1290),
+    "towels": (450, 1990),
     "bowls of noodles": (350, 650),
     "cups of bubble tea": (240, 480),
     "packets of tissue paper": (65, 220),
@@ -237,16 +238,17 @@ ITEM_PRICES: dict[str, tuple[int, int]] = {
 ITEM_POOL = list(ITEM_PRICES)
 CHANGE_NOTES = (5, 10, 50, 100)
 PRICE_RANGE = (65, 1990)
-CHANGE_MIN = 50  # cents of change at least
+CHANGE_MIN = 10  # cents of change at least
 
 
 def change_notes(cost: int) -> list[int]:
     """The notes a shopper would pay ``cost`` cents with: the smallest note that leaves at
-    least 50 cents of change, and the next one up while it is at most 3 times the cost (a $10
-    note for $4.05, never a $100 note for $14.60)."""
-    paying = [b for b in CHANGE_NOTES if b * 100 - cost >= CHANGE_MIN]
-    if not paying:
+    least 10 cents of change, and the next one up while it is at most 3 times the cost (a $10
+    note for $4.05, never a $100 note for $14.60). None when a note would leave under 10 cents
+    ($9.95: a $10 note too tight, a $50 note silly): the sampler draws again."""
+    if any(0 < b * 100 - cost < CHANGE_MIN for b in CHANGE_NOTES):
         return []
+    paying = [b for b in CHANGE_NOTES if b * 100 - cost >= CHANGE_MIN]
     return [b for b in paying[:2] if b == paying[0] or b * 100 <= 3 * cost]
 
 
@@ -290,6 +292,17 @@ class MoneyChangeSolver:
             },
         }
 
+    def cosmetic_problem(self, params: dict) -> str | None:
+        """Why a swapped item would not read as real ("T-shirts at $1.20 each"), or None."""
+        lo, hi = ITEM_PRICES.get(params["item"], (0, -1))
+        if lo <= params["price"] <= hi:
+            return None
+        fits = [i for i, (a, b) in ITEM_PRICES.items() if a <= params["price"] <= b]
+        return (
+            f"{params['item'][0].upper()}{params['item'][1:]} at {money(params['price'])} each "
+            f"would not be a real price. Choose one of: {', '.join(fits)}."
+        )
+
     @spread_sides
     def distractors(self, params: dict, solution: dict) -> list[tuple[int | Fraction, str]]:
         """Change slips, as money (whole cents), best first."""
@@ -320,7 +333,8 @@ class MoneyChangeSolver:
             and price % 5 == 0
             and price % 100 != 0,
             "sensible_note": note in change_notes(n * price),
-            "change_at_least_50_cents": change.denominator == 1 and change >= 50,
+            "price_suits_item": self.cosmetic_problem(params) is None,
+            "change_at_least_10_cents": change.denominator == 1 and change >= CHANGE_MIN,
             # the change and what was spent add up to the note
             "answer_verified": change + n * price == note * 100,
         }
@@ -607,7 +621,8 @@ class MoneyLeastCostSolver:
             ),
             (
                 _c(fit * price + left * max(us, ub)),
-                f"bought the {count(left, one, many)} left over at the price of one in a "
+                f"bought the {one if left == 1 else f'{left} {many}'} left over at the price "
+                "of one in a "
                 f"{dear_one}",
             ),
             (

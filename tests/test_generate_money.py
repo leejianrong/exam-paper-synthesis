@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 from exam_engine import canonical, edits, generate
 from exam_engine.blueprints.registry import get_solver, load_blueprint
+from exam_engine.errors import EditNotApplicable
 from exam_engine.ladder import ladder_for, sibling
 from exam_engine.mcq import _eval
 from exam_engine.render import render_answer_key_html, render_worksheet_html
@@ -90,6 +91,21 @@ def test_rename_is_cosmetic(code):
     text = child["question"]["parts"][0]["text"]
     assert "Nurul Aini" in text and old not in text
     assert child["question"]["parts"][0]["answer"] == obj["question"]["parts"][0]["answer"]
+
+
+def test_an_item_swap_that_does_not_suit_the_price_is_refused():
+    """set-cosmetic re-solves, so "2 T-shirts at $4.80 each" would pass the maths: the solver's
+    cosmetic_problem hook refuses it with a sentence naming items that do suit the price."""
+    source = generate("money_change", 5613)
+    assert source["parameters"]["price"] == 480
+    with pytest.raises(EditNotApplicable, match=r"T-shirts at \$4\.80 each would not be"):
+        edits.apply("set-cosmetic", source, changes={"item": "T-shirts"})
+    child = edits.apply("set-cosmetic", source, changes={"item": "storybooks"})
+    assert "storybooks at $4.80 each" in child["question"]["parts"][0]["text"]
+    # validate is the final gate too
+    params = {**source["parameters"], "item": "T-shirts"}
+    solver = get_solver("money_change")
+    assert solver.validate(params, solver.solve(params))["checks"]["price_suits_item"] is False
 
 
 @pytest.mark.parametrize("code", CASES)

@@ -115,12 +115,14 @@ def check_change(obj: dict) -> None:
     assert m[5] in {"5", "10", "50", "100"}
     change = _money_answer(obj)
     assert change + n * price == note  # what was spent and the change make up the note
-    assert change >= Decimal("0.50")
-    # a sensible note: the smallest that leaves 50 cents or more, or the next one up while it
-    # is at most 3 times the cost (never a $100 note for $14.60)
+    assert change >= Decimal("0.10")
+    # a sensible note: the smallest that leaves 10 cents or more, or the next one up while it
+    # is at most 3 times the cost (no $100 note for $14.60, no $50 note for $9.60)
     cost = n * price
-    paying = [b for b in (5, 10, 50, 100) if b - cost >= Decimal("0.50")]
-    assert note == paying[0] or (len(paying) > 1 and note == paying[1] and note <= 3 * cost)
+    paying = [b for b in (5, 10, 50, 100) if b - cost >= Decimal("0.10")]
+    assert note in paying[:2], text
+    assert note == paying[0] or note <= 3 * cost, text
+    assert not any(Decimal(0) < b - cost < Decimal("0.10") for b in (5, 10, 50, 100)), text
     # a natural price for the item
     lo, hi = mo.ITEM_PRICES[m[3]]
     assert Decimal(lo) / 100 <= price <= Decimal(hi) / 100, text
@@ -208,11 +210,12 @@ def change_params(draw) -> dict:
     price = 5 * draw(st.integers(lo // 5, hi // 5))
     assume(price % 100)
     n = draw(st.integers(2, 9))
-    paying = [b for b in mo.CHANGE_NOTES if b * 100 - n * price >= 50]
-    assume(paying)
-    note = draw(
-        st.sampled_from([b for b in paying[:2] if b == paying[0] or b * 100 <= 3 * n * price])
-    )
+    cost = n * price
+    assume(not any(0 < b * 100 - cost < 10 for b in mo.CHANGE_NOTES))
+    paying = [b for b in mo.CHANGE_NOTES if b * 100 - cost >= 10]
+    notes = [b for b in paying[:2] if b == paying[0] or b * 100 <= 3 * cost]
+    assume(notes)
+    note = draw(st.sampled_from(notes))
     return {
         "name": draw(_NAME),
         "item": item,

@@ -118,7 +118,11 @@ def _changes_for(code: str, params: dict) -> tuple[dict, list[str], list[str]]:
             changes[key] = values
             new += values if isinstance(values, list) else [values]
         else:
-            alternative = next(i for i in slot["pool"] if i != current)
+            # an item that suits the question's numbers (EXA-218: a price per item)
+            hook = getattr(get_solver(code), "cosmetic_problem", None)
+            alternative = next(
+                i for i in slot["pool"] if i != current and not (hook and hook({**params, key: i}))
+            )
             changes[key] = alternative
             old.append(current)
             new.append(alternative)

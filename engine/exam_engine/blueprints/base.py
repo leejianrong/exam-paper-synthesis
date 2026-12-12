@@ -48,6 +48,10 @@ class Solver(Protocol):
     #   numbers don't make a good question of this kind, as a sentence ("$125 can't be shared
     #   ..."), or None. Required for a blueprint with `edit: free` number roles: set-numbers
     #   runs it before solving, and `validate` stays the final gate.
+    # Optional: def cosmetic_problem(self, params) -> str | None  (EXA-218) why a teacher's
+    #   swapped name or item doesn't suit the question's numbers, as a sentence ("T-shirts at
+    #   $1.20 each would not be a real price ..."), or None. set-cosmetic runs it before
+    #   re-solving and refuses the edit with that sentence; `validate` should check it too.
     # Optional: mcq_whole = True  (EXA-148) every option is a whole number, even in a unit that
     #   allows 1 dp (rental for whole hours: never "3.5 h").
 
