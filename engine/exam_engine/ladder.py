@@ -40,6 +40,7 @@ DECIMALS = ["decimals_easy", "decimals_medium", "decimals_hard"]
 RATE = ["rate_easy", "rate_medium", "rate_hard"]
 ALGEBRA = ["algebra_easy", "algebra_medium", "algebra_hard"]
 CIRCLES = ["circles_easy", "circles_medium", "circles_hard"]
+PATTERNS = ["pattern_figure", "pattern_general", "pattern_reverse"]
 
 # Keyed by topic; each value is the ordered list of rungs, easiest first.
 LADDERS: dict[str, list[str]] = {
@@ -57,6 +58,7 @@ LADDERS: dict[str, list[str]] = {
     "Rate": RATE,
     "Algebra": ALGEBRA,
     "Circles": CIRCLES,
+    "Patterns": PATTERNS,
 }
 
 

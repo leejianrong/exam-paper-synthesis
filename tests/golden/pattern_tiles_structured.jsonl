@@ -1,0 +1,3 @@
+{"params": {"name": "Ethan", "family": "border_row", "shown": 4, "n": 50, "m": 12}, "expected": {"answers": [{"type": "integer", "value": 106}, {"type": "integer", "value": 12}], "marks": [2, 2], "total_marks": 4}}
+{"params": {"name": "Faridah", "family": "border_square", "shown": 3, "n": 15, "m": 9}, "expected": {"answers": [{"type": "integer", "value": 64}, {"type": "integer", "value": 81}], "marks": [2, 2], "total_marks": 4}}
+{"params": {"name": "Gopal", "family": "border_square", "shown": 3, "n": 40, "m": 20}, "expected": {"answers": [{"type": "integer", "value": 164}, {"type": "integer", "value": 400}], "marks": [2, 2], "total_marks": 4}}

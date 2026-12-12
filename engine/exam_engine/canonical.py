@@ -17,6 +17,7 @@ from .expression import check_expression_consistency
 from .grid import check_grid_consistency
 from .net import check_net_consistency
 from .number_line import check_number_line_consistency
+from .pattern import check_pattern_consistency
 from .schema import validate_diagram, validate_object
 from .solid import check_solid_consistency
 from .tick_table import check_tick_table_consistency
@@ -24,7 +25,7 @@ from .tick_table import check_tick_table_consistency
 if TYPE_CHECKING:  # avoid an import cycle at runtime
     from .blueprints.base import BlueprintSpec
 
-SCHEMA_VERSION = "1.17.0"
+SCHEMA_VERSION = "1.18.0"
 
 
 class CanonicalValidationError(Exception):
@@ -114,6 +115,7 @@ def _semantic_diagram_errors(found: list[tuple[str, dict]]) -> list[str]:
         "cube_stack": check_cube_stack_consistency,
         "net": check_net_consistency,
         "grid": check_grid_consistency,
+        "pattern": check_pattern_consistency,
     }
     errors = []
     for path, spec in found:

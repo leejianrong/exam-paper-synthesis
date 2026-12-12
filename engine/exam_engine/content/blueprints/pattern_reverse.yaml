@@ -1,0 +1,45 @@
+code: pattern_reverse
+syllabus:
+  level: P6
+  strand: "Number and Algebra"
+  topic: "Patterns"
+  subtopic: "Growing pattern of sticks, dots or tiles: which figure has a given number"
+  skill_codes: ["PATTERN.REVERSE"]      # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: medium
+  cognitive_level: complex_familiar
+  difficulty_levers: ["Representation", "Hidden structure", "Reasoning depth"]
+marks: 2
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [name, family, shown, n]
+  properties:
+    name: { type: string }
+    family:
+      type: string
+      enum: [squares, triangles, double_squares, square_dots, double_square_dots, l_tiles, cross_tiles, border_row, border_square]
+    shown: { type: integer, enum: [3, 4] }
+    n: { type: integer, minimum: 12, maximum: 60 }
+param_roles:
+  name: { role: name }
+  family: { role: choice }
+  shown: { role: number }
+  n: { role: number }
+story_templates:
+  - stem: null
+    text: "{intro} {ask}"
+solution_template:
+  steps:
+    - text: "{step1}"
+      expr: "{expr1}"
+    - text: "{step2}"
+      expr: "{expr2}"
+    - text: "{step3}"
+      expr: "{expr3}"
+marking_scheme:
+  - { mark: 1, type: M, description: "Takes Figure 1's {noun} from {total} and divides by the increase per figure." }
+  - { mark: 1, type: A, description: "Correct figure number." }
+answer:
+  type: integer
+diagram: pattern

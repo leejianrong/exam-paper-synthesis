@@ -1,0 +1,8 @@
+# PROVISIONAL skill codes — remap to MOE P5-P6 syllabus outcomes when the
+# official doc is available (Q-M1). Codes are carried, not queried, in v1
+# (ADR-0016), so remapping is a mechanical find/replace with no data migration.
+strand: "Number and Algebra"
+skills:
+  PATTERN.NEXT: "Continue a growing pattern of sticks, dots or tiles"       # used by pattern_figure
+  PATTERN.TERM: "The number in a far figure of a growing pattern"           # used by pattern_general, pattern_structured, pattern_tiles_structured
+  PATTERN.REVERSE: "Which figure of a growing pattern has a given number"  # used by pattern_reverse, pattern_structured, pattern_tiles_structured

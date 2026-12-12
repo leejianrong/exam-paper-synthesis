@@ -514,10 +514,11 @@ def test_what_todays_content_fills():
     assert fill("p2", "P6") == (17, 0)
     _, r = generate_paper("p2", "P6", 1)
     assert [(s["multipart"], s["stand_ins"]) for s in r["sections"]] == [(0, 0), (9, 3)]
-    # Section B: the 3 P5 multi-part questions (EXA-117) + 12 stand-ins, no placeholder
-    assert fill("p2", "P5") == (20, 0)
+    # Section B: 4 P5 multi-part questions, one a topic (the 3 of EXA-117 and one of the two
+    # Patterns ones, EXA-194) + 10 stand-ins, no placeholder
+    assert fill("p2", "P5") == (19, 0)
     _, r = generate_paper("p2", "P5", 1)
-    assert [(s["multipart"], s["stand_ins"]) for s in r["sections"]] == [(0, 0), (3, 12)]
+    assert [(s["multipart"], s["stand_ins"]) for s in r["sections"]] == [(0, 0), (4, 10)]
 
 
 def test_a_shortfall_the_content_cannot_fill_becomes_placeholders(monkeypatch):
@@ -540,7 +541,9 @@ def test_a_shortfall_the_content_cannot_fill_becomes_placeholders(monkeypatch):
         for n in _questions(doc):
             slot = n["attrs"].get("slot", {})
             if slot.get("placeholder"):
-                assert n["type"] == "freeformQuestion" and 3 <= slot["marks"] <= 5, seed
+                # 3-5 marks, or one smaller chunk when the shortfall is tiny (EXA-194: a
+                # 2-mark one since pattern_general joined the P5 stand-ins)
+                assert n["type"] == "freeformQuestion" and 1 <= slot["marks"] <= 5, seed
 
 
 def _multipart_topics(doc) -> list[str]:

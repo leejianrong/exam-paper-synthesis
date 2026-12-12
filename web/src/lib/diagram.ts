@@ -30,6 +30,7 @@ export interface ServerSpec {
     | 'cube_stack'
     | 'net'
     | 'grid'
+    | 'pattern'
   [key: string]: unknown
 }
 
