@@ -41,6 +41,16 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
 ### Changed
 
+- **Generated papers follow the real papers' topic mix (EXA-200).** Topics used to be spread
+  evenly, so a P6 set gave Speed, Rate and Average about 2.4 questions each and Fractions and
+  Angles only 2–2.5. Each topic now has a weight, its mean in four real P6 sets
+  (`paper.REAL_TOPIC_MEANS`; a topic not in the table, such as a new one, weighs 1.5), and a
+  slot takes the topic most under its share (Sainte-Laguë), each paper scaling the weights by a
+  seeded factor so sets still vary. In an exam set a topic is full at its target rounded
+  (`paper.set_topic_cap`, was 3 for every topic). Over 60 seeds a P6 set's total distance from
+  the real means fell from 16.4 to 8.2 questions (worst topic over: 1.3 to 0.7); P5 from 19.9
+  to 14.4. Tested by `tests/test_topic_balance.py`.
+
 - **Backups go to Cloudflare R2 instead of DigitalOcean Spaces** (free at this size). The
   backup job's settings are now `BACKUP_BUCKET`, `BACKUP_S3_ENDPOINT`,
   `BACKUP_S3_ACCESS_KEY_ID` and `BACKUP_S3_SECRET_ACCESS_KEY`; rclone's remote is `store:`
