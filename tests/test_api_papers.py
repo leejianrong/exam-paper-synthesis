@@ -104,7 +104,12 @@ def test_generate_one_paper_of_a_set_passes_the_sets_topics_to_the_engine():
     )
     assert resp.status_code == 201
     assert resp.json()["report"] == generate_paper("p2", "P6", 5, so_far)[1]
-    assert resp.json()["report"] != generate_paper("p2", "P6", 5)[1]
+    # ...and the set's topics change what the engine picks (on most seeds; any one seed may
+    # happen to pick the same, so look over a few)
+    assert any(
+        generate_paper("p2", "P6", s, so_far)[1] != generate_paper("p2", "P6", s)[1]
+        for s in range(1, 6)
+    )
     for bad in ({"Volume": -1}, {"x" * 101: 1}, {f"t{i}": 1 for i in range(101)}):
         assert (
             client.post(

@@ -9,10 +9,11 @@ Nothing is redrawn. Title and end cards are plain text in the same Inter face.
 
 from __future__ import annotations
 
+import re
 from html import escape
 
 from exam_engine.render import font_css, render_answer_key_html, render_worksheet_html
-from shorts_plan import HEIGHT, WIDTH, Frame, level_label
+from shorts_plan import HEIGHT, WIDTH, Frame, level_label, solution_items
 
 GREEN = "#0f7a57"
 GREEN_SOFT = "#e3f1ea"
@@ -149,9 +150,30 @@ def frame_html(obj: dict, frame: Frame) -> str:
         return title_card(obj)
     if frame.kind == "end":
         return end_card()
+    sheet = render_worksheet_html("Question of the day", [obj])
     if frame.kind in ("question", "countdown"):
-        return _wrap(render_worksheet_html("Question of the day", [obj]), frame)
-    return _wrap(render_answer_key_html("Question of the day", [obj]), frame)
+        return _wrap(sheet, frame)
+    key = render_answer_key_html("Question of the day", [obj])
+    items = solution_items(obj)
+    steps_shown = sum(kind == "step" for kind, _ in items[: frame.reveal])
+    if steps_shown < sum(kind == "step" for kind, _ in items):
+        key = hide_worked_figures(key, sheet)
+    return _wrap(key, frame)
+
+
+_FIGURE = re.compile(r'<figure class="diagram">(.*?)</figure>', re.S)
+
+
+def hide_worked_figures(key: str, sheet: str) -> str:
+    """Hide (keeping their space) the key's figures the student sheet does not print: a worked
+    bar model labels results such as "1 unit = $9" that the steps have not reached yet."""
+
+    def hide(m: re.Match[str]) -> str:
+        if m.group(1) in sheet:
+            return m.group(0)
+        return f'<figure class="diagram unrevealed">{m.group(1)}</figure>'
+
+    return _FIGURE.sub(hide, key)
 
 
 # Run in the page once KaTeX is done: hide the solution items not yet revealed (their space

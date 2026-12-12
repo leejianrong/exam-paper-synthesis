@@ -10,6 +10,20 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
 ### Fixed
 
+- **Small fixes after launch.**
+  - The front page's hashed build files (`/static/*`) are cached by browsers for a year
+    (`WebFiles` in `api/app/main.py`), and the front page and app shell are revalidated on every
+    visit, so a deploy shows at once; PageSpeed had flagged 149 KB re-downloaded on each visit.
+  - The two sample images on the front page are lossless WebP (110 KB and 55 KB PNG down to
+    27 KB and 20 KB), and the large one is fetched first (`fetchpriority="high"`).
+  - `fractions_easy` no longer says "of which 1 are shaded": the step reads "Shaded: 1 of the 6
+    equal parts." Saved copies of that question show "Not verified" until swapped.
+  - Shorts: the worked bar model stays hidden until every step is shown (it labelled
+    "1 unit = $9" before the step that works it out), and part answers read "Answer (a): …".
+  - Runbooks: `-createdb` on GoatCounter's first `db create` (ANALYTICS.md), and the certificate
+    alert's `--comparison less_than` plus the verified-team-member rule for alert emails
+    (DROPLET.md).
+
 - **Maths in the editor in production.** The editor typesets its embedded questions with a
   script it fetches from `/render/katex.js` and runs inline, and the Content-Security-Policy
   allowed only the print HTML's own inline scripts, so on examsmith.app every formula in the
@@ -19,6 +33,9 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
 ### Added
 
+- **Upload text for every short.** `make_short.py` writes a `.txt` beside each video with a
+  YouTube Shorts title (never the answer) and a description with the question, the link and
+  hashtags (`shorts_plan.upload_text`).
 - **Pattern questions: sticks, dots and lines, tiles** (EXA-194). A new `pattern` figure
   (canonical schema 1.18.0) draws Figures 1 to 3 (or 4) of a growing pattern side by side, each
   labelled below: matchsticks making squares or triangles, dots joined by lines, square tiles
@@ -52,6 +69,19 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
   Set-up: `docs/deploy/ANALYTICS.md`.
 
 ### Changed
+
+- **Generated papers follow the real papers' topic mix (EXA-200, #297).** Topics used to be spread
+  evenly, so a P6 set gave Speed, Rate and Average about 2.4 questions each and Fractions and
+  Angles only 2–2.5. Each topic now has a weight, its mean in four real P6 sets
+  (`paper.REAL_TOPIC_MEANS`; a topic not in the table, such as a new one, weighs 1.5), and a
+  slot takes the topic most under its share (Sainte-Laguë), each topic starting from a seeded
+  point per paper so a lone Booklet A still has a table, net or solids question in a fair share
+  of papers. In an exam set a topic is full at its target rounded (`paper.set_topic_cap`, was 3
+  for every topic), ranked below the rung rule. A paper takes one multi-part question a topic
+  while a stand-in or another topic fits (a P6 Section B: 9 multi-part and 3 stand-ins, was
+  11 and none), and "Regenerate unlocked" and swaps choose the same way. Over 60 seeds a P6
+  set's total distance from the real means fell from 16.4 to 9.6 questions (worst topic over:
+  1.3 to 0.7); P5 from 19.9 to 15.4. Tested by `tests/test_topic_balance.py`.
 
 - **Backups go to Cloudflare R2 instead of DigitalOcean Spaces** (free at this size). The
   backup job's settings are now `BACKUP_BUCKET`, `BACKUP_S3_ENDPOINT`,
