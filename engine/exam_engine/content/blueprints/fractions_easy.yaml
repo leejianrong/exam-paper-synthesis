@@ -39,7 +39,7 @@ story_templates:
       figure is shaded? Give your answer in its simplest form.
 solution_template:
   steps:
-    - text: "The figure has {denominator} equal parts, of which {numerator} are shaded."
+    - text: "Shaded: {numerator} of the {denominator} equal parts."
       expr: null
     - text: "Fraction shaded = {numerator}/{denominator} (already in simplest form)."
       expr: "{numerator}/{denominator}"

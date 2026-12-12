@@ -227,6 +227,9 @@ Then run the smoke test in [LAUNCH.md](../LAUNCH.md).
 
 From your laptop, with `HOST` and your email address filled in:
 
+`EMAIL` must be a verified member of the DigitalOcean team (an address that has accepted its
+invitation); any other address is refused with "invalid email" or "email is not verified".
+
 ```bash
 HOST=examsmith.app; EMAIL=you@example.com
 # Uptime check on /ready from all four locations, with downtime and certificate alerts.
@@ -235,7 +238,7 @@ check=$(doctl monitoring uptime create exam-ready --target "https://$HOST/ready"
 doctl monitoring uptime alert create "$check" --name "exam down" --type down \
   --comparison less_than --threshold 1 --period 2m --emails "$EMAIL"
 doctl monitoring uptime alert create "$check" --name "exam certificate" --type ssl_expiry \
-  --threshold 14 --period 2m --emails "$EMAIL"
+  --comparison less_than --threshold 14 --period 2m --emails "$EMAIL"
 # Resource alerts for every droplet tagged exam-prod.
 alert() {  # metric, percent, window (5m, 10m, 30m or 1h)
   doctl monitoring alert create --type "v1/insights/droplet/$1" --compare GreaterThan \

@@ -152,7 +152,7 @@ def plan_frames(obj: dict) -> list[Frame]:
             step_no += 1
             caption = f"Step {step_no} of {n_steps}"
         else:
-            caption = f"Answer {text}".strip()
+            caption = answer_caption(text)
         sfx = "whoosh" if k == 1 else "pop"
         frames.append(Frame("step", hold, caption, reveal=k, sfx=sfx))
     final = items[-1][1]
@@ -160,13 +160,64 @@ def plan_frames(obj: dict) -> list[Frame]:
         Frame(
             "answer",
             answer_hold,
-            f"Answer: {final}" if final else "Answer",
+            answer_caption(final),
             reveal=len(items),
             sfx="success-chime",
         )
     )
     frames.append(Frame("end", END_SECONDS, "More at examsmith.app", sfx="whoosh"))
     return [_snap(f) for f in frames]
+
+
+SITE = "https://examsmith.app"
+
+
+def plain_maths(text: str) -> str:
+    """Inline LaTeX as a description can show it: ``\\(\\frac{k}{2} + 9\\)`` -> ``k/2 + 9``.
+    The question texts use only ``\\(…\\)`` and ``\\frac`` (checked over every blueprint)."""
+    text = re.sub(r"\\frac\{([^{}]*)\}\{([^{}]*)\}", r"\1/\2", text)
+    return text.replace("\\(", "").replace("\\)", "")
+
+
+def upload_text(obj: dict) -> str:
+    """The YouTube Shorts title and description for a short, ready to paste. The title never
+    gives the answer away; the description repeats the question and ends with hashtags."""
+    s = obj["syllabus"]
+    topic, level = s["topic"], s["level"]
+    title = f"Can you solve this? 🤔 PSLE Maths {level} {topic} #Shorts"
+    question = plain_maths(question_text(obj))
+    if len(question) > 300:
+        question = question[:297].rsplit(" ", 1)[0] + "…"
+    tags = ["#PSLE", "#PSLEMaths", f"#{level}Maths", "#" + re.sub(r"[^A-Za-z0-9]", "", topic)]
+    tags += ["#SingaporeMaths", "#MathsQuiz", "#Shorts"]
+    return "\n".join(
+        [
+            "TITLE",
+            title,
+            "",
+            "DESCRIPTION",
+            f"Question of the day: {question}",
+            "",
+            "Pause the video and try it, then check the worked answer."
+            " Drop your answer in the comments 👇",
+            "",
+            "Made with Examsmith: Singapore P5 and P6 maths papers with worked answer keys, where"
+            " every answer is worked out by the program that wrote the question.",
+            f"👉 {SITE}",
+            "",
+            " ".join(tags),
+            "",
+        ]
+    )
+
+
+def answer_caption(text: str) -> str:
+    """ "Answer: $81", "Answer (a): $99.00", or "Answer" when the box holds typeset maths."""
+    label, sep, rest = text.partition(") ")
+    if text.startswith("(") and sep:
+        # an expression answer is typeset in the box, so a part's caption is just "Answer (a)"
+        return f"Answer {label}): {rest}" if rest else f"Answer {label})"
+    return f"Answer: {text}" if text else "Answer"
 
 
 def _snap(frame: Frame) -> Frame:
