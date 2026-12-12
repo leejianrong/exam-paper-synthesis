@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import mimetypes
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -124,6 +125,13 @@ def ready() -> dict:
         except Exception:
             raise HTTPException(status_code=503, detail="database unavailable") from None
     return {"status": "ready"}
+
+
+# The slim production image has no /etc/mime.types, and Python's own (strict) table lacks .webp
+# and .woff2, so the front page's sample images and every bundled Inter font went out as
+# application/octet-stream.
+mimetypes.add_type("image/webp", ".webp")
+mimetypes.add_type("font/woff2", ".woff2")
 
 
 class WebFiles(StaticFiles):
