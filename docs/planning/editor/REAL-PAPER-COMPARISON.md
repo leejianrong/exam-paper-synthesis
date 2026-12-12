@@ -410,7 +410,7 @@ such items. (Since EXA-158 it prints ticked tables: the `tick_table` answer.)
      triangles; reflex angles at a point; 2-part angle questions for Section B.
    - Real: 16 questions (the most frequent single topic after fractions); ours: 3, at 1–2 steps.
    - Extends `geometry_figure`; folding needs a two-panel figure (`panels` exists).
-9. ~~**Patterns and sequences (figure n, general term, reverse lookup).**~~ Done in #PRNUM (EXA-194): a
+9. ~~**Patterns and sequences (figure n, general term, reverse lookup).**~~ Done in #298 (EXA-194): a
    `pattern` figure (schema 1.18.0) drawing Figures 1 to 3 (or 4) of sticks, dots and lines or
    tiles; `pattern_figure` (P5, 1 mark), `pattern_general` (P5, 2), `pattern_reverse` (P6, 2), and
    the multi-part `pattern_structured` (a table to complete, a far figure, which figure has N;
