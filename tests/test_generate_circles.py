@@ -156,9 +156,10 @@ def test_generated_p6_papers_draw_circles():
 
 def test_booklet_a_draws_perimeters_in_terms_of_pi_as_multiple_choice():
     """EXA-155: real Booklet A papers ask a perimeter in terms of π with four π-term options;
-    the medium rung now does too (about 4 papers in 100), and each stays engine-proven."""
+    the medium rung now does too (about 1 paper in 100 since EXA-200 weights the topics: the
+    2-mark slots more often take another topic), and each stays engine-proven."""
     found = 0
-    for seed in range(1, 101):
+    for seed in range(1, 261):
         doc, _ = generate_paper("p1_booklet_a", "P6", seed)
         for b in doc["content"]["content"]:
             q = (b.get("attrs") or {}).get("question") or {}
