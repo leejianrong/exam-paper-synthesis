@@ -216,8 +216,12 @@ fraction comparison and ordering, number-line reading, discount and GST, and ref
 
 Since EXA-200 the generator weights each topic by its real mean (`paper.REAL_TOPIC_MEANS`, the
 "Real avg / set" column above, with Data split 2.5 charts / 1.3 tables and nets/solids 0.9 /
-0.9) and a slot takes the topic most under its share; in an exam set a topic is full at its
-target rounded (was 3 for every topic). Mean questions per topic, seeds 1–60, before and after
+0.9) and a slot takes the topic most under its share, each topic starting from a seeded point
+per paper so light topics still get their turn in a lone paper. In an exam set a topic is full
+at its target rounded (was 3 for every topic), ranked below the rung rule. A paper takes one
+multi-part question a topic while a stand-in or another topic fits, so a P6 Section B has 9
+multi-part questions and 3 stand-ins (was 11 and none; real sections have 8–10), and Money,
+whose two P6 multi-part blueprints both used to go in, has 1 a set. Mean questions per topic, seeds 1–60, before and after
 (a "set" is Booklet A + Booklet B + Paper 2 made by `generate_set`; "alone" is the same three
 papers made one at a time). P5 has no real sets: its targets are the P6 means shared over the
 topics P5 has blueprints for, and P5 papers use nearly every P5 blueprint, so the pool sets
@@ -225,32 +229,39 @@ much of its mix.
 
 | Topic | Real P6 | P6 set before | P6 set after | P6 alone before | P6 alone after | P5 set before | P5 set after |
 |---|---|---|---|---|---|---|---|
-| Whole Numbers | 3.3 | 2.7 | 3.6 | 2.9 | 3.7 | 3.8 | 5.0 |
-| Fractions | 4.8 | 2.5 | 4.2 | 2.4 | 4.1 | 3.5 | 4.8 |
-| Decimals | 1.8 | 2.6 | 2.2 | 2.3 | 2.5 | 3.8 | 3.6 |
-| Percentage | 2.3 | 1.9 | 1.9 | 2.1 | 2.3 | 3.0 | 3.3 |
-| Ratio | 2.3 | 2.0 | 2.0 | 3.1 | 3.4 | 3.0 | 3.4 |
-| Rate | 1.5 | 2.4 | 2.1 | 2.5 | 1.9 | 3.5 | 3.0 |
-| Speed | 1.3 | 1.9 | 1.0 | 2.0 | 1.3 | – | – |
-| Average | 1.3 | 2.4 | 1.4 | 2.6 | 1.1 | 3.6 | 2.5 |
-| Algebra | 2.0 | 2.4 | 2.4 | 2.4 | 2.7 | – | – |
-| Geometry (Angles) | 4.0 | 2.0 | 3.5 | 2.6 | 3.7 | 3.0 | 5.0 |
-| Geometry (Area & Perimeter) | 2.0 | 1.9 | 1.9 | 1.6 | 2.1 | 3.0 | 2.7 |
-| Circles | 2.0 | 2.3 | 2.3 | 2.3 | 2.6 | – | – |
-| Volume | 2.0 | 2.4 | 2.4 | 2.9 | 3.0 | 2.4 | 2.2 |
-| Statistics (Charts) | 2.5 | 2.7 | 3.3 | 3.0 | 3.1 | 2.0 | 2.0 |
-| Statistics (Tables) | 1.3 | 1.9 | 1.0 | 1.7 | 0.7 | 3.0 | 2.1 |
-| Solids | 0.9 | 2.5 | 1.0 | 2.3 | 0.2 | 3.5 | 1.8 |
-| Nets | 0.9 | 1.0 | 1.0 | 0.8 | 0.2 | – | – |
-| Square Grids | 3.3 | 2.7 | 3.6 | 2.2 | 3.4 | 3.9 | 4.0 |
-| Measurement | 2.8 | 2.0 | 2.0 | 1.2 | 1.8 | 2.0 | 2.0 |
-| Time | 1.0 | 2.0 | 1.1 | 1.1 | 0.4 | 2.0 | 1.6 |
-| Money | 3.0 | 2.0 | 2.0 | 2.0 | 2.0 | 1.0 | 1.0 |
-| **Distance from the real means** (sum of \|mean − target\|) | | 16.4 | 8.2 | 16.6 | 11.5 | 19.9 | 14.4 |
+| Whole Numbers | 3.3 | 2.7 | 4.0 | 2.9 | 4.4 | 3.8 | 5.1 |
+| Fractions | 4.8 | 2.5 | 4.5 | 2.4 | 4.1 | 3.5 | 5.0 |
+| Decimals | 1.8 | 2.6 | 2.2 | 2.3 | 2.1 | 3.8 | 3.6 |
+| Percentage | 2.3 | 1.9 | 2.0 | 2.1 | 2.3 | 3.0 | 3.5 |
+| Ratio | 2.3 | 2.0 | 2.0 | 3.1 | 2.3 | 3.0 | 3.4 |
+| Rate | 1.5 | 2.4 | 2.0 | 2.5 | 1.9 | 3.5 | 3.0 |
+| Speed | 1.3 | 1.9 | 1.0 | 2.0 | 1.9 | – | – |
+| Average | 1.3 | 2.4 | 1.7 | 2.6 | 1.9 | 3.6 | 2.6 |
+| Algebra | 2.0 | 2.4 | 2.5 | 2.4 | 2.5 | – | – |
+| Geometry (Angles) | 4.0 | 2.0 | 3.9 | 2.6 | 4.0 | 3.0 | 4.0 |
+| Geometry (Area & Perimeter) | 2.0 | 1.9 | 2.0 | 1.6 | 1.8 | 3.0 | 3.0 |
+| Circles | 2.0 | 2.3 | 2.5 | 2.3 | 2.8 | – | – |
+| Volume | 2.0 | 2.4 | 2.4 | 2.9 | 2.7 | 2.4 | 2.2 |
+| Statistics (Charts) | 2.5 | 2.7 | 3.1 | 3.0 | 3.1 | 2.0 | 2.0 |
+| Statistics (Tables) | 1.3 | 1.9 | 1.0 | 1.7 | 1.2 | 3.0 | 2.1 |
+| Solids | 0.9 | 2.5 | 1.1 | 2.3 | 1.1 | 3.5 | 1.9 |
+| Nets | 0.9 | 1.0 | 1.0 | 0.8 | 0.5 | – | – |
+| Square Grids | 3.3 | 2.7 | 4.0 | 2.2 | 3.4 | 3.9 | 4.0 |
+| Measurement | 2.8 | 2.0 | 2.0 | 1.2 | 1.6 | 2.0 | 2.0 |
+| Time | 1.0 | 2.0 | 1.1 | 1.1 | 0.6 | 2.0 | 1.6 |
+| Money | 3.0 | 2.0 | 1.0 | 2.0 | 1.0 | 1.0 | 1.0 |
+| **Distance from the real means** (sum of \|mean − target\|) | | 16.4 | 9.6 | 16.6 | 11.1 | 19.9 | 15.4 |
 | **Worst topic over its target** | | 1.3 | 0.7 | | | 2.1 | 1.5 |
 
+A lone P6 Booklet A (seeds 1–100), before EXA-200 → after: distinct topics 15.0 → 13.0 (a heavy
+topic may now take two of its 15 questions); papers with a Tables question 26% → 20%, Solids
+96% → 44%, Nets 87% → 46%, Time 91% → 42%, close to their real share of about 0.3–0.4 a
+Booklet A. Single-part questions below the rung their marks ask for, over 40 sets: P5 160 of
+1880 and P6 0, as before. Booklet A papers with a π-terms MCQ: about 3 in 100 (4 before).
+
 The remaining gaps are content: Money, Measurement, Statistics (Charts) and Fractions sit
-under their real means because there are too few blueprints to give them more.
+under their real means because there are too few blueprints to give them more (Money's
+heuristics are multi-part, one a paper).
 
 ## 3. Question style
 

@@ -356,11 +356,12 @@ def test_regenerating_a_paper_2_keeps_two_questions_a_topic_at_most(level):
 def test_regenerate_with_everything_unlocked_gives_a_new_paper():
     doc, _ = generate_paper("p2", "P6", 4)
     new, report = regenerate_unlocked(doc, "P6", 99)
-    assert report["kept"] == 0 and report["replaced"] == 16  # 5 short, 11 multi-part
+    assert report["kept"] == 0 and report["replaced"] == 17  # 5 short, 9 multi-part, 3 stand-ins
     assert json.dumps(new) != json.dumps(doc)
     _check_rules(new, "P6", "p2 regenerate")
-    # P8c: like the generator, Section B takes every multi-part blueprint again
-    assert sorted(c for c in map(_code, _blocks(new)) if c and META[c]["parts"] > 1) == MULTIPART
+    # P8c: like the generator, Section B takes a multi-part question of every topic again,
+    # one a topic (EXA-200)
+    assert _one_multipart_a_topic(new)
 
 
 # a P6 paper takes P6 multi-part questions only (EXA-117)
@@ -371,13 +372,19 @@ def _multipart_in(doc) -> list[str]:
     return sorted(c for c in map(_code, _blocks(doc)) if c and META[c]["parts"] > 1)
 
 
+def _one_multipart_a_topic(doc) -> bool:
+    """EXA-200: one multi-part question of each topic the level has them for, as generated."""
+    topics = [META[c]["topic"] for c in _multipart_in(doc)]
+    return len(topics) == len(set(topics)) == len({META[c]["topic"] for c in MULTIPART})
+
+
 @pytest.mark.parametrize("seed", range(1, 13))
 def test_a_random_walk_on_paper_2_keeps_multipart_in_section_b_and_every_rule(seed):
     """P8c x P8d: swaps of every mode and regenerates, in a seeded random order, on a P6
     Paper 2. Totals stay exact, nothing repeats, multi-part questions stay in Section B (never a
     stand-in), and "like" on a multi-part question keeps it multi-part."""
     doc, _ = generate_paper("p2", "P6", seed)
-    assert _multipart_in(doc) == MULTIPART
+    assert _one_multipart_a_topic(doc)
     rng = random.Random(f"walk{seed}")
     for step in range(30):
         where = f"p2 P6 seed={seed} step={step}"

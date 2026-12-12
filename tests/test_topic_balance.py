@@ -4,6 +4,10 @@ A statistical invariant over a seed sweep, counted from the generated documents.
 means are written out here from docs/planning/editor/REAL-PAPER-COMPARISON.md (2b, four real
 school P6 sets), grouped as that table groups them, so the check does not lean on the
 generator's own weight table (``paper.REAL_TOPIC_MEANS``).
+
+The tolerances are statistical, with a margin over today's content (values in the comments).
+New blueprints or a new topic (EXA-194, Patterns) shift every topic's share a little, so a
+content change may need them retuned: measure first, and keep each below its "before" value.
 """
 
 from __future__ import annotations
@@ -13,6 +17,7 @@ from functools import cache
 
 import pytest
 from exam_engine.paper import (
+    _fits,
     candidates,
     generate_paper,
     generate_set,
@@ -21,7 +26,7 @@ from exam_engine.paper import (
 )
 
 TEMPLATES = [t["code"] for t in paper_templates()]
-SEEDS = range(1, 25)
+SEEDS = range(1, 41)
 
 # Mean questions per real P6 exam set (47 questions), by the comparison's rows.
 REAL_P6 = {
@@ -55,11 +60,24 @@ _ROW = {
 
 # A topic's mean per P6 set may exceed the real mean by at most this many questions. Real sets
 # themselves vary by 1-3 questions a topic; before EXA-200 Average sat 1.1 over and Rate 0.9.
-P6_TOLERANCE = 0.8
+# Today (seeds 1-40): 0.70, Whole Numbers.
+P6_TOLERANCE = 0.9
 # P5 has no real sets to compare with: its targets are the P6 means shared over the topics P5
 # has blueprints for (paper.topic_targets). A P5 paper uses nearly every P5 blueprint, so the
 # pool, not the weights, sets much of its mix: a wider tolerance (before EXA-200: 2.1 over).
-P5_TOLERANCE = 1.75
+# Today: 1.42, Decimals.
+P5_TOLERANCE = 1.8
+# Three P6 papers made one at a time (no running count): before EXA-200 Average sat 1.3 over;
+# today 1.03, Whole Numbers.
+LONE_TOLERANCE = 1.25
+# ... and each light topic (a target under 1.5 a set) still gets at least this share of its
+# target (today the least is Nets, 0.49; when every lone paper started each topic from zero it
+# was 0.24). Heavy topics short of their target are short of content (Money: one multi-part
+# question a paper), which this does not test.
+LONE_FLOOR = 0.35
+# In a lone Booklet A, every topic it can take appears in at least this share of papers
+# (today the least is Tables, 20% in P6; it was 1% when the heavy topics always came first).
+BOOKLET_A_FLOOR = 0.1
 
 
 def _topics(papers) -> Counter[str]:
@@ -128,7 +146,24 @@ def test_a_set_is_closer_to_the_targets_than_its_papers_made_apart(level):
 
 def test_single_p6_papers_track_the_real_sets_too():
     """Papers made one at a time are weighted the same way: three of them, as a set, keep
-    every real row within a looser tolerance (before EXA-200: Average 1.3 over)."""
-    rows = _by_row(_means("P6", False)[0])
+    every real row within LONE_TOLERANCE, and no topic falls under LONE_FLOOR of its target
+    (each paper starts every topic from a seeded point, so light topics get their turn)."""
+    means = _means("P6", False)[0]
+    rows = _by_row(means)
     over = {t: round(rows.get(t, 0) - real, 2) for t, real in REAL_P6.items()}
-    assert max(over.values()) <= 1.2, over
+    assert max(over.values()) <= LONE_TOLERANCE, over
+    share = {t: round(means.get(t, 0) / v, 2) for t, v in topic_targets("P6").items() if v < 1.5}
+    assert min(share.values()) >= LONE_FLOOR, share
+
+
+@pytest.mark.parametrize("level", ["P5", "P6"])
+def test_a_lone_booklet_a_shows_light_topics_at_a_realistic_rate(level):
+    """A teacher who makes one Booklet A sees a table, net or solids question in a fair share
+    of papers, not only the heavy topics: every topic with a blueprint for its slots appears in
+    at least BOOKLET_A_FLOOR of 100 papers."""
+    seen: Counter[str] = Counter()
+    for seed in range(1, 101):
+        seen.update(set(_topics([generate_paper("p1_booklet_a", level, seed)])))
+    takes = {c.topic for c in candidates(level) if c.marks <= 2 and _fits(c, "mcq")}
+    rate = {t: seen[t] / 100 for t in sorted(takes)}
+    assert min(rate.values()) >= BOOKLET_A_FLOOR, rate

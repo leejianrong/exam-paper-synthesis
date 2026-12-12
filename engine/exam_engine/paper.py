@@ -16,10 +16,12 @@ Rules (owner's decisions, 2026-11-15):
   teacher to write). The paper is never padded with repeats or off-topic questions.
 - Each section's marks equal its target, counting placeholders.
 - A ``structured`` section first takes real **multi-part** questions (P8c blueprints with
-  ``parts``), each at most once, as many as fit its marks target and slot count. The rest of
-  the target is filled with single-part **stand-ins** of 2 marks or more whose marks add up to
-  it; the slot count may then differ from the real paper's. Any shortfall becomes placeholders
-  of 3–5 marks. Multi-part blueprints are never used in ``short`` or ``mcq`` sections.
+  ``parts``), each at most once and one a topic (EXA-200), as many as fit its marks target and
+  slot count. The rest of the target is filled with single-part **stand-ins** of 2 marks or
+  more whose marks add up to it; the slot count may then differ from the real paper's. When no
+  stand-in fits, a second multi-part question of a topic comes before any placeholder; any
+  shortfall left becomes placeholders of 3–5 marks. Multi-part blueprints are never used in
+  ``short`` or ``mcq`` sections.
 - ``mcq`` slots take a blueprint whose answer is numeric or a fraction and turn its question
   into four-option multiple choice (P8b, ``mcq.to_mcq``); the marks stay the blueprint's. A
   blueprint that asks multiple choice itself (picture options, EXA-147) goes in as it is, and
@@ -31,19 +33,20 @@ Rules (owner's decisions, 2026-11-15):
 - Topics are spread as real papers spread them (EXA-200): among the best-fitting rung, a slot
   takes a topic the paper has fewer than :data:`TOPIC_CAP` questions of while one is left,
   then the topic most under its share so far (:func:`topic_priority`: Sainte-Laguë over
-  :data:`REAL_TOPIC_MEANS`, the real sets' questions per topic, each weight scaled by a seeded
-  factor per paper, :data:`TOPIC_JITTER`), ties broken by the seed. A multi-part question or a
-  stand-in never gives a topic its third question in the paper (:data:`TOPIC_CAP`, EXA-154):
-  every structured section's multi-part questions are picked before any other question, the
-  biggest stand-ins are chosen first, and marks no topic under the cap can take become
-  placeholders.
+  :data:`REAL_TOPIC_MEANS`, the real sets' questions per topic, each topic starting from a
+  seeded point per paper so a light topic still gets its turn), ties broken by the seed. A
+  multi-part question or a stand-in never gives a topic its third question in the paper
+  (:data:`TOPIC_CAP`, EXA-154): every structured section's multi-part questions are picked
+  before any other question, the biggest stand-ins are chosen first, and marks no topic under
+  the cap can take become placeholders.
 - In an exam set (EXA-153) topics are spread over the whole set: ``generate_paper`` takes the
   topic counts of the set's papers already made (``set_topics``; :func:`generate_set` and the
   web wizard pass them on, filling Paper 2 first: :func:`set_fill_order`). A topic's share
   then counts the set, and a topic with :func:`set_topic_cap` questions in the set (its
-  target, :func:`topic_targets`, rounded) is **full**: a slot takes a full topic only when
-  every other blueprint for it is full too, even if that means a rung below the one its marks
-  ask for. Without ``set_topics`` (a paper on its own) no topic is ever full.
+  target, :func:`topic_targets`, rounded) is **full**: among the blueprints of the
+  best-fitting rung a slot takes a full topic only when every other one is full too (EXA-200:
+  the rung comes first, so a light topic's small cap never costs a slot its rung). Without
+  ``set_topics`` (a paper on its own) no topic is ever full.
 """
 
 from __future__ import annotations
@@ -107,9 +110,6 @@ REAL_TOPIC_MEANS: dict[str, float] = {
     "Money": 3.0,
 }
 DEFAULT_TOPIC_MEAN = 1.5
-# Each paper scales every topic's weight by a seeded factor in [1/J, J], so sets and papers vary
-# their mix as real ones do (Fractions 3-6 a set) and a light topic still gets its turn.
-TOPIC_JITTER = 1.6
 
 
 class UnknownPaperTemplate(KeyError):
@@ -368,12 +368,19 @@ def set_topic_cap(topic: str, level: str) -> int:
     return max(1, math.floor(topic_targets(level).get(topic, 1.0) + 0.5))
 
 
-def topic_priority(topic: str, load: int, jitter: float = 1.0) -> float:
+def topic_priority(topic: str, load: int, start: float = 0.5) -> float:
     """Sainte-Laguë apportionment (EXA-200): the topic with the lowest value is the most under
     its share, so it takes the next question. A topic weighing twice as much is picked about
-    twice as often; with equal weights this is plain least-used first. ``jitter`` scales the
-    weight for one paper (:data:`TOPIC_JITTER`)."""
-    return (2 * load + 1) / (topic_weight(topic) * jitter)
+    twice as often; with equal weights this is plain least-used first. ``start`` in [0, 1) is
+    where the topic's count starts for one paper (0.5 is plain Sainte-Laguë): drawn per paper
+    (:func:`topic_starts`), it lets a light topic come first in some papers, so a paper on its
+    own has each topic about as often as its share, not the heavy topics every time."""
+    return (2 * load + 2 * start) / topic_weight(topic)
+
+
+def topic_starts(rng: random.Random, topics) -> dict[str, float]:
+    """A seeded starting point per topic for :func:`topic_priority` (EXA-200)."""
+    return {t: rng.random() for t in sorted(topics)}
 
 
 def as_slot_question(obj: dict, kind: str, seed: int) -> dict:
@@ -402,13 +409,13 @@ class _Filler:
         # EXA-153: None = a paper on its own; a dict (even empty) = one paper of an exam set.
         self.set_topics = None if set_topics is None else dict(set_topics)
         self.level = level
+        self.multipart_topics: set[str] = set()  # EXA-200: one multi-part question a topic
         self.n = 0
-        # EXA-200: this paper's weight factors, from their own seeded stream
-        jit = random.Random(f"topics|{template['code']}|{level}|{seed}")
-        span = math.log(TOPIC_JITTER)
-        self.jitter = {
-            t: math.exp(jit.uniform(-span, span)) for t in sorted({c.topic for c in self.pool})
-        }
+        # EXA-200: this paper's starting points, from their own seeded stream
+        self.starts = topic_starts(
+            random.Random(f"topics|{template['code']}|{level}|{seed}"),
+            {c.topic for c in self.pool},
+        )
 
     def topic_load(self, c: Candidate) -> int:
         """How often ``c``'s topic is already in the set: earlier papers plus this one."""
@@ -422,17 +429,18 @@ class _Filler:
 
     def priority(self, c: Candidate) -> float:
         """How far ``c``'s topic is under its share so far (lower first, :func:`topic_priority`)."""
-        return topic_priority(c.topic, self.topic_load(c), self.jitter[c.topic])
+        return topic_priority(c.topic, self.topic_load(c), self.starts[c.topic])
 
     def block_id(self) -> str:
         self.n += 1
         return f"gq{self.n:03d}{self.rng.getrandbits(24):06x}"
 
     def pick(self, marks: int, kind: str, cap: int | None = None) -> Candidate | None:
-        """An unused blueprint with these marks: a topic the set has not filled (EXA-153), then
-        the best-fitting rung (:func:`rung_shortfall`), then a topic under :data:`TOPIC_CAP` in
-        this paper, then the topic most under its share (:meth:`priority`), seeded ties.
-        With ``cap`` (EXA-154), only from a topic this paper has fewer than ``cap`` questions of."""
+        """An unused blueprint with these marks: the best-fitting rung (:func:`rung_shortfall`),
+        then a topic the set has not filled (EXA-153, EXA-200), then a topic under
+        :data:`TOPIC_CAP` in this paper, then the topic most under its share (:meth:`priority`),
+        seeded ties. With ``cap`` (EXA-154), only from a topic this paper has fewer than ``cap``
+        questions of."""
         options = [
             c
             for c in self.pool
@@ -447,8 +455,8 @@ class _Filler:
         best = min(
             options,
             key=lambda c: (
-                self.topic_full(c),
                 rung_shortfall(c.rung, marks),
+                self.topic_full(c),
                 self.topics.get(c.topic, 0) >= TOPIC_CAP,
                 self.priority(c),
             ),
@@ -457,9 +465,11 @@ class _Filler:
         self.topics[best.topic] = self.topics.get(best.topic, 0) + 1
         return best
 
-    def pick_multipart(self, max_marks: int) -> Candidate | None:
+    def pick_multipart(self, max_marks: int, repeat: bool = False) -> Candidate | None:
         """An unused multi-part blueprint of at most ``max_marks``, the topic most under its
-        share first (seeded ties), the same way :meth:`pick` chooses."""
+        share first (seeded ties), the same way :meth:`pick` chooses. Only from a topic the
+        paper has no multi-part question of yet (EXA-200), unless ``repeat``: a second one of a
+        topic is the last resort before a placeholder (:func:`_fill_structured`)."""
         options = [
             c
             for c in self.pool
@@ -467,6 +477,7 @@ class _Filler:
             and c.marks <= max_marks
             and _fits(c, "multipart")
             and self.topics.get(c.topic, 0) < TOPIC_CAP
+            and (repeat or c.topic not in self.multipart_topics)
         ]
         if not options:
             return None
@@ -474,6 +485,7 @@ class _Filler:
         best = min(options, key=lambda c: (self.topic_full(c), self.priority(c)))
         self.used.add(best.code)
         self.topics[best.topic] = self.topics.get(best.topic, 0) + 1
+        self.multipart_topics.add(best.topic)
         return best
 
     def question(self, c: Candidate, slot: dict) -> dict:
@@ -573,9 +585,10 @@ def _fill_fixed(f: _Filler, section: dict, report: dict) -> list[dict]:
 
 
 def _pick_multiparts(f: _Filler, section: dict) -> list[dict]:
-    """A structured section's real multi-part questions (P8c). :func:`generate_paper` picks
-    these before any other question of the paper (EXA-154): they are scarce, so they claim
-    their topics before a short question can fill one to :data:`TOPIC_CAP`."""
+    """A structured section's real multi-part questions (P8c), one a topic (EXA-200: a second
+    of a topic gives way to a stand-in). :func:`generate_paper` picks these before any other
+    question of the paper (EXA-154): they are scarce, so they claim their topics before a
+    short question can fill one to :data:`TOPIC_CAP`."""
     target = section["marks_target"]
     n_slots = sum(s["count"] for s in section["slots"])
     blocks: list[dict] = []
@@ -604,7 +617,16 @@ def _fill_structured(f: _Filler, section: dict, report: dict, multiparts: list[d
     while rest > 0:
         plan = _stand_in_plan(f, rest, n_slots - len(blocks))
         if not plan:
-            break
+            # EXA-200: a second multi-part question of a topic, before a placeholder
+            mp = f.pick_multipart(rest, repeat=True) if len(blocks) < n_slots else None
+            if mp is None:
+                break
+            blocks.append(f.question(mp, {"marks": mp.marks, "kind": "structured"}))
+            report["filled"] += 1
+            report["multipart"] += 1
+            report["blueprints"].append(mp.code)
+            rest -= mp.marks
+            continue
         marks = max(plan)
         c = f.pick(marks, "structured", cap=TOPIC_CAP)
         assert c is not None  # the plan counts only unused blueprints of topics under the cap
@@ -631,7 +653,8 @@ def generate_paper(
 
     ``set_topics`` (EXA-153) is the topic count of the exam set's papers already made (the sum
     of their reports' ``topics``): topics are then spread over the whole set, not just this
-    paper. Without it the paper is exactly what it was before."""
+    paper, and a topic past :func:`set_topic_cap` gives way. Without it the paper is weighted
+    on its own (EXA-200) and no topic is ever full."""
     if level not in LEVELS:
         raise ValueError(f"level must be one of {LEVELS}, not {level!r}")
     t = paper_template(template_code)
