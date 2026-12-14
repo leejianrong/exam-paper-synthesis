@@ -192,7 +192,7 @@ How the marks are split across parts:
 | Rate (tiered charges from a table, rental, filling rate) | 1 | 1 | 2 | 2 | 1.5 | 4 | yes |
 | Speed | 1 | 1 | 2 | 1 | 1.3 | 4 | yes (over-represented) |
 | Average | 1 | 1 | 1 | 2 | 1.3 | 2 | yes |
-| Algebra (substitution, "in terms of", table + letter) | 2 | 2 | 2 | 2 | 2.0 | 2 | partial (numeric answers only) |
+| Algebra (substitution, "in terms of", table + letter) | 2 | 2 | 2 | 2 | 2.0 | 2 | partial (in terms of a letter since EXA-197; no table + letter yet) |
 | Angles (folding, rhombus/trapezium/parallelogram, reflex) | 5 | 3 | 2 | 6 | 4.0 | 3 | partial |
 | Area & perimeter (rectilinear, overlap, tiles) | 3 | 2 | 2 | 1 | 2.0 | 3 | partial |
 | Circles (semi/quarter composites, π terms, π = 3.14) | 2 | 2 | 2 | 2 | 2.0 | 1 | weak (one rung, π = 22/7) |
@@ -203,7 +203,7 @@ How the marks are split across parts:
 | Measurement & conversion (scales, ruler, estimate, ℓ/mℓ, kg/g, ordering) | 3 | 3 | 3 | 2 | 2.8 | 0 | partial (conversion since EXA-145, ordering mixed units since EXA-196; no scales, ruler or estimating) |
 | Time (durations, timetables, start/end times) | 0 | 2 | 1 | 1 | 1.0 | 0 | yes (durations since EXA-145, a bus timetable since EXA-196) |
 | Patterns / sequences (rods, dots and lines, tiling, general term) | 1 | 0 | 3 | 1 | 1.3 | 0 | yes since EXA-194 (a `pattern` figure, five blueprints; multi-part at P5 only) |
-| **Money heuristics** (supposition, coins, equal number/amount, LCM packs, excess-shortage) | 1 | 2 | 5 | 4 | 3.0 | 0 | **none** (except `whole_numbers_hard`) |
+| Money heuristics (supposition, coins, equal number/amount, LCM packs, excess-shortage) | 1 | 2 | 5 | 4 | 3.0 | 0 | partial: multi-part heuristics (EXA-143, EXA-117) and, since EXA-218, single-part coins, change, pack savings and least cost (`money_*`); excess-shortage is the multi-part `excess_shortage_structured` (EXA-195, under Whole Numbers) |
 | Placeholder (unfilled) | – | – | – | – | – | 2 | |
 | **Total** | 47 | 47 | 47 | 47 | 47 | 47 | |
 
@@ -263,6 +263,15 @@ The remaining gaps are content: Money, Measurement, Statistics (Charts) and Frac
 under their real means because there are too few blueprints to give them more (Money's
 heuristics are multi-part, one a paper).
 
+Since EXA-218 Money also has four single-part blueprints on a Money ladder (`money_coins`,
+P5 1 mark; `money_change` and `money_unit_price`, P5 2 marks; `money_least_cost`, P6 3 marks).
+Money per set, seeds 1–60: P6 set 1.0 → 3.2 (real 3.0), P6 papers alone 1.0 → 3.4; P5 set
+1.0 → 4.3 (target 3.4: the small P5 pool takes the 2-mark Money rungs once other topics are
+full). The P6 set's distance from its targets went 8.5 → 6.1, the P5 set's 13.8 → 9.9
+(re-measured with EXA-195's blueprints; the table above is EXA-200's). `money_change` lists
+`overlaps: [decimals_hard]` (both ask what is left of a note after buying), so no paper has
+both; before that they shared a P5 Paper 2 in 18 of 60 sets.
+
 ## 3. Question style
 
 - **Names and contexts.**
@@ -277,9 +286,9 @@ heuristics are multi-part, one a paper).
   - Ours keep one unit throughout, with small whole numbers.
 - **Answer blanks and instructions.**
   - Both print "Ans: ____ unit" with the unit after the blank, so that matches.
-  - Real papers use "Leave your answer in terms of π" 2× and "in terms of n/p/w/y" about 6×, but have
-    no blueprint that asks for either. The `expression` answer type exists (T5), but every algebra
-    blueprint is numeric.
+  - Real papers use "Leave your answer in terms of π" 2× and "in terms of n/p/w/y" about 6×. Ours
+    ask for π terms since EXA-149/155 (circles) and for a letter since EXA-197 (four algebra
+    blueprints answering with the `expression` type).
   - π: real papers say "Take π = 3.14" 7× and 22/7 once or twice. Our only circle item uses 22/7.
   - We append "(The figure is not drawn to scale.)" to every geometry stem. Real papers print it about 4 times in total.
   - MCQ leak: our MCQ version of `fractions_easy` keeps "Give your answer in its simplest form", which
@@ -390,8 +399,10 @@ such items. (Since EXA-158 it prints ticked tables: the `tick_table` answer.)
 1. ~~**Multi-part blueprints for P2 Section B built on real heuristics.** About 7 more are needed to reach
    8–10 per paper.~~ Five done in #224 (EXA-143): supposition, fraction of a remainder with a unit
    cost, LCM packs with a budget, ages (constant difference), equal number vs equal amount; a P6
-   Section B now has 8 multi-part questions (was 3). Not yet built: excess and shortage with
-   fractions, constant-total transfers.
+   Section B now has 8 multi-part questions (was 3). EXA-195 added two P5 ones: excess and
+   shortage with whole numbers (`excess_shortage_structured`) and a constant-total transfer
+   whose lead turns round (`transfer_structured`). Not yet built: excess and shortage with
+   fractions.
    - Candidates: supposition / coins with an equal count (3 parts); equal number vs equal amount at two
      prices; fraction of a remainder linked to unit costs; excess and shortage with fractions;
      constant-difference / constant-total transfers; LCM packs of m and n with a budget.
@@ -479,10 +490,12 @@ such items. (Since EXA-158 it prints ticked tables: the `tick_table` answer.)
    the section exactly); patterns that grow by a changing amount (squares of dots, staircases).
    - Rods, dots and lines, tiling; often with a table to complete. Real: 5 questions, mostly 3–5-mark
      Section B items.
-10. **Algebra "in terms of" answers.**
+10. ~~**Algebra "in terms of" answers.**~~ Done in EXA-197: `algebra_in_terms` and
+    `algebra_simplify` (1 mark), `algebra_terms_story` and `algebra_terms_figure` (2 marks), all
+    P6, answering with the `expression` type, also as multiple choice. Not yet built: a letter in
+    part (a) of a table question, then solving in part (b).
     - Express a total in terms of y/p/w, often as part (a) of a table question, then solve in part (b).
-    - Real: about 6. The `expression` answer type exists; the algebra solvers currently force numeric answers.
-    - No new diagram.
+    - Real: about 6.
 11. **MCQ polish.**
     - ~~Sort numeric options ascending.~~ Done in #223 (EXA-141).
     - ~~Keep the answer's place in the sorted options from giving it away (25 blueprints' answers

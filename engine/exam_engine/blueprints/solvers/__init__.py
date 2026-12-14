@@ -2,6 +2,7 @@
 
 from . import (
     algebra,  # noqa: F401
+    algebra_terms,  # noqa: F401
     average,  # noqa: F401
     average_statements,  # noqa: F401
     circles,  # noqa: F401
@@ -20,6 +21,7 @@ from . import (
     geometry_area_perimeter,  # noqa: F401
     heuristics,  # noqa: F401
     measurement,  # noqa: F401
+    money,  # noqa: F401
     number_lines,  # noqa: F401
     number_sense,  # noqa: F401
     p5_structured,  # noqa: F401
@@ -52,6 +54,7 @@ from . import (
 
 __all__ = [
     "algebra",
+    "algebra_terms",
     "average",
     "average_statements",
     "decimals",
@@ -69,6 +72,7 @@ __all__ = [
     "geometry_area_perimeter",
     "heuristics",
     "measurement",
+    "money",
     "number_lines",
     "number_sense",
     "p5_structured",

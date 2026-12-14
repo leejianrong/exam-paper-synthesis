@@ -51,6 +51,49 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
   claim, and `set-cosmetic` now also renames the people in a blueprint that asks multiple
   choice itself (its options are re-derived). Each has an invariant test that reads the
   printed words, digits, table or the drawn number line; the goldens await the owner's check.
+- **Algebra answered in terms of a letter** (EXA-197). Four P6 Algebra blueprints, on no
+  ladder, whose answer is an `expression` in one letter (`n + 5`, `$(7p + 15)`,
+  `(4n + 10) cm`): `algebra_in_terms` (1 mark: someone has d more, d fewer or d times as many
+  things, years or dollars), `algebra_simplify` (1 mark: collect like terms, `3y + 7 - y + 2`),
+  `algebra_terms_story` (2 marks: the cost of two kinds of items, the sum of consecutive whole or
+  even numbers, a box after some are taken out and some put in, a father's age in some years)
+  and `algebra_terms_figure` (2 marks: the perimeter or area of a rectangle, or the perimeter of
+  an isosceles triangle, with sides in terms of the letter, figure drawn). Multiple choice now
+  converts an answer in terms of a letter (`mcq.to_mcq`): a 2 × 2 grid of two letter parts and two
+  numbers from the solver's slips, like the π options, so the option sharing the most parts with
+  the others is right only by chance, and the seed picks which side of the answer each wrong part
+  lies, so "the smallest of both" is no rule either; listed in a seeded order. The option wrong
+  in both parts has the solver's own reason for it, or two reasons that each name only their own
+  part's change (`mcq_slips_per_part`), never two that contradict each other. The invariant
+  test replays each printed story at several values of the letter. Goldens await the owner's
+  check.
+- **Single-part money questions** (EXA-218). Four blueprints on a new Money ladder, so a
+  generated exam set has about as many money questions as a real one (P6 set: 1.0 → 3.2 a set,
+  real 3.0): `money_coins` (P5, 1 mark: coins making an amount, or how many 20-cent coins make
+  $3.60), `money_change` (P5, 2 marks: change from a note after buying several of one item),
+  `money_unit_price` (P5, 2 marks: how much is saved by buying a number of items in the
+  cheaper of two pack sizes) and `money_least_cost` (P6, 3 marks: the least cost of exactly N
+  items in two pack sizes, where the cheaper pack alone cannot make N). Money prints as plain
+  text; every rung has a `distractors` hook for multiple choice. The invariant test re-derives
+  each answer from the printed numbers (coin values added, change plus spending is the note,
+  the saving on one times the number, every way of buying exactly N tried). `money_change`
+  overlaps `decimals_hard` (both ask what is left of a note after buying), so no paper has
+  both. A teacher's item swap that doesn't suit the price ("T-shirts at $4.80 each") is
+  refused with a sentence (a solver's optional `cosmetic_problem` hook). The front page now
+  says 95 kinds of question.
+- **Excess and shortage, and a transfer with a constant total** (EXA-195). Two P5 Paper 2
+  Section B heuristics, 3 = 1 + 2 marks each, in `solvers/heuristics.py`:
+  `excess_shortage_structured` (Whole Numbers: items shared at two rates per pupil, left over
+  or too few each time, in three variants; (a) how many more are needed for the larger share
+  than the smaller, (b) how many items) and `transfer_structured` (Ratio: one person's lead turns
+  round after giving some away; (a) how many were given, (b) from the ratio at the end, how many
+  the giver had at first). Distinct from `ratio_structured` (P6: total from a difference, then a
+  transfer to a new ratio). Invariants in `tests/test_invariants_heuristics.py` read the printed
+  stem and try every class size / hand over one at a time; goldens await the hand check. A P5
+  Paper 2's Section B now has 6 multi-part questions and 8 stand-ins (was 4 and 10). A blueprint
+  may list `overlaps` (blueprints asking the same problem, read both ways); generating,
+  swapping and regenerating never put both in one paper, so the new one never shares a paper
+  with `whole_numbers_hard` (`paper.overlapping`, checked in the paper and swap invariants).
 - **Upload text for every short.** `make_short.py` writes a `.txt` beside each video with a
   YouTube Shorts title (never the answer) and a description with the question, the link and
   hashtags (`shorts_plan.upload_text`).

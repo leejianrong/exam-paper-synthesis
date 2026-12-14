@@ -48,8 +48,15 @@ class Solver(Protocol):
     #   numbers don't make a good question of this kind, as a sentence ("$125 can't be shared
     #   ..."), or None. Required for a blueprint with `edit: free` number roles: set-numbers
     #   runs it before solving, and `validate` stays the final gate.
+    # Optional: def cosmetic_problem(self, params) -> str | None  (EXA-218) why a teacher's
+    #   swapped name or item doesn't suit the question's numbers, as a sentence ("T-shirts at
+    #   $1.20 each would not be a real price ..."), or None. set-cosmetic runs it before
+    #   re-solving and refuses the edit with that sentence; `validate` should check it too.
     # Optional: mcq_whole = True  (EXA-148) every option is a whole number, even in a unit that
     #   allows 1 dp (rental for whole hours: never "3.5 h").
+    # Optional: mcq_slips_per_part = True  (EXA-197) an answer in terms of a letter: each of the
+    #   hook's slips that changes only the letter part (or only the number) names only that
+    #   part's change, so mcq may join two of them as the reason for the option wrong in both.
 
 
 Slip = tuple[int | Fraction, str]
@@ -172,6 +179,9 @@ class BlueprintSpec:
     # A multi-part question whose figure belongs to the shared stem (printed after the stem,
     # before (a)) rather than to part (a), e.g. the tank graph (EXA-158).
     figure_in_stem: bool = False
+    # Blueprints that ask the same problem, so a paper never has both (EXA-195); read both
+    # ways by ``paper.overlapping``.
+    overlaps: list[str] = field(default_factory=list)
     _extra: dict = field(default_factory=dict)
 
     @property
@@ -214,6 +224,7 @@ class BlueprintSpec:
             "param_roles",
             "parts",
             "figure_in_stem",
+            "overlaps",
         }
         parts = data.get("parts") or []
         return cls(
@@ -231,8 +242,30 @@ class BlueprintSpec:
             param_roles=data.get("param_roles") or {},
             parts=parts,
             figure_in_stem=bool(data.get("figure_in_stem")),
+            overlaps=_overlap_list(data.get("overlaps")),
             _extra={k: v for k, v in data.items() if k not in known},
         )
+
+
+def _overlap_list(value: object) -> list[str]:
+    """A YAML ``overlaps`` value as a list of codes; a bare string is refused, not split."""
+    if value is None:
+        return []
+    if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+        raise ValueError(f"overlaps must be a list of blueprint codes, not {value!r}")
+    return list(value)
+
+
+def check_overlaps(code: str, spec: BlueprintSpec, known: set[str]) -> list[str]:
+    """Problems with a blueprint's ``overlaps`` list (EXA-195): every entry a known blueprint
+    code other than its own, so a misspelt code can't silently switch the rule off."""
+    errors = []
+    for other in spec.overlaps:
+        if other == code:
+            errors.append(f"{code}: overlaps lists the blueprint itself")
+        elif other not in known:
+            errors.append(f"{code}: overlaps names an unknown blueprint {other!r}")
+    return errors
 
 
 def check_parts(code: str, spec: BlueprintSpec) -> list[str]:

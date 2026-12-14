@@ -1,0 +1,3 @@
+{"params": {"letter": "y", "order": "LNNL", "values": [2, 16, 13, -1]}, "expected": {"answer": {"type": "expression", "terms": [{"coefficient": 1, "symbol": "y"}, {"coefficient": 29, "symbol": null}], "unit": ""}, "total_marks": 1}}
+{"params": {"letter": "m", "order": "LNLN", "values": [4, 20, -3, -13]}, "expected": {"answer": {"type": "expression", "terms": [{"coefficient": 1, "symbol": "m"}, {"coefficient": 7, "symbol": null}], "unit": ""}, "total_marks": 1}}
+{"params": {"letter": "n", "order": "LLNN", "values": [4, -1, 4, 8]}, "expected": {"answer": {"type": "expression", "terms": [{"coefficient": 3, "symbol": "n"}, {"coefficient": 12, "symbol": null}], "unit": ""}, "total_marks": 1}}

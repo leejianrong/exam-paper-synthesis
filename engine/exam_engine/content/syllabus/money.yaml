@@ -1,0 +1,12 @@
+# PROVISIONAL skill codes — remap to MOE P5-P6 syllabus outcomes when the
+# official doc is available (Q-M1). Codes are carried, not queried, in v1
+# (ADR-0016), so remapping is a mechanical find/replace with no data migration.
+# Single-part money questions (EXA-218). The Money topic's heuristics (supposition, equal
+# number or amount, savings) are multi-part blueprints elsewhere; real P6 sets ask about 3
+# money questions, so these single-part ones let a set reach that.
+strand: "Measurement"
+skills:
+  MONEY.COINS: "Coins making an amount, or how many coins make an amount"           # used by money_coins
+  MONEY.CHANGE: "Change from a note after buying several of one item"               # used by money_change
+  MONEY.UNIT.PRICE: "The price of one item in two pack sizes: how much cheaper"      # used by money_unit_price
+  MONEY.LEAST.COST: "The least cost of exactly N items sold in two pack sizes"       # used by money_least_cost

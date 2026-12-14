@@ -97,6 +97,40 @@ def test_a_generated_bank_question_never_repeats_a_blueprint_of_the_paper(paper)
     assert bank_options(paper, q["attrs"]["block_id"], [twin]) == []
 
 
+@pytest.mark.parametrize(
+    ("template", "seed", "kept", "other"),
+    [
+        ("p2", 1, "excess_shortage_structured", "whole_numbers_hard"),
+        ("p2", 13, "money_change", "decimals_hard"),
+    ],
+)
+def test_a_bank_question_never_overlaps_a_blueprint_of_the_paper(template, seed, kept, other):
+    """EXA-195: a paper never has two blueprints that ask the same problem, from the bank too."""
+    doc, _ = generate_paper(template, "P5", seed)
+    codes = [n["attrs"]["question"]["blueprint_code"] for n in _questions(doc)]
+    assert kept in codes
+    obj = generate(other, 11)
+    obj["id"] = "generated:bank-x"
+    for q in _questions(doc):
+        if q["attrs"]["question"]["blueprint_code"] == kept:
+            continue
+        assert bank_options(doc, q["attrs"]["block_id"], [obj]) == []
+        with pytest.raises(SwapNotPossible):
+            swap_from_bank(doc, q["attrs"]["block_id"], obj)
+
+
+def test_overlaps_must_name_known_blueprints():
+    from exam_engine.blueprints.base import _overlap_list, check_overlaps
+    from exam_engine.blueprints.registry import load_blueprint
+
+    spec = copy.deepcopy(load_blueprint("excess_shortage_structured"))
+    spec.overlaps = ["whole_numbers_hrd", "excess_shortage_structured"]
+    errors = check_overlaps("excess_shortage_structured", spec, {"excess_shortage_structured"})
+    assert len(errors) == 2
+    with pytest.raises(ValueError):
+        _overlap_list("whole_numbers_hard")
+
+
 def test_a_question_above_the_papers_level_is_refused():
     doc, _ = generate_paper("p2", "P5", 3)
     q = _short_2(doc)
