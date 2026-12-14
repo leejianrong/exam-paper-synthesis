@@ -160,12 +160,21 @@ def test_the_answer_is_in_every_place_about_as_often():
 def test_the_timetable_answer_is_in_every_place_for_each_question_type():
     """Options print in time order. Within each question type (how long; the latest bus) the
     answer is in each place 15-35% of the time, so "the earliest time" or "the longest" is no
-    shortcut; the two types come about equally often."""
+    shortcut; the two types come about equally often. Nor is "of the options in the starting
+    stop's row, the earliest" (latest-bus questions): it scores at most 40%."""
     seen: dict[str, list[str]] = {"duration": [], "latest": []}
+    row_right = 0
     for seed in range(1, 801):
         obj = generate("bus_timetable", seed)
-        seen[obj["parameters"]["ask"]].append(obj["question"]["parts"][0]["answer"]["correct"])
+        part = obj["question"]["parts"][0]
+        seen[obj["parameters"]["ask"]].append(part["answer"]["correct"])
+        if obj["parameters"]["ask"] == "latest":
+            text = json.dumps(obj["question"])
+            row = next(r for r in obj["question"]["table"]["rows"] if f"bus at {r[0]}" in text)
+            in_row = [o["label"] for o in part["answer"]["options"] if o["text"] in row[1:]]
+            row_right += bool(in_row) and in_row[0] == part["answer"]["correct"]
     assert all(0.4 <= len(got) / 800 <= 0.6 for got in seen.values())
+    assert row_right <= 0.4 * len(seen["latest"]), row_right / len(seen["latest"])
     for ask, got in seen.items():
         share = {p: got.count(p) / len(got) for p in ("1", "2", "3", "4")}
         assert all(0.15 <= v <= 0.35 for v in share.values()), (ask, share)

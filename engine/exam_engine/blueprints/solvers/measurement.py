@@ -376,11 +376,13 @@ class MeasurementOrderSolver:
             for i, w in pair:
                 values[i] = w
             if len(set(values)) == 4:
-                read = " and ".join(
-                    f"{order_text(params['kind'], forms[i], amounts[i])} as {w} {small}"
+                why = ", and ".join(
+                    # the compound slip makes sense only with its cause: 1 kg taken as 100 g
+                    (f"took 1 {big} as 100 {small}, so " if forms[i] == "compound" else "")
+                    + f"read {order_text(params['kind'], forms[i], amounts[i])} as {w} {small}"
                     for i, w in pair
                 )
-                out.append((self._sorted(params, values), f"read {read}"))
+                out.append((self._sorted(params, values), why))
         for k in range(3):
             swapped = list(right)
             swapped[k], swapped[k + 1] = swapped[k + 1], swapped[k]

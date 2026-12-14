@@ -69,8 +69,9 @@ class BusTimetableSolver:
         ask = rng.choice(["duration", "latest"])
         frm = rng.choice([0, 0, 1])
         to = rng.randint(frm + 2, 3) if frm < 2 else 3
-        # "the last bus is in time" is the easy case: keep it the rarer one (about 1 in 8)
-        bus = rng.choices(range(4), weights=[1, 1, 1, 1 if ask == "duration" else 0.4])[0]
+        # for "latest", the last bus being in time is the easy case, and the first bus leaves
+        # no earlier bus to tempt: keep each about 1 in 7
+        bus = rng.choices(range(4), weights=[1] * 4 if ask == "duration" else [0.4, 1, 1, 0.4])[0]
         while True:
             stops = rng.sample(STOP_POOL, 4)
             first = 5 * rng.randint(_FIRST // 5, (_LAST - 200) // 5)
@@ -189,8 +190,17 @@ class BusTimetableSolver:
                 (params["deadline"] - (t[to][bus] - t[frm][bus]), "worked back from the deadline"),
                 (t[frm][bus + 2] if bus + 2 < 4 else -1, "took a bus that arrives too late"),
             ]
+            # real table times outside the starting stop's row, so "the earliest time in that
+            # row" is no shortcut when no earlier bus is an option
             if frm:
-                out.append((t[frm - 1][bus], f"read the time at {params['stops'][frm - 1]}"))
+                out += [
+                    (t[frm - 1][b], f"read the time at {params['stops'][frm - 1]}")
+                    for b in range(bus, -1, -1)
+                ]
+            out += [
+                (t[to][b], f"gave the time an earlier bus reaches {params['stops'][to]}")
+                for b in range(bus - 1, -1, -1)
+            ]
             out += [(ans + k, "a near miss") for k in (-5, 5, -10, 10, -15)]
         kept = [(ans, "")]
         for v, why in out:
