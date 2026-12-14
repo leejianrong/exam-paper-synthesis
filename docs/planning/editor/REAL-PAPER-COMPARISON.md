@@ -184,9 +184,9 @@ How the marks are split across parts:
 
 | Topic | AT | ACS | CH | SN | Real avg / set | **Ours** | Blueprint? |
 |---|---|---|---|---|---|---|---|
-| Whole numbers (numerals in words, rounding, order of ops, factors/HCF) | 3 | 3 | 4 | 3 | 3.3 | 3 | partial (order of ops, remainder, excess-shortage only) |
-| Fractions (compare/order, number line, ÷ whole, of remainder, shaded) | 6 | 4 | 6 | 3 | 4.8 | 4 | partial |
-| Decimals (place value, compare, round, ÷) | 1 | 3 | 1 | 2 | 1.8 | 4 | partial (no compare/round/place value) |
+| Whole numbers (numerals in words, rounding, order of ops, factors/HCF) | 3 | 3 | 4 | 3 | 3.3 | 3 | partial (order of ops, remainder, excess-shortage; rounding since EXA-145; numerals ↔ words and place value since EXA-196; no factors/HCF) |
+| Fractions (compare/order, number line, ÷ whole, of remainder, shaded) | 6 | 4 | 6 | 3 | 4.8 | 4 | partial (number line since EXA-196) |
+| Decimals (place value, compare, round, ÷) | 1 | 3 | 1 | 2 | 1.8 | 4 | partial (compare since EXA-145; place value and number line since EXA-196; no rounding) |
 | Percentage (conversion, discount, GST, increase/decrease, reverse) | 2 | 2 | 2 | 3 | 2.3 | 4 | partial (no discount/GST/successive) |
 | Ratio (incl. area ratio, age, successive cuts) | 4 | 2 | 1 | 2 | 2.3 | 4 | yes |
 | Rate (tiered charges from a table, rental, filling rate) | 1 | 1 | 2 | 2 | 1.5 | 4 | yes |
@@ -200,8 +200,8 @@ How the marks are split across parts:
 | Data (tables, bar/line/pie, chart matching, T/F/NPT) | 4 | 5 | 1 | 5 | 3.8 | 3 | partial (chart readings, tables, tank graphs and fraction pies since EXA-148/158; no chart matching) |
 | **Nets / solids / views / cube counting** | 2 | 2 | 2 | 1 | 1.8 | 0 | **none** (cube_stack renderer exists) |
 | **Grid geometry** (∥/⊥, symmetry, 8-point directions, draw/measure) | 2 | 5 | 4 | 2 | 3.3 | 0 | **none** |
-| **Measurement & conversion** (scales, ruler, estimate, ℓ/mℓ, kg/g, ordering) | 3 | 3 | 3 | 2 | 2.8 | 0 | **none** |
-| **Time** (durations, timetables, start/end times) | 0 | 2 | 1 | 1 | 1.0 | 0 | **none** |
+| Measurement & conversion (scales, ruler, estimate, ℓ/mℓ, kg/g, ordering) | 3 | 3 | 3 | 2 | 2.8 | 0 | partial (conversion since EXA-145, ordering mixed units since EXA-196; no scales, ruler or estimating) |
+| Time (durations, timetables, start/end times) | 0 | 2 | 1 | 1 | 1.0 | 0 | yes (durations since EXA-145, a bus timetable since EXA-196) |
 | Patterns / sequences (rods, dots and lines, tiling, general term) | 1 | 0 | 3 | 1 | 1.3 | 0 | yes since EXA-194 (a `pattern` figure, five blueprints; multi-part at P5 only) |
 | Money heuristics (supposition, coins, equal number/amount, LCM packs, excess-shortage) | 1 | 2 | 5 | 4 | 3.0 | 0 | partial: multi-part heuristics (EXA-143, EXA-117) and, since EXA-218, single-part coins, change, pack savings and least cost (`money_*`); excess-shortage is the multi-part `excess_shortage_structured` (EXA-195, under Whole Numbers) |
 | Placeholder (unfilled) | – | – | – | – | – | 2 | |
@@ -417,8 +417,15 @@ such items. (Since EXA-158 it prints ticked tables: the `tick_table` answer.)
    - Needs a new `grid` diagram and a grid-cell or point answer type, which can be auto-checked as a cell set.
 3. ~~**Booklet A number-sense and measurement 1-markers.** These fill the 2 placeholders and widen 1-mark coverage.~~
    Done in #216 (EXA-145): rounding, comparing decimals and fractions, km/kg/ℓ conversion and
-   time durations; Booklet A now has no placeholders at P5 or P6. Not yet built: numerals ↔
-   words, number lines, ordering mixed units, timetables, estimating.
+   time durations; Booklet A now has no placeholders at P5 or P6. Then EXA-196: numerals ↔
+   words (`whole_numbers_numerals`), place value of whole numbers and decimals
+   (`whole_numbers_place_value`, `decimals_place_value`), number lines with decimal or fraction
+   ticks (`decimals_number_line`, `fractions_number_line`, on the `number_line` figure), a bus
+   timetable (`bus_timetable`: a journey's duration, the latest bus) and ordering mixed units
+   (`measurement_order`), all P5 and 1 mark; all but `decimals_number_line` ask multiple choice
+   themselves. Not yet built: estimating, a scale or ruler reading, missing addends. 
+   `measurement_order` overlaps `measurement_conversion`, and `fractions_number_line` overlaps
+   `fractions_compare` (`overlaps`), so no paper has both of either pair (P8-SHAPING.md).
    - Candidates: numerals ↔ words, rounding, place value / missing addend, compare/order fractions and
      decimals, fraction or decimal on a number line, unit conversion (km/m, ℓ/mℓ, kg/g, h/min),
      ordering mixed units, time durations and timetables, estimating a sensible mass or length.

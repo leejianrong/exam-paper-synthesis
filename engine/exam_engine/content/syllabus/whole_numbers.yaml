@@ -7,3 +7,5 @@ skills:
   WN.DIV.REMAINDER: "Division with a remainder: round up or down in context"          # used by whole_numbers_medium
   WN.EXCESS.SHORTAGE: "Excess and shortage (difference in shares)"                    # used by whole_numbers_hard
   WN.ROUND: "Round a whole number to the nearest ten, hundred or thousand"           # whole_numbers_rounding (no ladder)
+  WN.NUMERALS: "Numbers up to 10 million in numerals and in words"                  # whole_numbers_numerals (no ladder)
+  WN.PLACE.VALUE: "Place and value of a digit in a number up to 10 million"         # whole_numbers_place_value (no ladder)

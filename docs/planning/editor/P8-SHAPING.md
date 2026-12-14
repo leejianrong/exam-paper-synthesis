@@ -317,6 +317,25 @@ in generation (the engine stays deterministic).
 - **Goldens** `tests/golden/{whole_numbers_rounding,decimals_compare,fractions_compare,
   measurement_conversion,time_duration}.jsonl`, 3 each, picked from seeds; a person checks them.
 
+## Booklet A 1-markers, batch 2 (EXA-196, 2026-12-15)
+
+- **Blueprints**, all P5, 1 mark, on no ladder: `whole_numbers_numerals`,
+  `whole_numbers_place_value`, `decimals_place_value`, `decimals_number_line`,
+  `fractions_number_line`, `bus_timetable`, `measurement_order`. All but
+  `decimals_number_line` ask multiple choice themselves, so they fill only `mcq` slots.
+- **Fair options.** Options print in order of size or time, so `whole_numbers_numerals` and
+  `bus_timetable` draw a `below` parameter (how many wrong options come before the answer) and
+  the sampler keeps only numbers whose slips can honour it: the answer sits in each place about
+  a quarter of the time. The timetable draws the question type, stops and bus with `below`,
+  before the retries, so each type spreads its answer on its own. The numeral options also never
+  leave a lone "hub" (an option one group of digits from all three others), or the answer alone
+  nearest the others, and a two-group slip keeps the number of digits. `measurement_order` reads
+  a compound amount like 1 kg 350 g (so the 100 g slip moves it), takes up to two misreads at
+  once, never offers the reverse order, and never leaves the answer the order nearest the rest.
+- **Overlaps.** `measurement_order` would land in Booklet A beside `measurement_conversion`, and
+  `fractions_number_line` beside `fractions_compare`, as two questions on one skill area, so
+  each pair is declared with `overlaps` and no paper has both (none in 60 P5 and 60 P6 sets).
+
 ## P8c batch 2 as built (EXA-143, 2026-11-17)
 
 - **Why.** Real Paper 2 Section B has 8–10 multi-part questions of 12, built on named

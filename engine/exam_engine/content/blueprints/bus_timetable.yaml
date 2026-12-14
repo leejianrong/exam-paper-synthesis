@@ -1,0 +1,72 @@
+code: bus_timetable
+# EXA-196: a 1-mark Booklet A question on a bus timetable (question.table, built by the
+# solver's table()). The options are clock times or durations, so the blueprint asks multiple
+# choice itself (multiple-choice slots only). No difficulty ladder.
+syllabus:
+  level: P5
+  strand: "Measurement"
+  topic: "Time"
+  subtopic: "Reading a timetable on the 12-hour clock: a journey's duration, the latest bus"
+  skill_codes: ["TIME.TIMETABLE"]       # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: easy
+  cognitive_level: routine_procedural
+  difficulty_levers: ["Representation", "Reasoning depth"]
+marks: 1
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [name, stops, times, ask, bus, frm, to, deadline, below]
+  properties:
+    name: { type: string }
+    # the four stops, top to bottom
+    stops:
+      type: array
+      minItems: 4
+      maxItems: 4
+      items: { type: string }
+    # times[s][b]: the minute after midnight bus b leaves stop s
+    times:
+      type: array
+      minItems: 4
+      maxItems: 4
+      items:
+        type: array
+        minItems: 4
+        maxItems: 4
+        items: { type: integer, minimum: 360, maximum: 1200 }
+    # duration: how long one bus takes; latest: the latest bus to arrive by a time
+    ask: { type: string, enum: [duration, latest] }
+    bus: { type: integer, minimum: 0, maximum: 3 }
+    frm: { type: integer, minimum: 0, maximum: 2 }
+    to: { type: integer, minimum: 1, maximum: 3 }
+    # latest: the time to arrive by (minutes after midnight); 0 for duration
+    deadline: { type: integer, minimum: 0, maximum: 1200 }
+    # how many of the three wrong options are earlier (shorter) than the answer, when they can be
+    below: { type: integer, minimum: 0, maximum: 3 }
+# Every parameter_schema property needs a role (W1a).
+param_roles:
+  name:     { role: name }
+  stops:    { role: choice }
+  times:    { role: number }
+  ask:      { role: choice }
+  bus:      { role: choice }
+  frm:      { role: choice }
+  to:       { role: choice }
+  deadline: { role: number }
+  below:    { role: choice }
+story_templates:
+  - stem: "The timetable shows the times at which four buses reach each bus stop on a route."
+    text: "{name} {question}"
+solution_template:
+  steps:
+    - text: "{step1}"
+      expr: null
+    - text: "{step2}"
+      expr: null
+    - text: "{step3}"
+      expr: null
+marking_scheme:
+  - { mark: 1, type: A, description: "Correct option." }
+answer:
+  type: choice

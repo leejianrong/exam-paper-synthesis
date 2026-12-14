@@ -1,0 +1,65 @@
+code: measurement_order
+# EXA-196: a 1-mark Booklet A question; the options are the four measurements in four orders,
+# so the blueprint asks multiple choice itself (multiple-choice slots only). No difficulty
+# ladder.
+syllabus:
+  level: P5
+  strand: "Measurement"
+  topic: "Measurement"
+  subtopic: "Ordering measurements given in different units (kg/g, km/m, litres/ml)"
+  skill_codes: ["MEAS.ORDER"]           # PROVISIONAL — remap to MOE outcomes (Q-M1)
+# measurement_conversion asks almost the same thing (both change a measurement to one unit), so a paper never has both
+# (EXA-196; read both ways by paper.overlapping).
+overlaps: [measurement_conversion]
+cognitive:
+  difficulty: easy
+  cognitive_level: routine_procedural
+  difficulty_levers: ["Representation translation"]
+marks: 1
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [kind, order, amounts, forms, arrangement]
+  properties:
+    kind: { type: string, enum: [mass, length, volume] }
+    # asc: from the lightest (shortest, smallest); desc: from the heaviest
+    order: { type: string, enum: [asc, desc] }
+    # the four measurements in the smaller unit (g, m, ml), in print order
+    amounts:
+      type: array
+      minItems: 4
+      maxItems: 4
+      items: { type: integer, minimum: 1, maximum: 9999 }
+    # how each prints: 1.2 kg, 1050 g, 1 1/4 kg, 1 kg 50 g
+    forms:
+      type: array
+      minItems: 4
+      maxItems: 4
+      items: { type: string, enum: [decimal, small, fraction, compound] }
+    # arrangement[i] = where option i prints (0 = the correct order)
+    arrangement:
+      type: array
+      minItems: 4
+      maxItems: 4
+      items: { type: integer, minimum: 0, maximum: 3 }
+param_roles:
+  kind:        { role: choice }
+  order:       { role: choice }
+  amounts:     { role: number }
+  forms:       { role: choice }
+  arrangement: { role: choice }
+story_templates:
+  - stem: null
+    text: "Arrange {listing} in order, starting from the {extreme}."
+solution_template:
+  steps:
+    - text: "{step1}"
+      expr: null
+    - text: "{step2}"
+      expr: null
+    - text: "{step3}"
+      expr: null
+marking_scheme:
+  - { mark: 1, type: A, description: "Correct order." }
+answer:
+  type: choice

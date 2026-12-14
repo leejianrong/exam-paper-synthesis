@@ -1,0 +1,44 @@
+code: whole_numbers_place_value
+# EXA-196: a 1-mark Booklet A question whose options are numerals with spaces (800 000), so the
+# blueprint asks multiple choice itself (multiple-choice slots only). No difficulty ladder.
+syllabus:
+  level: P5
+  strand: "Number and Algebra"
+  topic: "Whole Numbers"
+  subtopic: "Place and value of a digit in a number up to 10 million"
+  skill_codes: ["WN.PLACE.VALUE"]       # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: easy
+  cognitive_level: routine_procedural
+  difficulty_levers: ["Number type / magnitude"]
+marks: 1
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [number, ask, place, low]
+  properties:
+    number: { type: integer, minimum: 1000000, maximum: 9999999 }
+    # value: "what is the value of the digit 8?"; digit: "which digit is in the tens place?"
+    ask: { type: string, enum: [value, digit] }
+    # the asked place as a power of ten: 1 = tens ... 6 = millions
+    place: { type: integer, minimum: 1, maximum: 6 }
+    # value: the lowest place of the four values offered
+    low: { type: integer, minimum: 0, maximum: 3 }
+param_roles:
+  number: { role: number }
+  ask:    { role: choice }
+  place:  { role: choice }
+  low:    { role: choice }
+story_templates:
+  - stem: null
+    text: "{question}"
+solution_template:
+  steps:
+    - text: "{step1}"
+      expr: null
+    - text: "{step2}"
+      expr: null
+marking_scheme:
+  - { mark: 1, type: A, description: "Correct option." }
+answer:
+  type: choice

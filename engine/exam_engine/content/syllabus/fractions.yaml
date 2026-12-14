@@ -7,3 +7,4 @@ skills:
   FRAC.OF.REMAINDER: "Fraction of a remainder (two-step)"                # used by fractions_medium
   FRAC.REVERSE: "Successive fractions of a remainder; unknown whole (inverse)"  # used by fractions_hard
   FRAC.COMPARE: "Compare and order fractions with different denominators"   # used by fractions_compare (no ladder)
+  FRAC.NUMBER.LINE: "Place a fraction or mixed number on a number line"   # used by fractions_number_line (no ladder)

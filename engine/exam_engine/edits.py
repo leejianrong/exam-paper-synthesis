@@ -112,12 +112,15 @@ def applicable(op: str, obj: dict) -> bool:
             and bool(numbers.number_slots(obj["blueprint_code"]))
         )
     if op == cosmetic.OP:
-        # not on a multiple-choice copy (P8b): rebuilding it would drop the options
-        if _part(obj).get("answer", {}).get("type") == "choice":
+        if obj.get("source_type") != "generated" or not cosmetic.editable_slots(
+            obj["blueprint_code"]
+        ):
             return False
-        return obj.get("source_type") == "generated" and bool(
-            cosmetic.editable_slots(obj["blueprint_code"])
-        )
+        # not on a multiple-choice copy (P8b): rebuilding it would drop the options. A blueprint
+        # that asks multiple choice itself (EXA-196: a timetable) re-derives them from its params.
+        return _part(obj).get("answer", {}).get("type") != "choice" or load_blueprint(
+            obj["blueprint_code"]
+        ).answer_types == ("choice",)
     return op in available_ops(obj)
 
 

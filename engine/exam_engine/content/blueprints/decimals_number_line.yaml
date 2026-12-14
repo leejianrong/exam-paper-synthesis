@@ -1,0 +1,45 @@
+code: decimals_number_line
+# EXA-196: a 1-mark Booklet A question on a drawn number line, on no difficulty ladder.
+syllabus:
+  level: P5
+  strand: "Number and Algebra"
+  topic: "Decimals"
+  subtopic: "Reading a decimal off a number line"
+  skill_codes: ["DEC.NUMBER.LINE"]      # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: easy
+  cognitive_level: routine_procedural
+  difficulty_levers: ["Representation translation"]
+marks: 1
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [start, span, divisions, point]
+  properties:
+    # the left labelled tick, in thousandths (2300 is 2.3)
+    start: { type: integer, minimum: 0, maximum: 9000 }
+    # thousandths between the two labelled ticks
+    span: { type: integer, enum: [100, 500, 1000, 2000] }
+    divisions: { type: integer, enum: [4, 5, 10] }
+    # the tick arrow P points to, counted from the left labelled tick
+    point: { type: integer, minimum: 1, maximum: 9 }
+param_roles:
+  start:     { role: number }
+  span:      { role: choice }
+  divisions: { role: choice }
+  point:     { role: number }
+story_templates:
+  - stem: null
+    text: "What number does the arrow P point to on the number line below?"
+solution_template:
+  steps:
+    - text: "{step1}"
+      expr: "{e1}"
+    - text: "{step2}"
+      expr: "{e2}"
+marking_scheme:
+  - { mark: 1, type: A, description: "Correct decimal." }
+answer:
+  type: decimal
+  unit: ""
+diagram: number_line
