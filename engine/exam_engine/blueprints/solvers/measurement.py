@@ -1,12 +1,16 @@
-"""Solvers for two 1-mark Booklet A measurement blueprints (P8e batch 3, EXA-145).
+"""Solvers for three 1-mark Booklet A measurement blueprints (P8e batch 3, EXA-145; EXA-196).
 
 * ``measurement_conversion`` — a measurement in the larger unit, as a decimal ("Express
   3.45 km in m.") or in compound units ("Express 2 kg 75 g in g."), written in the smaller
   unit: km/m, kg/g, ℓ/mℓ (1 to 1000).
 * ``time_duration``          — "A concert started at 10.45 a.m. and ended at 12.20 p.m.
   How many minutes did the concert last?" (12-hour clock, crossing at least one hour).
+* ``measurement_order``      — "Arrange 1.2 kg, 1050 g, 1¼ kg and 1 kg 25 g in order, starting
+  from the lightest." (EXA-196). The options are the four measurements in four orders, so it
+  asks multiple choice itself; the wrong orders come from the classic slips (the units left
+  out, 1 kg 50 g read as 1.5 kg, 1.05 kg as 1 kg 5 g, 1¼ kg as 1.4 kg), then the reverse order.
 
-Neither is on a difficulty ladder (see ``number_sense``): each is one 1-mark skill.
+None is on a difficulty ladder (see ``number_sense``): each is one 1-mark skill.
 
 Exact by construction (ADR-0014): a measurement is held as a whole number of the smaller
 unit (``whole`` × 1000 + ``part``) and a time as whole minutes after midnight. Litres print
@@ -249,5 +253,212 @@ class TimeDurationSolver:
         return {"ok": all(checks.values()), "checks": checks}
 
 
+# ------------------------------------------------------------------ ordering (EXA-196)
+
+# kind -> (unit pair, the extreme word for each direction)
+ORDER_KINDS: dict[str, tuple[str, dict[str, str]]] = {
+    "mass": ("kg_g", {"asc": "lightest", "desc": "heaviest"}),
+    "length": ("km_m", {"asc": "shortest", "desc": "longest"}),
+    "volume": ("l_ml", {"asc": "smallest", "desc": "greatest"}),
+}
+ORDER_FORMS = ("decimal", "small", "fraction", "compound")
+LABELS = ("1", "2", "3", "4")
+
+
+def _mixed_tex(v: Fraction) -> str:
+    whole, rest = divmod(v, 1)
+    head = str(int(whole)) if whole else ""
+    return rf"\({head}\frac{{{rest.numerator}}}{{{rest.denominator}}}\)"
+
+
+def order_text(kind: str, form: str, amount: int) -> str:
+    """One measurement as the question prints it, ``amount`` in the smaller unit:
+    ``1.2 kg``, ``1050 g``, ``1¼ kg`` (KaTeX) or ``1 kg 50 g``."""
+    big, small = (printed_unit(u) for u in PAIRS[ORDER_KINDS[kind][0]])
+    whole, part = divmod(amount, 1000)
+    if form == "decimal":
+        return f"{dec(Fraction(amount, 1000))} {big}"
+    if form == "small":
+        return f"{amount} {small}"
+    if form == "fraction":
+        return f"{_mixed_tex(Fraction(amount, 1000))} {big}"
+    return f"{whole} {big} {part} {small}"
+
+
+def _misread(form: str, amount: int) -> int | None:
+    """The amount a pupil reads, in the smaller unit, under this form's classic slip (None when
+    the form has none here): 1¼ kg as 1.4 kg, 1 kg 50 g as 1.5 kg, 1.05 kg as 1 kg 5 g."""
+    whole, part = divmod(amount, 1000)
+    if form == "fraction":  # a unit fraction's denominator read as tenths: 1¼ kg as 1.4 kg
+        rest = Fraction(part, 1000)
+        return whole * 1000 + rest.denominator * 100 if rest.numerator == 1 else None
+    if form == "compound":
+        return whole * 1000 + part * 1000 // 10 ** len(str(part))
+    if form == "decimal":
+        digits = dec(Fraction(amount, 1000)).split(".")[1]
+        return whole * 1000 + int(digits) if len(digits) < 3 else None
+    return None
+
+
+class MeasurementOrderSolver:
+    """``kind`` — mass, length or volume; ``order`` — ``asc`` (from the lightest) or ``desc``;
+    ``amounts`` — the four measurements in the smaller unit, in print order; ``forms`` — how
+    each prints; ``arrangement`` — ``arrangement[i]`` is where option ``i`` of the solver's
+    list prints (0 is the correct order)."""
+
+    def sample(self, schema: dict, rng: random.Random) -> dict:
+        while True:
+            whole = rng.randint(1, 4)
+            forms = list(ORDER_FORMS)
+            rng.shuffle(forms)
+            amounts = []
+            for form in forms:
+                if form == "fraction":
+                    den = rng.choice([2, 4, 4, 5, 8])
+                    num = rng.choice(
+                        [k for k in range(1, den) if Fraction(k, den).denominator == den]
+                    )
+                    amounts.append(whole * 1000 + 1000 * num // den)
+                elif form == "decimal":
+                    amounts.append(
+                        whole * 1000
+                        + rng.choice([100 * rng.randint(1, 9), 10 * rng.randint(1, 99)])
+                    )
+                elif form == "compound":
+                    amounts.append(whole * 1000 + 5 * rng.randint(1, 19))
+                else:  # sometimes just under the whole number: 980 g among the kilograms
+                    amounts.append(whole * 1000 + 5 * rng.randint(-30, 120))
+            arrangement = [0, 1, 2, 3]
+            rng.shuffle(arrangement)
+            params = {
+                "kind": rng.choice(sorted(ORDER_KINDS)),
+                "order": rng.choice(["asc", "desc"]),
+                "amounts": amounts,
+                "forms": forms,
+                "arrangement": arrangement,
+            }
+            if self._ok(params):
+                return params
+
+    @staticmethod
+    def _sorted(params: dict, values: list[int]) -> list[int]:
+        """Print positions 0-3 ordered by ``values`` in the asked direction."""
+        return sorted(range(4), key=lambda i: values[i], reverse=params["order"] == "desc")
+
+    def orders(self, params: dict) -> list[tuple[list[int], str]]:
+        """The correct order of print positions, then wrong orders with their reasons, best
+        first, each once."""
+        amounts, forms = params["amounts"], params["forms"]
+        right = self._sorted(params, amounts)
+        big, small = (printed_unit(u) for u in PAIRS[ORDER_KINDS[params["kind"]][0]])
+        out: list[tuple[list[int], str]] = []
+        # the units left out: 1050 g "is more than" 1.2 kg
+        raw = [a if f == "small" else a / 1000 for a, f in zip(amounts, forms, strict=True)]
+        if len(set(raw)) == 4:
+            out.append(
+                (
+                    sorted(range(4), key=lambda i: raw[i], reverse=params["order"] == "desc"),
+                    "compared the numbers without changing them to the same unit",
+                )
+            )
+        for i, form in enumerate(forms):
+            wrong = _misread(form, amounts[i])
+            if wrong is None or wrong == amounts[i]:
+                continue
+            values = [wrong if j == i else a for j, a in enumerate(amounts)]
+            if len(set(values)) == 4:
+                shown = order_text(params["kind"], forms[i], amounts[i])
+                out.append((self._sorted(params, values), f"read {shown} as {wrong} {small}"))
+        out.append((right[::-1], "arranged them the other way round"))
+        for k in range(3):
+            swapped = list(right)
+            swapped[k], swapped[k + 1] = swapped[k + 1], swapped[k]
+            out.append((swapped, "swapped two of them"))
+        kept = [(right, "")]
+        for order, why in out:
+            if all(order != k for k, _ in kept):
+                kept.append((order, why))
+        return kept[:4]
+
+    def _ok(self, params: dict) -> bool:
+        amounts, forms = params["amounts"], params["forms"]
+
+        def form_ok(form: str, a: int) -> bool:
+            whole, part = divmod(a, 1000)
+            if form == "fraction":
+                return part > 0 and (Fraction(part, 1000).denominator in (2, 4, 5, 8))
+            if form == "decimal":
+                return part > 0 and part % 10 == 0
+            if form == "compound":
+                return whole > 0 and part > 0
+            return a > 0
+
+        return (
+            sorted(forms) == sorted(ORDER_FORMS)
+            and len(set(amounts)) == 4
+            and all(form_ok(f, a) for f, a in zip(forms, amounts, strict=True))
+            and sorted(params["arrangement"]) == [0, 1, 2, 3]
+            # close enough that the units decide, not the whole numbers
+            and max(amounts) - min(amounts) < 1000
+        )
+
+    def solve(self, params: dict) -> dict:
+        kind, amounts, forms = params["kind"], params["amounts"], params["forms"]
+        texts = [order_text(kind, f, a) for f, a in zip(forms, amounts, strict=True)]
+        chosen = self.orders(params)
+        slots: list[tuple[list[int], str]] = [chosen[0]] * 4
+        for i, item in enumerate(chosen):
+            slots[params["arrangement"][i]] = item
+        options = [
+            {"label": lab, "text": ", ".join(texts[i] for i in order)}
+            for lab, (order, _) in zip(LABELS, slots, strict=True)
+        ]
+        correct = LABELS[params["arrangement"][0]]
+        small = printed_unit(PAIRS[ORDER_KINDS[kind][0]][1])
+        right = chosen[0][0]
+        extreme = ORDER_KINDS[kind][1][params["order"]]
+        others = "; ".join(
+            f"({LABELS[params['arrangement'][i]]}) {chosen[i][1]}"
+            for i in sorted(range(1, 4), key=lambda i: params["arrangement"][i])
+        )
+        return {
+            "answer": {"type": "choice", "options": options, "correct": correct},
+            "intermediates": {
+                "listing": ", ".join(texts[:-1]) + " and " + texts[-1],
+                "extreme": extreme,
+                "step1": "Write each in "
+                + small
+                + ": "
+                + ", ".join(
+                    t if f == "small" else f"{t} = {a} {small}"
+                    for t, a, f in zip(texts, amounts, forms, strict=True)
+                )
+                + ".",
+                "step2": f"From the {extreme}: "
+                + ", ".join(texts[i] for i in right)
+                + f". This is option ({correct}).",
+                "step3": f"The others: {others}.",
+            },
+        }
+
+    def validate(self, params: dict, solution: dict) -> dict:
+        answer = solution["answer"]
+        texts = [o["text"] for o in answer["options"]]
+        right = next(o["text"] for o in answer["options"] if o["label"] == answer["correct"])
+        kind, amounts, forms = params["kind"], params["amounts"], params["forms"]
+        by_text = {order_text(kind, f, a): a for f, a in zip(forms, amounts, strict=True)}
+        read = [by_text[t] for t in right.split(", ")]
+        step = 1 if params["order"] == "asc" else -1
+        checks = {
+            "params_in_range": self._ok(params),
+            "four_different_options": len(set(texts)) == 4,
+            # each measurement in the correct option is beyond the one before it
+            "answer_verified": len(read) == 4
+            and all(step * (b - a) > 0 for a, b in zip(read, read[1:], strict=False)),
+        }
+        return {"ok": all(checks.values()), "checks": checks}
+
+
 register("measurement_conversion", MeasurementConversionSolver())
+register("measurement_order", MeasurementOrderSolver())
 register("time_duration", TimeDurationSolver())

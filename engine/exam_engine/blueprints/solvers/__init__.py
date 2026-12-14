@@ -20,6 +20,7 @@ from . import (
     geometry_area_perimeter,  # noqa: F401
     heuristics,  # noqa: F401
     measurement,  # noqa: F401
+    number_lines,  # noqa: F401
     number_sense,  # noqa: F401
     p5_structured,  # noqa: F401
     patterns,  # noqa: F401
@@ -28,6 +29,7 @@ from . import (
     percentage_medium,  # noqa: F401
     percentage_remainder,  # noqa: F401
     pie_chart,  # noqa: F401
+    place_value,  # noqa: F401
     rate,  # noqa: F401
     ratio_difference,  # noqa: F401
     ratio_easy,  # noqa: F401
@@ -43,6 +45,7 @@ from . import (
     structured,  # noqa: F401
     tables,  # noqa: F401
     tank_graph,  # noqa: F401
+    timetable,  # noqa: F401
     volume,  # noqa: F401
     whole_numbers,  # noqa: F401
 )
@@ -66,9 +69,11 @@ __all__ = [
     "geometry_area_perimeter",
     "heuristics",
     "measurement",
+    "number_lines",
     "number_sense",
     "p5_structured",
     "patterns",
+    "place_value",
     "percentage_easy",
     "percentage_hard",
     "percentage_medium",
@@ -89,6 +94,7 @@ __all__ = [
     "structured",
     "tables",
     "tank_graph",
+    "timetable",
     "volume",
     "whole_numbers",
 ]

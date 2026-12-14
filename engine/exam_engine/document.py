@@ -790,7 +790,8 @@ def verify_snapshot(obj: dict) -> list[str]:
     return []
 
 
-_FIGURE_IS_THE_QUESTION = frozenset({"cube_stack", "net", "grid", "pattern"})  # EXA-144, 194
+# EXA-144, 194, 196
+_FIGURE_IS_THE_QUESTION = frozenset({"cube_stack", "net", "grid", "pattern", "number_line"})
 
 
 def _same_words(value: object) -> object:

@@ -1,0 +1,49 @@
+code: fractions_number_line
+# EXA-196: a 1-mark Booklet A question on a drawn number line whose options are the letters of
+# four arrows, so the blueprint asks multiple choice itself (multiple-choice slots only). No
+# difficulty ladder.
+syllabus:
+  level: P5
+  strand: "Fractions"
+  topic: "Fractions"
+  subtopic: "Placing a fraction or mixed number on a number line"
+  skill_codes: ["FRAC.NUMBER.LINE"]     # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: easy
+  cognitive_level: routine_procedural
+  difficulty_levers: ["Representation translation"]
+marks: 1
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [start, units, per, target]
+  properties:
+    # the whole number at the left end
+    start: { type: integer, minimum: 0, maximum: 4 }
+    # whole numbers the line covers
+    units: { type: integer, enum: [1, 2] }
+    # equal divisions in each whole
+    per: { type: integer, enum: [4, 5, 6, 8, 10, 12] }
+    # the tick of the asked number, counted from the left end
+    target: { type: integer, minimum: 1, maximum: 23 }
+param_roles:
+  start:  { role: number }
+  units:  { role: choice }
+  per:    { role: choice }
+  target: { role: number }
+story_templates:
+  - stem: null
+    text: "Which letter on the number line below marks {asked_tex}?"
+solution_template:
+  steps:
+    - text: "{step1}"
+      expr: null
+    - text: "{step2}"
+      expr: null
+    - text: "{step3}"
+      expr: null
+marking_scheme:
+  - { mark: 1, type: A, description: "Correct letter." }
+answer:
+  type: choice
+diagram: number_line

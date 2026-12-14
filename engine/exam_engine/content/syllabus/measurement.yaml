@@ -6,3 +6,4 @@
 strand: "Measurement"
 skills:
   MEAS.CONVERT: "Convert km/m, kg/g or litres/ml, given as a decimal or in compound units, to the smaller unit"  # measurement_conversion (no ladder)
+  MEAS.ORDER: "Order measurements given in different units (kg/g, km/m, litres/ml)"  # measurement_order (no ladder)

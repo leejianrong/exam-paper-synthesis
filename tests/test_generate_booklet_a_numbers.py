@@ -1,0 +1,142 @@
+"""Generation suite for the EXA-196 one-mark Booklet A blueprints: numerals and words, place
+value, number lines, a bus timetable and ordering mixed units.
+
+Schema-valid, load-gated, tagged at P5 with 1 mark, deterministic, on no difficulty ladder,
+routed to the right paper slots (a blueprint that asks multiple choice itself goes only in
+multiple-choice slots), engine-proven against tampering, and the golden fixtures (regression
+anchors; a person checks them, see the PR).
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+from pathlib import Path
+
+import pytest
+from exam_engine import canonical, edits, generate, mcq, paper
+from exam_engine.blueprints.registry import get_solver, load_blueprint
+from exam_engine.document import verify_snapshot
+from exam_engine.ladder import ladder_for
+from exam_engine.render import render_answer_key_html, render_worksheet_html
+from exam_engine.schema import validate_object
+
+GOLDEN = Path(__file__).parent / "golden"
+SEEDS = [1, 2, 7, 42, 100, 999, 123456]
+CASES = {
+    # code: (topic, strand, answer type, figure)
+    "whole_numbers_numerals": ("Whole Numbers", "Number and Algebra", "choice", None),
+    "whole_numbers_place_value": ("Whole Numbers", "Number and Algebra", "choice", None),
+    "decimals_place_value": ("Decimals", "Number and Algebra", "choice", None),
+    "decimals_number_line": ("Decimals", "Number and Algebra", "decimal", "number_line"),
+    "fractions_number_line": ("Fractions", "Fractions", "choice", "number_line"),
+    "bus_timetable": ("Time", "Measurement", "choice", None),
+    "measurement_order": ("Measurement", "Measurement", "choice", None),
+}
+OWN_CHOICE = [c for c, case in CASES.items() if case[2] == "choice"]
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+@pytest.mark.parametrize("code", CASES)
+def test_generate_is_valid_tagged_and_load_gated(code, seed):
+    topic, strand, atype, figure = CASES[code]
+    obj = generate(code, seed)
+    assert validate_object(obj) == []
+    canonical.load(obj)
+    assert obj["id"] == f"{code}:{seed}" and obj["blueprint_code"] == code
+    assert obj["syllabus"]["level"] == "P5" and obj["syllabus"]["topic"] == topic
+    assert obj["syllabus"]["strand"] == strand
+    assert obj["cognitive"]["difficulty"] == "easy"
+    parts = obj["question"]["parts"]
+    assert len(parts) == 1 and obj["question"]["total_marks"] == 1
+    assert parts[0]["answer"]["type"] == atype
+    assert (parts[0]["diagram"] or {}).get("type") == figure
+    assert ("table" in obj["question"]) == (code == "bus_timetable")
+    assert obj["validation"]["status"] == "pass"
+    assert obj["provenance"]["llm_used"] is False
+    assert verify_snapshot(obj) == []
+
+
+@pytest.mark.parametrize("code", CASES)
+def test_deterministic_and_varied(code):
+    assert generate(code, 5) == generate(code, 5)
+    seen = {json.dumps(generate(code, s)["question"], sort_keys=True) for s in SEEDS}
+    assert len(seen) == len(SEEDS)
+
+
+@pytest.mark.parametrize("code", CASES)
+def test_on_no_ladder_so_no_harder_or_easier(code):
+    assert ladder_for(code) is None
+    for seed in SEEDS:
+        ops = edits.available_ops(generate(code, seed))
+        assert "make-harder" not in ops and "make-easier" not in ops
+
+
+@pytest.mark.parametrize("code", CASES)
+def test_worksheet_hides_the_answer_and_the_key_shows_it(code):
+    obj = generate(code, 3)
+    assert "Answer:" not in render_worksheet_html("P", [obj])
+    assert "Answer:" in render_answer_key_html("P", [obj])
+
+
+def test_choice_blueprints_go_only_in_multiple_choice_slots():
+    pool = {c.code: c for c in paper.candidates("P5")}
+    for code in CASES:
+        c = pool[code]
+        assert paper._fits(c, "mcq"), code
+        assert paper._fits(c, "short") == (code == "decimals_number_line"), code
+
+
+@pytest.mark.parametrize("seed", range(1, 41))
+def test_the_number_line_converts_to_engine_proven_multiple_choice(seed):
+    obj = generate("decimals_number_line", seed)
+    m = mcq.to_mcq(obj, seed)
+    assert verify_snapshot(m) == []
+    texts = [o["text"] for o in m["question"]["parts"][0]["answer"]["options"]]
+    assert len(set(texts)) == 4 and mcq.answer_text(obj["question"]["parts"][0]["answer"]) in texts
+
+
+@pytest.mark.parametrize("code", OWN_CHOICE)
+def test_a_changed_option_or_correct_label_is_caught(code):
+    obj = generate(code, 4)
+    answer = obj["question"]["parts"][0]["answer"]
+    moved = copy.deepcopy(obj)
+    other = next(o["label"] for o in answer["options"] if o["label"] != answer["correct"])
+    moved["question"]["parts"][0]["answer"]["correct"] = other
+    assert verify_snapshot(moved) != []
+    reworded = copy.deepcopy(obj)
+    reworded["question"]["parts"][0]["answer"]["options"][0]["text"] += " 0"
+    assert verify_snapshot(reworded) != []
+
+
+@pytest.mark.parametrize("code", ["decimals_number_line", "fractions_number_line"])
+def test_a_redrawn_number_line_is_caught(code):
+    """The number line is the question: an arrow moved to another tick loses the proof."""
+    obj = generate(code, 6)
+    moved = copy.deepcopy(obj)
+    spec = moved["question"]["parts"][0]["diagram"]
+    step = (spec["end"] - spec["start"]) / spec["divisions"]
+    spec["marked_points"][0]["at"] = round(spec["marked_points"][0]["at"] - step, 6)
+    assert verify_snapshot(moved) != []
+
+
+def test_a_renamed_timetable_passenger_keeps_the_options():
+    obj = generate("bus_timetable", 2)
+    renamed = edits.apply("set-cosmetic", obj, changes={"name": "Zara"})
+    assert renamed["question"]["parts"][0]["text"].startswith("Zara ")
+    assert renamed["question"]["parts"][0]["answer"] == obj["question"]["parts"][0]["answer"]
+    assert verify_snapshot(renamed) == []
+
+
+@pytest.mark.parametrize("code", CASES)
+def test_golden_fixtures(code):
+    """Seed-picked params -> expected answer, checked by a person (ADR-0003)."""
+    solver = get_solver(code)
+    lines = [ln for ln in (GOLDEN / f"{code}.jsonl").read_text().splitlines() if ln.strip()]
+    assert len(lines) == 3
+    for ln in lines:
+        rec = json.loads(ln)
+        solution = solver.solve(rec["params"])
+        assert solution["answer"] == rec["expected"]["answer"]
+        assert solver.validate(rec["params"], solution)["ok"] is True
+        assert load_blueprint(code).marks == rec["expected"]["total_marks"]

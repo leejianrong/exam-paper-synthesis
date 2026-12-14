@@ -33,6 +33,20 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
 ### Added
 
+- **Seven more 1-mark Booklet A questions** (EXA-196), all P5 and on no difficulty ladder:
+  `whole_numbers_numerals` (numerals ↔ words, with the zero slips as wrong options),
+  `whole_numbers_place_value` and `decimals_place_value` (the value of a digit, or the digit in a
+  place; the hundreds digit tempts for the hundredths), `decimals_number_line` (what number
+  arrow P points to; divisions of 0.01 to 0.25), `fractions_number_line` (which lettered arrow
+  marks a mixed number, often in eighths for a quarter), `bus_timetable` (a printed timetable:
+  how long a journey takes, or the latest bus to arrive by a time, on the 12-hour clock) and
+  `measurement_order` (arrange 1.2 kg, 1050 g, 1¼ kg and 1 kg 25 g; also km/m and ℓ/mℓ). All but
+  `decimals_number_line` ask multiple choice themselves, so they go only in multiple-choice
+  slots; numerals print with a space between groups of three (306 040). The number line is
+  the question, so a saved copy whose figure differs from the engine's loses its verified
+  claim, and `set-cosmetic` now also renames the people in a blueprint that asks multiple
+  choice itself (its options are re-derived). Each has an invariant test that reads the
+  printed words, digits, table or the drawn number line; the goldens await the owner's check.
 - **Upload text for every short.** `make_short.py` writes a `.txt` beside each video with a
   YouTube Shorts title (never the answer) and a description with the question, the link and
   hashtags (`shorts_plan.upload_text`).
