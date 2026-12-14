@@ -218,7 +218,7 @@ def test_a_stadium_or_run_starts_with_a_five_digit_number():
 @st.composite
 def rounding_params(draw):
     dp = draw(st.integers(0, 2))
-    places = draw(st.integers(dp + 1, 3))
+    places = draw(st.integers(max(dp + 1, 2), 3))
     number = draw(st.integers(10 ** (places - 1), 10**places * 10 - 1)) * 10 + draw(
         st.integers(1, 9)
     )
@@ -241,7 +241,7 @@ def speed_params(draw):
     minutes = draw(st.sampled_from(rl.MINUTES))
     t = hours * 60 + minutes
     return {
-        "name": draw(st.sampled_from(rl.NAME_POOL)),
+        "name": draw(st.sampled_from(rl.ADULT_NAMES if mode == "drive" else rl.NAME_POOL)),
         "mode": mode,
         "distance": draw(st.integers(-(-lo * t // 60), hi * t // 60)),
         "hours": hours,

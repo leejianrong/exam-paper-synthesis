@@ -55,6 +55,8 @@ class Solver(Protocol):
     #   re-solving and refuses the edit with that sentence; `validate` should check it too.
     # Optional: mcq_whole = True  (EXA-148) every option is a whole number, even in a unit that
     #   allows 1 dp (rental for whole hours: never "3.5 h").
+    # Optional: mcq_max = 100  (EXA-198) no option above this value (a percentage of a whole:
+    #   a pupil rules out "152%" at once).
     # Optional: mcq_slips_per_part = True  (EXA-197) an answer in terms of a letter: each of the
     #   hook's slips that changes only the letter part (or only the number) names only that
     #   part's change, so mcq may join two of them as the reason for the option wrong in both.

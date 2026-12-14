@@ -16,11 +16,18 @@ from exam_engine.document import verify_snapshot
 from exam_engine.errors import EditNotApplicable
 from exam_engine.ladder import ladder_for
 from exam_engine.paper import overlapping
+from exam_engine.pipeline import build_from_params
 from exam_engine.render import _fmt_answer, render_answer_key_html, render_worksheet_html
 from exam_engine.schema import validate_object
 from exam_engine.units import printed_number
 
 GOLDEN = Path(__file__).parent / "golden"
+
+
+def _build(code: str, params: dict) -> dict:
+    return build_from_params(load_blueprint(code), get_solver(code), 1, params)
+
+
 SEEDS = [1, 2, 7, 42, 100, 999, 123456]
 CASES = {
     # code: (level, topic, marks, steps, overlaps)
@@ -80,14 +87,17 @@ def test_a_stated_number_of_places_prints_exactly_everywhere():
     assert printed_number({"type": "decimal", "value": 19.8, "dp": 2, "unit": "$"}) == "19.80"
     assert printed_number({"type": "decimal", "value": 78.5, "dp": 2, "unit": "cm^2"}) == "78.5"
     assert printed_number({"type": "decimal", "value": 2.5, "dp": None, "unit": ""}) == "2.5"
-    speed = generate("speed_1dp", 36)  # 21 km in 1 h 55 min: 10.956... -> 11.0 km/h
+    # 21 km in 1 h 55 min: 10.956... -> 11.0 km/h
+    speed = _build(
+        "speed_1dp", {"name": "Ravi", "mode": "run", "distance": 21, "hours": 1, "minutes": 55}
+    )
     assert _fmt_answer(speed["question"]["parts"][0]["answer"]) == "11.0 km/h"
     assert "Answer: 11.0 km/h" in render_answer_key_html("Speed", [speed])
     assert "11.0 km/h" not in render_worksheet_html("Speed", [speed])
     assert "11.0 km/h" in json.dumps(convert.to_freeform(speed), ensure_ascii=False)
     options = [o["text"] for o in mcq.to_mcq(speed, 1)["question"]["parts"][0]["answer"]["options"]]
     assert "11.0 km/h" in options
-    rounding = generate("decimals_rounding", 10)  # 13.798 to 2 decimal places
+    rounding = _build("decimals_rounding", {"number": 13798, "places": 3, "dp": 2})
     assert _fmt_answer(rounding["question"]["parts"][0]["answer"]) == "13.80"
 
 
@@ -128,6 +138,34 @@ def test_rounding_options_show_a_slip_as_the_pupil_writes_it():
             seen_more |= places > dp
             seen_whole |= places == 0
     assert seen_more and seen_whole
+
+
+def test_no_percentage_option_passes_100():
+    """A share of the pupils cannot pass 100%, so no option does (``mcq_max``): the hook's
+    slips and mcq's generic near misses and doubling alike."""
+    for seed in range(1, 301):
+        obj = generate("percentage_nearest", seed)
+        for o in mcq.to_mcq(obj, seed)["question"]["parts"][0]["answer"]["options"]:
+            assert float(o["text"].removesuffix("%")) <= 100, (seed, o["text"])
+
+
+def test_rounding_options_are_real_slips_not_near_misses():
+    """Every wrong option of a rounding question is a named slip (the wrong way, one digit at a
+    time, another place, not rounded), never mcq's generic fallback, in nearly every copy."""
+    generic = ("a near miss", "doubled", "halved", "a place-value slip", "stopped after")
+    weak = 0
+    for seed in range(1, 201):
+        obj = generate("decimals_rounding", seed)
+        scheme = mcq.to_mcq(obj, seed)["question"]["parts"][0]["marking_scheme"][0]
+        weak += any(g in scheme["description"] for g in generic)
+    assert weak <= 20, weak  # 17 today: a few short of three slips that are not a give-away
+
+
+def test_drivers_are_grown_ups():
+    for seed in range(1, 101):
+        p = generate("speed_1dp", seed)["parameters"]
+        if p["mode"] == "drive":
+            assert p["name"].startswith(("Mr ", "Mrs ", "Ms ")), p
 
 
 def test_speed_rename_is_cosmetic():

@@ -358,6 +358,7 @@ def distractor_candidates(obj: dict) -> list[tuple[Fraction, str]]:
     is_fraction = answer_obj["type"] == "fraction"
     kind = _kind(answer_obj)
     whole_only = _solver_flag(obj, "mcq_whole", False)
+    most = _solver_max(obj)
     out: list[tuple[Fraction, str]] = []
 
     def add(v: Fraction | None, why: str, *, vouched: bool = False) -> None:
@@ -368,11 +369,15 @@ def distractor_candidates(obj: dict) -> list[tuple[Fraction, str]]:
             return
         if whole_only and v.denominator != 1:  # e.g. whole hours of rental: never "3.5 h"
             return
+        if most is not None and v > most:  # a share of a whole: never "152%" (EXA-198)
+            return
         if all(v != have for have, _ in out):
             out.append((v, why))
 
     hooked = common_wrong_answers(obj)
     for v, why in hooked:
+        if most is not None and v > most:
+            continue
         if hook_value_prints(v, answer_obj) and all(v != have for have, _ in out):
             out.append((v, why))
 
@@ -442,6 +447,15 @@ def _solver_flag(obj: dict, name: str, default: bool) -> bool:
     except Exception:  # a sourced or unknown blueprint
         return default
     return bool(getattr(solver, name, default))
+
+
+def _solver_max(obj: dict) -> Fraction | None:
+    """A solver's optional ``mcq_max``: no option above it (a percentage of a whole, 100)."""
+    try:
+        most = getattr(get_solver(obj.get("blueprint_code") or ""), "mcq_max", None)
+    except Exception:  # a sourced or unknown blueprint
+        return None
+    return None if most is None else Fraction(most)
 
 
 def _ascending(obj: dict) -> bool:

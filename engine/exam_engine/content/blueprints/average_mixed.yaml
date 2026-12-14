@@ -49,6 +49,8 @@ solution_template:
 marking_scheme:
   - { mark: 1, type: M, description: "Total, with every measurement in the smaller unit." }
   - { mark: 1, type: A, description: "Correct average, in the unit asked for." }
+# The solver sets each answer's unit by kind (g, cm or ml); only `type` is read from here
+# (BlueprintSpec.answer_types, for the paper's slot routing), so this unit is a mass example.
 answer:
   type: integer
   unit: "g"

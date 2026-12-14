@@ -53,6 +53,10 @@ NAME_POOL = [
 ]
 
 
+# speed_1dp's drivers are grown-ups (children cycle, run and walk)
+ADULT_NAMES = ["Mr Lim", "Mrs Tan", "Mr Rahman", "Ms Devi", "Mrs Wong", "Mr Goh"]
+
+
 def fixed(x: Fraction, dp: int) -> str:
     """``x`` (already at most ``dp`` places) with exactly ``dp`` places: ``12.0``, ``3.50``."""
     scaled = x * 10**dp
@@ -126,10 +130,18 @@ class DecimalsRoundingSolver:
     3 is 18.462), its last digit not 0; ``dp`` — the places asked for (0 = the nearest whole
     number), fewer than ``places``."""
 
+    # Rounding's real slips mostly lie on one side of the answer (cut off below a rounded-up
+    # answer; rounded up, or not rounded, above a rounded-down one), so ascending options
+    # would need a generic near miss to move the answer: a seeded order keeps every wrong
+    # option a named slip (as decimals_compare, EXA-141).
+    mcq_ascending = False
+
     def sample(self, schema: dict, rng: random.Random) -> dict:
         while True:
             dp = rng.choice([0, 1, 2])
-            places = rng.randint(dp + 1, 3)
+            # the nearest whole number from at least 2 places (11.24, not 11.2), so the options
+            # can be real slips (11.2, 12, 10), not a near miss
+            places = rng.randint(max(dp + 1, 2), 3)
             whole = rng.randint(1, 99) if dp < 2 else rng.randint(0, 30)
             digits = [rng.randint(0, 9) for _ in range(places)]
             up = rng.random() < 0.5
@@ -156,7 +168,7 @@ class DecimalsRoundingSolver:
         x = self._value(params)
         return (
             params["dp"] in DP_TEXT
-            and params["dp"] < params["places"] <= 3
+            and max(params["dp"] + 1, 2) <= params["places"] <= 3
             and params["number"] % 10 != 0
             and 0 < x < 100
             and round_half_up(x, params["dp"]) > 0
@@ -183,15 +195,21 @@ class DecimalsRoundingSolver:
 
     @spread_sides
     def distractors(self, params: dict, solution: dict) -> list[tuple[int | Fraction, str]]:
-        """Rounding slips, best first: the wrong way, one digit at a time from the last, to
-        another place, not rounded at all."""
+        """Rounding slips, best first: the wrong way (rounding down, also the digit made 1
+        smaller), one digit at a time from the last, to another place, not rounded at all."""
         x, dp, places = self._value(params), params["dp"], params["places"]
         ans = round_half_up(x, dp)
         out: list[tuple[Fraction, str]] = []
+        unit, col = Fraction(1, 10**dp), COLUMN[dp]
         if ans > x:
             out.append((other_way(x, dp), "left out the digits instead of rounding up"))
+            down = other_way(x, dp)
+            if _digit(x, dp) == 9 and down - 9 * unit > 0:  # 3.96 -> 3.0, not 4.0
+                out.append((down - 9 * unit, f"made the {col} digit 0 without carrying 1"))
         else:
             out.append((other_way(x, dp), "rounded up instead of down"))
+            # "round down" read as "make the digit smaller": 23.581 -> 23.57
+            out.append((ans - unit, f"took 1 from the {col} digit to round down"))
         stepwise = x
         for p in range(places - 1, dp - 1, -1):
             stepwise = round_half_up(stepwise, p)
@@ -265,6 +283,8 @@ class PercentageNearestSolver:
     """``part`` of ``whole`` (a 4- or 5-digit number); find the percentage to the nearest
     percent. ``context`` picks the story."""
 
+    mcq_max = 100  # a share of a whole: an option over 100% is ruled out at a glance
+
     def sample(self, schema: dict, rng: random.Random) -> dict:
         context = rng.choice(sorted(PERCENT_CONTEXTS))
         lo, hi = PERCENT_CONTEXTS[context][3]
@@ -307,8 +327,8 @@ class PercentageNearestSolver:
 
     @spread_sides
     def distractors(self, params: dict, solution: dict) -> list[tuple[int | Fraction, str]]:
-        """Slips, best first: rounded the wrong way, the rest of the whole, to 1 decimal place,
-        the division turned round."""
+        """Slips, best first: rounded the wrong way, the rest of the whole, to 1 decimal place.
+        Never over 100% (``mcq_max``): a share of the pupils cannot pass it."""
         p = _percent(params)
         ans = round_half_up(p, 0)
         rest = PERCENT_CONTEXTS[params["context"]][2]
@@ -321,10 +341,7 @@ class PercentageNearestSolver:
             (other_way(p, 0), wrong_way),
             (round_half_up(100 - p, 0), f"gave the percentage of {rest}"),
             (round_half_up(p, 1), "gave the percentage to 1 decimal place"),
-            (
-                round_half_up(Fraction(100 * params["whole"], params["part"]), 0),
-                "divided the whole by the part",
-            ),
+            (other_way(100 - p, 0), f"gave the percentage of {rest}, rounded the wrong way"),
         ]
         return list(_dedupe(out, ans))
 
@@ -374,7 +391,7 @@ class Speed1dpSolver:
             target = Fraction(rng.randint(lo * 10, hi * 10), 10)
             distance = round(target * (hours * 60 + minutes) / 60)
             params = {
-                "name": rng.choice(NAME_POOL),
+                "name": rng.choice(ADULT_NAMES if mode == "drive" else NAME_POOL),
                 "mode": mode,
                 "distance": distance,
                 "hours": hours,
