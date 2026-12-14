@@ -104,9 +104,10 @@ def numbers_with_zeros(draw) -> int:
     return max(millions * 1_000_000 + thousands * 1000, 100_000) + draw(group())
 
 
-@given(n=numbers_with_zeros(), ask=st.sampled_from(["numerals", "words"]))
-def test_numerals_and_words_by_reading_them_back(n, ask):
-    check_numerals(build_object("whole_numbers_numerals", {"number": n, "ask": ask}))
+@given(n=numbers_with_zeros(), ask=st.sampled_from(["numerals", "words"]), below=st.integers(0, 3))
+def test_numerals_and_words_by_reading_them_back(n, ask, below):
+    params = {"number": n, "ask": ask, "below": below}
+    check_numerals(build_object("whole_numbers_numerals", params))
 
 
 def test_numerals_seed_sweep():

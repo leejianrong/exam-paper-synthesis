@@ -20,6 +20,7 @@ a 4-digit number is written without one (``8000``).
 
 from __future__ import annotations
 
+import itertools
 import random
 from fractions import Fraction
 
@@ -111,21 +112,34 @@ def _zero_moves(group: int) -> list[int]:
     return out
 
 
+def _join(groups: list[int]) -> int:
+    return int("".join(f"{x:03d}" if j else str(x) for j, x in enumerate(groups)))
+
+
 def numeral_slips(n: int) -> list[tuple[int, str]]:
-    """Wrong numerals for ``n`` with the slip behind each, best first, distinct."""
+    """Wrong numerals for ``n`` with the slip behind each, best first, distinct: the groups
+    written side by side, a zero moved in one group, then zeros moved in two groups."""
     groups = _groups(n)
     names = ["millions", "thousands", "ones"][-len(groups) :]
     out: list[tuple[int, str]] = []
     side_by_side = int("".join(str(g) for g in groups))
     if side_by_side != n:
         out.append((side_by_side, "wrote the groups side by side, leaving out their zeros"))
-    for i, g in enumerate(groups):
-        for moved in _zero_moves(g):
-            if i == 0 and moved == 0:
-                continue
-            changed = [*groups[:i], moved, *groups[i + 1 :]]
-            v = int("".join(f"{x:03d}" if j else str(x) for j, x in enumerate(changed)))
-            out.append((v, f"put a zero in the wrong place in the {names[i]}"))
+    moves = [
+        (i, moved)
+        for i, g in enumerate(groups)
+        for moved in _zero_moves(g)
+        if not (i == 0 and moved == 0)
+    ]
+    for i, moved in moves:
+        changed = [*groups[:i], moved, *groups[i + 1 :]]
+        out.append((_join(changed), f"put a zero in the wrong place in the {names[i]}"))
+    for (i, a), (j, b) in itertools.combinations(moves, 2):
+        if i != j:
+            changed = list(groups)
+            changed[i], changed[j] = a, b
+            why = f"put zeros in the wrong places in the {names[i]} and the {names[j]}"
+            out.append((_join(changed), why))
     seen = {n}
     kept = []
     for v, why in out:
@@ -134,6 +148,37 @@ def numeral_slips(n: int) -> list[tuple[int, str]]:
             kept.append((v, why))
             seen.add(v)
     return kept
+
+
+def _groups_apart(a: int, b: int) -> int:
+    """In how many of the three groups of digits ``a`` and ``b`` differ."""
+    x, y = f"{a:09d}", f"{b:09d}"
+    return sum(x[k : k + 3] != y[k : k + 3] for k in (0, 3, 6))
+
+
+def hubs(values: list[int]) -> list[int]:
+    """The options one group away from every other option. When only the answer is one, a
+    pupil could pick it without reading the number (every slip changes one group of it)."""
+    return [v for v in values if all(_groups_apart(v, w) == 1 for w in values if w != v)]
+
+
+def numeral_wrong_options(n: int, below: int) -> list[tuple[int, str]]:
+    """The three wrong options: no option the only hub (the answer least of all), ``below``
+    of them smaller than the answer when the slips allow (options print in order of size),
+    then the likeliest slips."""
+    slips = numeral_slips(n)[:12]
+    best: tuple | None = None
+    for trio in itertools.combinations(range(len(slips)), 3):
+        values = [n, *(slips[k][0] for k in trio)]
+        h = hubs(values)
+        score = (
+            2 if h == [n] else int(len(h) == 1),  # no lone hub, least of all the answer
+            abs(sum(slips[k][0] < n for k in trio) - below),
+            sum(trio),
+        )
+        if best is None or score < best[0]:
+            best = (score, trio)
+    return [slips[k] for k in best[1]] if best else slips
 
 
 def _options_in_order(values: list, answer, texts: dict) -> tuple[list[dict], str]:
@@ -154,10 +199,12 @@ def _others(wrong: list[tuple[int, str]]) -> str:
 
 class WholeNumbersNumeralsSolver:
     """``number`` — 100 000 to 9 999 999 with zeros inside its groups; ``ask`` — ``numerals``
-    (the number given in words) or ``words`` (given in numerals)."""
+    (the number given in words) or ``words`` (given in numerals); ``below`` — how many wrong
+    options are smaller than the answer when the slips allow, so its place varies."""
 
     def sample(self, schema: dict, rng: random.Random) -> dict:
         shapes = ["a0b", "ab0", "0ab", "00a", "0a0", "a00", "abc"]
+        below = rng.randint(0, 3)  # drawn once, so every place is as likely
         while True:
             millions = rng.choice([0, 0, rng.randint(1, 9)])
             gs = []
@@ -165,8 +212,16 @@ class WholeNumbersNumeralsSolver:
                 shape = rng.choice(shapes)
                 gs.append(int("".join(str(rng.randint(1, 9)) if c != "0" else "0" for c in shape)))
             n = millions * 1_000_000 + gs[0] * 1000 + gs[1]
-            params = {"number": n, "ask": rng.choice(["numerals", "words"])}
-            if self._ok(params) and sum(f"{g:03d}".count("0") for g in gs) >= 2:
+            params = {
+                "number": n,
+                "ask": rng.choice(["numerals", "words"]),
+                "below": below,
+            }
+            if not (self._ok(params) and sum(f"{g:03d}".count("0") for g in gs) >= 2):
+                continue
+            # numbers whose slips put the answer where ``below`` asks, so its place is even
+            wrong = numeral_wrong_options(n, below)
+            if sum(v < n for v, _ in wrong) == below:
                 return params
 
     @staticmethod
@@ -180,7 +235,7 @@ class WholeNumbersNumeralsSolver:
 
     def solve(self, params: dict) -> dict:
         n, ask = params["number"], params["ask"]
-        wrong = numeral_slips(n)[:3]
+        wrong = numeral_wrong_options(n, params["below"])
         values = [n, *(v for v, _ in wrong)]
         show = numeral if ask == "numerals" else words
         options, correct = _options_in_order(values, n, {v: show(v) for v in values})

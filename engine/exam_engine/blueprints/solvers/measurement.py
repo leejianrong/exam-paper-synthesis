@@ -8,7 +8,8 @@
 * ``measurement_order``      — "Arrange 1.2 kg, 1050 g, 1¼ kg and 1 kg 25 g in order, starting
   from the lightest." (EXA-196). The options are the four measurements in four orders, so it
   asks multiple choice itself; the wrong orders come from the classic slips (the units left
-  out, 1 kg 50 g read as 1.5 kg, 1.05 kg as 1 kg 5 g, 1¼ kg as 1.4 kg), then the reverse order.
+  out, 1 kg 50 g read as 150 g (1 kg taken as 100 g), 1.05 kg as 1 kg 5 g, 1¼ kg as
+  1.4 kg), then the reverse order.
 
 None is on a difficulty ladder (see ``number_sense``): each is one 1-mark skill.
 
@@ -287,13 +288,13 @@ def order_text(kind: str, form: str, amount: int) -> str:
 
 def _misread(form: str, amount: int) -> int | None:
     """The amount a pupil reads, in the smaller unit, under this form's classic slip (None when
-    the form has none here): 1¼ kg as 1.4 kg, 1 kg 50 g as 1.5 kg, 1.05 kg as 1 kg 5 g."""
+    the form has none here): 1¼ kg as 1.4 kg, 1 kg 50 g as 150 g, 1.05 kg as 1 kg 5 g."""
     whole, part = divmod(amount, 1000)
     if form == "fraction":  # a unit fraction's denominator read as tenths: 1¼ kg as 1.4 kg
         rest = Fraction(part, 1000)
         return whole * 1000 + rest.denominator * 100 if rest.numerator == 1 else None
-    if form == "compound":
-        return whole * 1000 + part * 1000 // 10 ** len(str(part))
+    if form == "compound":  # 1 kg taken as 100 g: 1 kg 50 g as 150 g
+        return whole * 100 + part
     if form == "decimal":
         digits = dec(Fraction(amount, 1000)).split(".")[1]
         return whole * 1000 + int(digits) if len(digits) < 3 else None

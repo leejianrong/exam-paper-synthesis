@@ -140,3 +140,47 @@ def test_golden_fixtures(code):
         assert solution["answer"] == rec["expected"]["answer"]
         assert solver.validate(rec["params"], solution)["ok"] is True
         assert load_blueprint(code).marks == rec["expected"]["total_marks"]
+
+
+# --- the answer cannot be guessed from the options (PR #306 review) -------------------------
+
+
+def _places(code: str, seeds: range) -> dict[str, float]:
+    got = [generate(code, s)["question"]["parts"][0]["answer"]["correct"] for s in seeds]
+    return {p: got.count(p) / len(got) for p in ("1", "2", "3", "4")}
+
+
+@pytest.mark.parametrize("code", ["whole_numbers_numerals", "bus_timetable"])
+def test_the_answer_is_in_every_place_about_as_often(code):
+    """Options print in order of size (or time), so the slips are chosen to put the answer in
+    each place about a quarter of the time: over 800 seeds each place holds 15-35%."""
+    share = _places(code, range(1, 801))
+    assert all(0.15 <= v <= 0.35 for v in share.values()), share
+
+
+def _groups_apart(a: int, b: int) -> int:
+    x, y = str(a).zfill(9), str(b).zfill(9)
+    return sum(x[i : i + 3] != y[i : i + 3] for i in range(0, 9, 3))
+
+
+def test_the_answer_is_not_the_option_one_group_from_all_the_others():
+    """Every slip changes one or two groups of the answer, so if the options were the answer
+    and three one-group slips, the answer alone would be one group away from all three others
+    and could be picked without reading the number. Picking that lone "hub" must do no better
+    than chance."""
+    seeds, hub_right, lone_hubs = range(1, 801), 0, 0
+    for seed in seeds:
+        answer = generate("whole_numbers_numerals", seed)["question"]["parts"][0]["answer"]
+        texts = {o["label"]: o["text"] for o in answer["options"]}
+        if not texts["1"][0].isdigit():
+            continue  # the options are words
+        values = {k: int(t.replace(" ", "")) for k, t in texts.items()}
+        hubs = [
+            k
+            for k, v in values.items()
+            if all(_groups_apart(v, w) == 1 for j, w in values.items() if j != k)
+        ]
+        if len(hubs) == 1:
+            lone_hubs += 1
+            hub_right += hubs[0] == answer["correct"]
+    assert hub_right <= 0.4 * max(lone_hubs, 1) and hub_right <= 0.1 * len(seeds)

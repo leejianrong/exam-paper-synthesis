@@ -42,7 +42,9 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
   how long a journey takes, or the latest bus to arrive by a time, on the 12-hour clock) and
   `measurement_order` (arrange 1.2 kg, 1050 g, 1¼ kg and 1 kg 25 g; also km/m and ℓ/mℓ). All but
   `decimals_number_line` ask multiple choice themselves, so they go only in multiple-choice
-  slots; numerals print with a space between groups of three (306 040). The number line is
+  slots; numerals print with a space between groups of three (306 040). The numeral and
+  timetable options are chosen so the answer sits in each place about a quarter of the time,
+  and no numeral option is the lone one a single group of digits from all the others. The number line is
   the question, so a saved copy whose figure differs from the engine's loses its verified
   claim, and `set-cosmetic` now also renames the people in a blueprint that asks multiple
   choice itself (its options are re-derived). Each has an invariant test that reads the

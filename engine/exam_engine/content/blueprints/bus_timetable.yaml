@@ -56,7 +56,7 @@ param_roles:
   deadline: { role: number }
   below:    { role: choice }
 story_templates:
-  - stem: "The timetable shows the times at which four buses leave each bus stop on a route."
+  - stem: "The timetable shows the times at which four buses reach each bus stop on a route."
     text: "{name} {question}"
 solution_template:
   steps:

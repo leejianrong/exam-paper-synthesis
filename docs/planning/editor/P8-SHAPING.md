@@ -317,6 +317,21 @@ in generation (the engine stays deterministic).
 - **Goldens** `tests/golden/{whole_numbers_rounding,decimals_compare,fractions_compare,
   measurement_conversion,time_duration}.jsonl`, 3 each, picked from seeds; a person checks them.
 
+## Booklet A 1-markers, batch 2 (EXA-196, 2026-12-15)
+
+- **Blueprints**, all P5, 1 mark, on no ladder: `whole_numbers_numerals`,
+  `whole_numbers_place_value`, `decimals_place_value`, `decimals_number_line`,
+  `fractions_number_line`, `bus_timetable`, `measurement_order`. All but
+  `decimals_number_line` ask multiple choice themselves, so they fill only `mcq` slots.
+- **Fair options.** Options print in order of size or time, so `whole_numbers_numerals` and
+  `bus_timetable` draw a `below` parameter (how many wrong options come before the answer) and
+  the sampler keeps only numbers whose slips can honour it: the answer sits in each place about
+  a quarter of the time. The numeral options also never leave a lone "hub" (an option one group
+  of digits from all three others), which would otherwise be the answer.
+- **Known follow-up (not built).** `measurement_order` lands in Booklet A beside
+  `measurement_conversion`, and `fractions_number_line` beside `fractions_compare`, as two
+  questions on one skill area. To be handled with the `overlaps` mechanism once PR #300 merges.
+
 ## P8c batch 2 as built (EXA-143, 2026-11-17)
 
 - **Why.** Real Paper 2 Section B has 8–10 multi-part questions of 12, built on named

@@ -62,6 +62,7 @@ class BusTimetableSolver:
     answer's place among the options, listed in time order, varies."""
 
     def sample(self, schema: dict, rng: random.Random) -> dict:
+        below = rng.randint(0, 3)  # drawn once, so every place is as likely
         while True:
             stops = rng.sample(STOP_POOL, 4)
             first = 5 * rng.randint(_FIRST // 5, (_LAST - 200) // 5)
@@ -84,6 +85,8 @@ class BusTimetableSolver:
             to = rng.randint(frm + 2, 3) if frm < 2 else 3
             bus = rng.randint(0, 3)
             deadline = 0
+            if ask == "latest" and bus == 3 and rng.random() < 0.6:
+                continue  # "the last bus is in time" is the easy case: keep it the rarer one
             if ask == "latest":
                 lo = times[to][bus]
                 hi = times[to][bus + 1] if bus < 3 else lo + 31
@@ -100,10 +103,13 @@ class BusTimetableSolver:
                 "frm": frm,
                 "to": to,
                 "deadline": deadline,
-                "below": rng.randint(0, 3),
+                "below": below,
             }
+            # timetables whose slips put the answer where ``below`` asks, so its place is even
             if self._ok(params):
-                return params
+                choices = self._choices(params)
+                if sum(v < choices[0][0] for v, _ in choices[1:]) == params["below"]:
+                    return params
 
     @staticmethod
     def _ok(params: dict) -> bool:
