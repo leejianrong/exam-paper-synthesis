@@ -14,7 +14,7 @@ import re
 from typing import Any
 
 from . import diagram, expression
-from .units import printed_unit
+from .units import printed_number, printed_unit
 
 Node = dict[str, Any]
 
@@ -65,18 +65,12 @@ def _figure(spec: dict, label: str, alt: str | None = None) -> Node:
     return {"type": "figure", "spec": spec, "label": label, "alt": alt or "Diagram"}
 
 
-def _fmt_number(value: object, *, decimal: bool, money: bool) -> str:
-    if money and decimal:
-        return f"{float(value):.2f}"  # type: ignore[arg-type]
-    return str(value)
-
-
 def answer_inline(answer: dict) -> list[Node]:
     """The typed answer as inline nodes (text; a fraction becomes a ``math`` node)."""
     atype = answer.get("type")
     if atype in ("integer", "decimal", "quantity"):
         unit = answer.get("unit") or ""
-        shown = _fmt_number(answer.get("value"), decimal=atype == "decimal", money=unit == "$")
+        shown = printed_number(answer)
         if unit == "$":
             return [_text(f"${shown}")]
         if unit == "%":

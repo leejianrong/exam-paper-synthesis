@@ -7,3 +7,4 @@ skills:
   AVG.TOTAL: "Total from the average (average x number of items)"        # used by average_medium
   AVG.MISSING: "Missing value given the average of a group"              # used by average_medium
   AVG.CHANGE: "Change in average when a member joins or leaves a group"  # used by average_hard
+  AVG.MIXED.UNITS: "Average of measurements given in mixed units"            # average_mixed (no ladder)

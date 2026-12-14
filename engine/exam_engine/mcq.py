@@ -61,7 +61,7 @@ from .expression import (
     pi_parts,
     to_latex,
 )
-from .units import printed_unit
+from .units import printed_number, printed_unit
 
 LABELS = ("1", "2", "3", "4")  # PSLE Booklet A numbers its options (1)–(4)
 NUMERIC = ("integer", "decimal", "quantity")
@@ -127,9 +127,9 @@ def answer_text(answer: dict) -> str:
     if answer["type"] == "fraction":
         body = rf"\(\frac{{{answer['numerator']}}}{{{answer['denominator']}}}\)"
         return f"{body} {printed_unit(unit)}".strip() if unit != "$" else f"${body}"
-    value = answer["value"]
+    value = printed_number(answer)
     if unit == "$":
-        return f"${value:.2f}" if answer["type"] == "decimal" else f"${value}"
+        return f"${value}"
     if unit == "%":
         return f"{value}%"
     if unit == "degrees":
@@ -154,10 +154,16 @@ def _with_value(answer: dict, value: Fraction) -> dict:
         dp = answer.get("dp")
         own = next((k for k in range(4) if (value * 10**k).denominator == 1), 2)
         places = dp if isinstance(dp, int) else max(_places(answer.get("value")), own)
+        if isinstance(dp, int) and own > dp:
+            # a slip with more places than the question asks for, shown as the pupil wrote it
+            # (18.46 for "18.462 to 1 decimal place"; EXA-198)
+            places = out["dp"] = own
         out["type"] = "decimal" if answer["type"] != "quantity" else "quantity"
         out["value"] = round(float(value), places)
         if value.denominator == 1 and _kind(answer) != "money":
             out["value"] = int(value)  # a whole wrong answer reads "100 cm²", not "100.0 cm²"
+            if isinstance(dp, int) and _value(answer).denominator != 1:
+                out["dp"] = None  # nor "18.0" for a pupil's "18" (rounded to a whole number)
         elif _kind(answer) == "money" and value.denominator != 1:
             # cents on a whole-dollar answer: a 2-dp amount ("$19.80", never "$19.8")
             out["type"], out["dp"], out["value"] = "decimal", 2, round(float(value), 2)

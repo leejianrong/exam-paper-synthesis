@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import functools
+import math
 import random
 import zlib
 from collections.abc import Callable
@@ -154,6 +155,14 @@ def sum_slip(answer: int, x: int, y: int, what: str) -> list[Slip]:
     if (x % 10) + (y % 10) < 10:
         return []
     return [(answer - 10, f"added the carried ten twice when adding {what}")]
+
+
+def round_half_up(x: Fraction, dp: int) -> Fraction:
+    """``x`` rounded to ``dp`` decimal places, a half rounding up (away from zero), as primary
+    school rounds: 2.45 to 1 decimal place is 2.5. Exact: no float is involved (EXA-198)."""
+    scale = Fraction(10) ** dp
+    sign = -1 if x < 0 else 1
+    return sign * Fraction(math.floor(abs(x) * scale + Fraction(1, 2))) / scale
 
 
 @dataclass

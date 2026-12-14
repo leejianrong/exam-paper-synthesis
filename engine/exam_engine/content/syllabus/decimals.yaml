@@ -9,3 +9,4 @@ skills:
   DEC.COMPARE: "Compare and order decimals (up to 3 decimal places)"                  # decimals_compare (no ladder)
   DEC.PLACE.VALUE: "Place and value of a digit in a decimal (up to 3 decimal places)"  # decimals_place_value (no ladder)
   DEC.NUMBER.LINE: "Read a decimal off a number line"                                 # decimals_number_line (no ladder)
+  DEC.ROUND: "Round a decimal to the nearest whole number, 1 or 2 decimal places"      # decimals_rounding (no ladder)

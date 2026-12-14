@@ -33,6 +33,34 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
 ### Added
 
+- **Questions that read like real papers: stated answer formats, mixed units, bigger numbers**
+  (EXA-198, part 1). Five new blueprints, none on a ladder and none changing an existing one, so
+  goldens and saved papers are untouched:
+  - `decimals_rounding` (P5, 1 mark): "Round 13.798 to 2 decimal places." (or to 1 decimal
+    place, or the nearest whole number); overlaps `whole_numbers_rounding`.
+  - `percentage_nearest` (P6, 2 marks): "368 of the 1245 pupils ... What percentage ...? Give
+    your answer to the nearest percent."
+  - `speed_1dp` (P6, 2 marks): "Ravi cycled 64 km in 2 h 45 min. Find Ravi's average speed in
+    km/h, correct to 1 decimal place."; overlaps `speed_minutes`.
+  - `average_mixed` (P5, 2 marks): "Four parcels weigh 2 kg 15 g, 1 kg 355 g, ... Find their
+    average mass in g." (lengths in m and cm, volumes in ℓ and mℓ too); overlaps `average_easy`.
+  - `whole_numbers_large` (P5, 2 marks): "A stadium has 13 910 seats for a match. 5606 tickets
+    were sold on Friday and 6597 tickets on Saturday. How many tickets were not sold?"
+
+  The samplers draw only numbers that need rounding, rounding up about as often as down. Each
+  solver names its slips for multiple choice: rounded the wrong way, rounded one digit at a time,
+  to another place, 2 h 45 min taken as 2.45 h, divided by one too many, no regrouping. Rounding
+  is the exact `blueprints.base.round_half_up`; `tests/test_invariants_realism.py` re-derives every
+  answer from the printed numbers with `decimal`'s `ROUND_HALF_UP`.
+
+  An answer's `dp` now prints exactly that many places on the paper, the key, multiple-choice
+  options, converted copies and in the editor (`12.0 km/h`, `13.80`; `units.printed_number`,
+  `web/src/lib/format.ts`). Until now only money honoured it. The cm / cm² measures of
+  `format_measure` (circles, area) store `dp: 2` meaning "at most 2 places" and print as before;
+  every golden and 15 seeds of every blueprint render byte for byte as before. A multiple-choice
+  slip with more places than asked prints them all (18.46), and a whole one prints without
+  ".0". The editor now prints a percentage as `30%`, as the paper does (it showed `30 %`).
+
 - **A P6 Paper 2 has the multi-part pattern question, and Section B fills exactly** (EXA-217).
   The generator chose Section B's multi-part questions topic by topic while they fit, which
   could leave a 1-mark hole no stand-in fills; that is why `pattern_structured` stayed P5. It
