@@ -8,6 +8,9 @@ syllabus:
   topic: "Measurement"
   subtopic: "Ordering measurements given in different units (kg/g, km/m, litres/ml)"
   skill_codes: ["MEAS.ORDER"]           # PROVISIONAL — remap to MOE outcomes (Q-M1)
+# measurement_conversion asks almost the same thing (both change a measurement to one unit), so a paper never has both
+# (EXA-196; read both ways by paper.overlapping).
+overlaps: [measurement_conversion]
 cognitive:
   difficulty: easy
   cognitive_level: routine_procedural

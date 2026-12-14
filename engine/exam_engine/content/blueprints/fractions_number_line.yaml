@@ -8,6 +8,9 @@ syllabus:
   topic: "Fractions"
   subtopic: "Placing a fraction or mixed number on a number line"
   skill_codes: ["FRAC.NUMBER.LINE"]     # PROVISIONAL — remap to MOE outcomes (Q-M1)
+# fractions_compare asks almost the same thing (both ask where a fraction sits among others), so a paper never has both
+# (EXA-196; read both ways by paper.overlapping).
+overlaps: [fractions_compare]
 cognitive:
   difficulty: easy
   cognitive_level: routine_procedural

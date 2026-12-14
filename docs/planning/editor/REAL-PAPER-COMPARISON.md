@@ -423,10 +423,9 @@ such items. (Since EXA-158 it prints ticked tables: the `tick_table` answer.)
    ticks (`decimals_number_line`, `fractions_number_line`, on the `number_line` figure), a bus
    timetable (`bus_timetable`: a journey's duration, the latest bus) and ordering mixed units
    (`measurement_order`), all P5 and 1 mark; all but `decimals_number_line` ask multiple choice
-   themselves. Not yet built: estimating, a scale or ruler reading, missing addends. Known
-   follow-up: `measurement_order` lands beside `measurement_conversion`, and
-   `fractions_number_line` beside `fractions_compare`, in the same Booklet A; to be handled with
-   the `overlaps` mechanism once PR #300 merges (P8-SHAPING.md).
+   themselves. Not yet built: estimating, a scale or ruler reading, missing addends. 
+   `measurement_order` overlaps `measurement_conversion`, and `fractions_number_line` overlaps
+   `fractions_compare` (`overlaps`), so no paper has both of either pair (P8-SHAPING.md).
    - Candidates: numerals ↔ words, rounding, place value / missing addend, compare/order fractions and
      decimals, fraction or decimal on a number line, unit conversion (km/m, ℓ/mℓ, kg/g, h/min),
      ordering mixed units, time durations and timetables, estimating a sensible mass or length.

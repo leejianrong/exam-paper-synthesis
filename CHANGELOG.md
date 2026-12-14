@@ -50,7 +50,9 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
   the question, so a saved copy whose figure differs from the engine's loses its verified
   claim, and `set-cosmetic` now also renames the people in a blueprint that asks multiple
   choice itself (its options are re-derived). Each has an invariant test that reads the
-  printed words, digits, table or the drawn number line; the goldens await the owner's check.
+  printed words, digits, table or the drawn number line. `measurement_order` overlaps
+  `measurement_conversion` and `fractions_number_line` overlaps `fractions_compare`, so no paper
+  has both of either pair. The front page now says 106 kinds of question.
 - **Algebra answered in terms of a letter** (EXA-197). Four P6 Algebra blueprints, on no
   ladder, whose answer is an `expression` in one letter (`n + 5`, `$(7p + 15)`,
   `(4n + 10) cm`): `algebra_in_terms` (1 mark: someone has d more, d fewer or d times as many

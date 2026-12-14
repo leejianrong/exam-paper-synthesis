@@ -332,9 +332,9 @@ in generation (the engine stays deterministic).
   nearest the others, and a two-group slip keeps the number of digits. `measurement_order` reads
   a compound amount like 1 kg 350 g (so the 100 g slip moves it), takes up to two misreads at
   once, never offers the reverse order, and never leaves the answer the order nearest the rest.
-- **Known follow-up (not built).** `measurement_order` lands in Booklet A beside
-  `measurement_conversion`, and `fractions_number_line` beside `fractions_compare`, as two
-  questions on one skill area. To be handled with the `overlaps` mechanism once PR #300 merges.
+- **Overlaps.** `measurement_order` would land in Booklet A beside `measurement_conversion`, and
+  `fractions_number_line` beside `fractions_compare`, as two questions on one skill area, so
+  each pair is declared with `overlaps` and no paper has both (none in 60 P5 and 60 P6 sets).
 
 ## P8c batch 2 as built (EXA-143, 2026-11-17)
 
