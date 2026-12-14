@@ -695,23 +695,37 @@ def test_another_topic_on_an_easy_two_marker_may_take_any_topic():
     assert META[_code(out)]["rung"] == "easy"
 
 
-def test_an_overlapping_blueprint_never_joins_the_paper_through_a_swap_or_regenerate():
-    """EXA-195: a P5 Paper 2 with ``excess_shortage_structured`` locked never gets the
-    single-part ``whole_numbers_hard`` (the same problem) by any swap or by regenerating."""
-    assert "whole_numbers_hard" in META["excess_shortage_structured"]["overlaps"]
-    for seed in range(1, 6):
+@pytest.mark.parametrize(
+    ("kept", "other"),
+    [
+        ("excess_shortage_structured", "whole_numbers_hard"),  # EXA-195
+        ("money_change", "decimals_hard"),  # EXA-218: change from a note vs money left
+    ],
+)
+def test_an_overlapping_blueprint_never_joins_the_paper_through_a_swap_or_regenerate(kept, other):
+    """A P5 Paper 2 with ``kept`` locked never gets ``other`` (the same problem) by any swap or
+    by regenerating (EXA-195, EXA-218)."""
+    assert other in META[kept]["overlaps"] and kept in META[other]["overlaps"]
+    checked = 0
+    for seed in range(1, 21):
         doc, _ = generate_paper("p2", "P5", seed)
         blocks = _blocks(doc)
-        i = next(i for i, n in enumerate(blocks) if _code(n) == "excess_shortage_structured")
+        i = next((i for i, n in enumerate(blocks) if _code(n) == kept), None)
+        if i is None:
+            continue
+        checked += 1
+        if checked > 5:
+            break
         blocks[i]["attrs"]["locked"] = True
         for k in range(1, 6):
             new, _ = regenerate_unlocked(doc, "P5", k)
             _check_rules(new, "P5", f"seed={seed} regenerate {k}")
         for n in blocks:
-            if _code(n) and _code(n) != "excess_shortage_structured":
+            if _code(n) and _code(n) != kept:
                 for mode in ("like", "topic"):
                     try:
                         new, _ = swap_question(doc, n["attrs"]["block_id"], mode, seed, "P5")
                     except SwapNotPossible:
                         continue
                     _check_rules(new, "P5", f"seed={seed} {mode} {_code(n)}")
+    assert checked, kept  # the sweep found papers holding it

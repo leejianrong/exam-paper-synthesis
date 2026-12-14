@@ -9,6 +9,9 @@ cognitive:
   difficulty: medium
   cognitive_level: routine_procedural
   difficulty_levers: ["Reasoning depth"]
+# decimals_hard asks the same problem (a budget less what was bought, in dollars and cents),
+# so a paper never has both (EXA-218; read both ways by paper.overlapping).
+overlaps: [decimals_hard]
 marks: 2
 parameter_schema:                       # ADR-0014: sampled params validate against this
   type: object
