@@ -430,8 +430,8 @@ def test_an_exam_set_spreads_its_topics(level):
     assert over_together <= 0.9 * over_apart, (level, over_together, over_apart)
 
 
-# a number, or an answer in terms of π (EXA-155): multiple choice
-_CONVERTIBLE = {"integer", "decimal", "quantity", "fraction", "expression"}
+# a number, an answer in terms of π (EXA-155), or in two units (EXA-198): multiple choice
+_CONVERTIBLE = {"integer", "decimal", "quantity", "fraction", "expression", "compound"}
 
 
 # A Booklet A's 15 questions span at least this many topics (EXA-200 weights them, so a heavy
@@ -566,8 +566,8 @@ def test_what_todays_content_fills():
 def test_a_shortfall_the_content_cannot_fill_becomes_placeholders(monkeypatch):
     """Every template fills since EXA-117, so the placeholder fallback is driven here by taking
     the multi-part blueprints away: a P5 Section B then falls short again (as it did before).
-    The single-part Money blueprints go too (EXA-218): with their 2-mark stand-ins a P5 Section B
-    fills even without multi-part questions."""
+    The single-part Money blueprints go too (EXA-218), and the two-unit ones (EXA-198): with
+    their 2-mark stand-ins a P5 Section B fills even without multi-part questions."""
     from exam_engine import paper
 
     real = paper.candidates
@@ -575,7 +575,11 @@ def test_a_shortfall_the_content_cannot_fill_becomes_placeholders(monkeypatch):
         paper,
         "candidates",
         lambda level: [
-            c for c in real(level) if c.kind != "multipart" and not c.code.startswith("money_")
+            c
+            for c in real(level)
+            if c.kind != "multipart"
+            and not c.code.startswith("money_")
+            and c.code not in ("time_add_hmin", "measure_left_mixed")
         ],
     )
     for seed in range(1, 11):

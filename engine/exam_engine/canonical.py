@@ -11,6 +11,7 @@ import json
 from typing import TYPE_CHECKING
 
 from .chart import check_chart_consistency
+from .compound import check_compound_consistency
 from .cube_stack import check_cube_stack_consistency
 from .diagram import check_panels_consistency
 from .expression import check_expression_consistency
@@ -25,7 +26,7 @@ from .tick_table import check_tick_table_consistency
 if TYPE_CHECKING:  # avoid an import cycle at runtime
     from .blueprints.base import BlueprintSpec
 
-SCHEMA_VERSION = "1.18.0"
+SCHEMA_VERSION = "1.19.0"
 
 
 class CanonicalValidationError(Exception):
@@ -61,11 +62,13 @@ _ORDER_HINT = (
 _ANSWER_CHECKS = {
     "expression": check_expression_consistency,
     "tick_table": check_tick_table_consistency,
+    "compound": check_compound_consistency,
 }
 
 
 def _answer_errors(obj: dict) -> list[str]:
-    """Semantic gate for ``expression`` (schema 1.11.0) and ``tick_table`` (1.16.0) answers."""
+    """Semantic gate for ``expression`` (schema 1.11.0), ``tick_table`` (1.16.0) and
+    ``compound`` (1.19.0) answers."""
     return [
         f"question.parts[{i}].answer: {atype} inconsistent: {name}"
         + (_ORDER_HINT if name == "terms_in_canonical_order" else "")

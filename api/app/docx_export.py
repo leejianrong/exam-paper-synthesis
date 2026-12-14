@@ -65,6 +65,7 @@ from exam_engine.render import (
     _marks_beside,
     _scheme_text,
     _time_label,
+    answer_pair,
     default_space_mm,
     section_sentence,
     unit_parts,
@@ -303,20 +304,38 @@ class _Writer:
         fmt.line_spacing_rule, fmt.line_spacing = WD_LINE_SPACING.EXACTLY, Mm(mm)
         fmt.keep_with_next = None  # the page may break after the working space
 
-    def answer_line(self, layout: Layout, unit: str | None, label: str, marks: int | None) -> None:
+    def answer_line(
+        self,
+        layout: Layout,
+        unit: str | None,
+        label: str,
+        marks: int | None,
+        pair: tuple[str, str] | None = None,
+    ) -> None:
         before, after = unit_parts(layout.ans_unit if layout.ans_unit is not None else unit or "")
         p = self.para()
         p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
         p.add_run("Ans: " + (f"({label}) " if label else "")).bold = True
-        self.text(p, f"{before} ________________ {after}".strip(), escaped=True)
+        if pair is not None and layout.ans_unit is None:  # a two-unit answer: ____ h ____ min
+            line = " ".join(f"__________ {unit_parts(u)[1]}" for u in pair)
+        else:
+            line = f"{before} ________________ {after}".strip()
+        self.text(p, line, escaped=True)
         if marks is not None and layout.placement in ("answer", "both"):
             p.add_run(f"   [{marks}]")
         p.paragraph_format.keep_with_next = None
 
-    def work_area(self, layout: Layout, marks: int | None, unit: str | None, label: str) -> None:
+    def work_area(
+        self,
+        layout: Layout,
+        marks: int | None,
+        unit: str | None,
+        label: str,
+        pair: tuple[str, str] | None = None,
+    ) -> None:
         mm = layout.space_mm if layout.space_mm is not None else default_space_mm(marks)
         self.space(mm)
-        self.answer_line(layout, unit, label, marks)
+        self.answer_line(layout, unit, label, marks, pair)
 
     # -- questions ----------------------------------------------------------------------------
 
@@ -368,7 +387,13 @@ class _Writer:
                 self.solution(part, q_diagram, key)
             elif has_line and layout is not None:
                 label = part.get("label") if multipart else ""
-                self.work_area(layout, part.get("marks", 1), answer.get("unit"), label or "")
+                self.work_area(
+                    layout,
+                    part.get("marks", 1),
+                    answer.get("unit"),
+                    label or "",
+                    answer_pair(answer),
+                )
 
     def options(self, answer: dict, *, reveal: bool) -> None:
         """One option a line, as real Booklet A prints them; the key bolds the correct one."""

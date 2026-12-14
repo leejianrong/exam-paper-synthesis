@@ -7,3 +7,4 @@ strand: "Measurement"
 skills:
   TIME.DURATION: "Duration in minutes between two times on the 12-hour clock"  # time_duration (no ladder)
   TIME.TIMETABLE: "Read a timetable on the 12-hour clock: a journey's duration, the latest bus"  # bus_timetable (no ladder)
+  TIME.ADD.HMIN: "Add or subtract durations in hours and minutes, carrying or borrowing 60 min"  # time_add_hmin (no ladder)

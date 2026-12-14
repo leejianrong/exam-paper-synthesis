@@ -15,7 +15,7 @@
   import AnswerArea from './AnswerArea.svelte'
   import QuestionBar from './QuestionBar.svelte'
   import LockBadge from './LockBadge.svelte'
-  import { hasTickTable, onQuestion, type BlockLayout } from './layout'
+  import { answerPair, hasTickTable, onQuestion, type BlockLayout } from './layout'
   import type { SectionPlacement } from './doc'
   import type { SwapMode } from './docsApi'
   import type { PaperSlot } from './templatedQuestion'
@@ -186,6 +186,7 @@
         placement={$placement}
         spaceMm={$layout.space_mm}
         unit={$layout.ans_unit ?? p.answer?.unit ?? null}
+        pair={answerPair(p.answer)}
         onSpace={(mm) => ctx.setLayout({ space_mm: mm })}
         onUnit={(u) => ctx.setLayout({ ans_unit: u })}
       />

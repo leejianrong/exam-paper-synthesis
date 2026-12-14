@@ -219,7 +219,7 @@ export const FreeformQuestion = Node.create<FreeformQuestionOptions>({
         props: {
           state: { subscribe: areaState.subscribe },
           onSpace: (mm: number | null) => setLayout({ space_mm: mm }),
-          onUnit: (u: string) => setLayout({ ans_unit: u }),
+          onUnit: (u: string | null) => setLayout({ ans_unit: u }),
         },
       })
       const place = { current: NOWHERE }

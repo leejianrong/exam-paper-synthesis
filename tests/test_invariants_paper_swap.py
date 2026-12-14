@@ -134,8 +134,8 @@ def _check_rules(doc, level, where):
 
 
 _RUNG = {"easy": 0, "medium": 1, "hard": 2}
-# a number, or an answer in terms of π (EXA-155): multiple choice
-_CONVERTIBLE = {"integer", "decimal", "quantity", "fraction", "expression"}
+# a number, an answer in terms of π (EXA-155), or in two units (EXA-198): multiple choice
+_CONVERTIBLE = {"integer", "decimal", "quantity", "fraction", "expression", "compound"}
 
 
 def _shortfall(code: str, marks: int) -> int:

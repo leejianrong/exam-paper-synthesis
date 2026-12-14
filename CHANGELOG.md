@@ -33,6 +33,22 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
 ### Added
 
+- **Answers in two units: "Give your answer in h and min"** (EXA-198 part 2). A new `compound`
+  answer (canonical schema 1.19.0) holds a measurement in two units, larger first: h and min,
+  kg and g, km and m, ℓ and mℓ, m and cm. The load gate keeps the smaller part below its base
+  and the larger at least 1 (45 min stays a quantity in min, never "0 h 45 min"). It prints as
+  `2 h 35 min` in the keys, the Word export, the free-form copy and the editor, and the student
+  paper's Ans: line has two blanks, `Ans: ____ h ____ min`, unless the block sets its own unit.
+  It converts to multiple choice on its total in the smaller unit, the options printed back in
+  the two units in ascending order, with slips such as 1 h taken as 100 min, 2.58 h read as
+  2 h 58 min, the carry or the borrow left out. Three blueprints use it, on no ladder, each 2
+  marks with an invariant test that reads the numbers off the printed question:
+  `speed_hmin` (P6 Speed, the time of a journey; overlaps `speed_minutes`), `time_add_hmin`
+  (P5 Time, durations added or subtracted with carrying) and `measure_left_mixed` (P5
+  Measurement, what is left in kg and g, ℓ and mℓ, or km and m). Every existing question,
+  key, multiple-choice copy and free-form copy is byte-identical. A P5 set now has about 3.9
+  Measurement questions (was 2.0) and a P6 set about 3.0 (was 2.0; the real sets have 2.8).
+
 - **A P6 Paper 2 has the multi-part pattern question, and Section B fills exactly** (EXA-217).
   The generator chose Section B's multi-part questions topic by topic while they fit, which
   could leave a 1-mark hole no stand-in fills; that is why `pattern_structured` stayed P5. It

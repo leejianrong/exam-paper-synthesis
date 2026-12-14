@@ -1,0 +1,46 @@
+code: speed_hmin
+# EXA-198: the time of a journey, answered in hours and minutes (a compound answer, schema
+# 1.19.0). Not on the speed ladder.
+syllabus:
+  level: P6
+  strand: "Speed"
+  topic: "Speed"
+  subtopic: "Time from distance and speed, in hours and minutes"
+  skill_codes: ["SPEED.TIME.HMIN"]      # PROVISIONAL — remap to MOE outcomes (Q-M1)
+# speed_minutes also asks for the time of a journey from its distance and speed (in minutes),
+# so a paper never has both (read both ways by paper.overlapping).
+overlaps: [speed_minutes]
+cognitive:
+  difficulty: medium
+  cognitive_level: complex_familiar
+  difficulty_levers: ["Unit conversion", "Answer form"]
+marks: 2
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [name, speed, minutes]
+  properties:
+    name:
+      type: string
+    speed: { type: integer, minimum: 40, maximum: 96 }      # km/h
+    minutes: { type: integer, minimum: 65, maximum: 295 }   # the journey's time
+# Every parameter_schema property needs a role (W1a). name|item = cosmetic (teacher-editable,
+# never enters solve()); number|choice drive the maths and are not cosmetically editable.
+param_roles:
+  name:    { role: name }
+  speed:   { role: number }
+  minutes: { role: number }
+story_templates:
+  - stem: null
+    text: "{name} drove {distance} km at an average speed of {speed} km/h. How long did the journey take? Give your answer in h and min."
+solution_template:
+  steps:
+    - text: "{step1}"
+      expr: "{expr1}"
+    - text: "{step2}"
+      expr: "{expr2}"
+marking_scheme:
+  - { mark: 1, type: M, description: "Time = distance ÷ speed." }
+  - { mark: 1, type: A, description: "Correct time in h and min." }
+answer:
+  type: compound

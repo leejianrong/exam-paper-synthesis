@@ -178,7 +178,7 @@ export const FreeformPart = Node.create({
         props: {
           state: { subscribe: areaState.subscribe },
           onSpace: (mm: number | null) => patch({ space_mm: mm }),
-          onUnit: (u: string) => patch({ ans_unit: u }),
+          onUnit: (u: string | null) => patch({ ans_unit: u }),
         },
       })
 

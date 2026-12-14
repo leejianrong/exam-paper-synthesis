@@ -41,6 +41,18 @@ export function hasTickTable(q: { question: { parts: Array<{ answer?: { type: st
   return q.question.parts.some((p) => p.answer?.type === "tick_table");
 }
 
+/** A `compound` answer's two units (EXA-198), whose Ans: line has two blanks,
+ * "Ans: ____ h ____ min" (engine `answer_pair`); null for every other answer. */
+export function answerPair(
+  answer: { type: string; parts?: Array<unknown> } | undefined,
+): [string, string] | null {
+  if (answer?.type !== "compound") return null;
+  const units = (answer.parts ?? []).map((p) =>
+    p && typeof p === "object" && "unit" in p ? String((p as { unit: unknown }).unit) : "",
+  );
+  return units.length === 2 && units.every(Boolean) ? [units[0], units[1]] : null;
+}
+
 /** Whether [n] prints after the Ans: line (engine `_answer_line`). */
 export function marksOnLine(placement: SectionPlacement): boolean {
   return placement === "answer" || placement === "both";

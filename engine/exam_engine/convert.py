@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from . import diagram, expression
+from . import compound, diagram, expression
 from .units import printed_unit
 
 Node = dict[str, Any]
@@ -93,6 +93,8 @@ def answer_inline(answer: dict) -> list[Node]:
         return out
     if atype == "expression":
         return [{"type": "math", "attrs": {"latex": expression.to_latex(answer)}}]
+    if atype == "compound":  # 2 h 35 min (EXA-198)
+        return [_text(compound.text(answer))]
     if atype == "ratio":
         return [_text(" : ".join(str(p) for p in answer.get("parts", [])))]
     if atype == "set":
