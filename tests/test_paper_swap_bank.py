@@ -97,15 +97,22 @@ def test_a_generated_bank_question_never_repeats_a_blueprint_of_the_paper(paper)
     assert bank_options(paper, q["attrs"]["block_id"], [twin]) == []
 
 
-def test_a_bank_question_never_overlaps_a_blueprint_of_the_paper():
+@pytest.mark.parametrize(
+    ("template", "seed", "kept", "other"),
+    [
+        ("p2", 1, "excess_shortage_structured", "whole_numbers_hard"),
+        ("p2", 13, "money_change", "decimals_hard"),
+    ],
+)
+def test_a_bank_question_never_overlaps_a_blueprint_of_the_paper(template, seed, kept, other):
     """EXA-195: a paper never has two blueprints that ask the same problem, from the bank too."""
-    doc, _ = generate_paper("p2", "P5", 1)
+    doc, _ = generate_paper(template, "P5", seed)
     codes = [n["attrs"]["question"]["blueprint_code"] for n in _questions(doc)]
-    assert "excess_shortage_structured" in codes
-    obj = generate("whole_numbers_hard", 11)
+    assert kept in codes
+    obj = generate(other, 11)
     obj["id"] = "generated:bank-x"
     for q in _questions(doc):
-        if q["attrs"]["question"]["blueprint_code"] == "excess_shortage_structured":
+        if q["attrs"]["question"]["blueprint_code"] == kept:
             continue
         assert bank_options(doc, q["attrs"]["block_id"], [obj]) == []
         with pytest.raises(SwapNotPossible):

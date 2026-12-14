@@ -20,6 +20,7 @@ from . import (
     geometry_area_perimeter,  # noqa: F401
     heuristics,  # noqa: F401
     measurement,  # noqa: F401
+    money,  # noqa: F401
     number_sense,  # noqa: F401
     p5_structured,  # noqa: F401
     patterns,  # noqa: F401
@@ -66,6 +67,7 @@ __all__ = [
     "geometry_area_perimeter",
     "heuristics",
     "measurement",
+    "money",
     "number_sense",
     "p5_structured",
     "patterns",
