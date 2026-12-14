@@ -1,0 +1,66 @@
+code: cubes_top_view
+# EXA-199: a 1-mark Booklet A question whose options are pictures, so the blueprint asks
+# multiple choice itself (paper.as_slot_question leaves it as it is). No difficulty ladder.
+syllabus:
+  level: P6
+  strand: "Geometry"
+  topic: "Solids"
+  subtopic: "Top view of a solid made of unit cubes"
+  skill_codes: ["SOLIDS.VIEWS"]         # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: easy
+  cognitive_level: routine_procedural
+  difficulty_levers: ["Representation translation"]
+# cubes_view asks the same skill (which picture is a view of the drawn solid), so a paper never
+# has both (read both ways by paper.overlapping).
+overlaps: [cubes_view]
+marks: 1
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [heights, family, arrangement]
+  properties:
+    heights:                            # rows back to front; 0 = an empty place
+      type: array
+      minItems: 2
+      maxItems: 3
+      items:
+        type: array
+        minItems: 3
+        maxItems: 4
+        items: { type: integer, minimum: 0, maximum: 3 }
+    # the wrong pictures besides the flipped top view: the front and back views, the right and
+    # left side views, or (near) the top view with one square too many or too few, and its flip
+    family: { type: string, enum: [front, side, near] }
+    nudge:                              # near only: the column one place longer or shorter
+      type: object
+      additionalProperties: false
+      required: [col, by]
+      properties:
+        col: { type: integer, minimum: 0, maximum: 3 }
+        by: { type: integer, enum: [-1, 1] }
+    # arrangement[i] = where option i prints (0 = the correct picture)
+    arrangement:
+      type: array
+      minItems: 4
+      maxItems: 4
+      items: { type: integer, minimum: 0, maximum: 3 }
+param_roles:
+  heights:     { role: number }
+  family:      { role: choice }
+  nudge:       { role: choice }
+  arrangement: { role: choice }
+story_templates:
+  - stem: null
+    text: "The solid below is made up of identical cubes. Which of the following shows the view of the solid from the top?"
+solution_template:
+  steps:
+    - text: "{step1}"
+      expr: null
+    - text: "{step2}"
+      expr: null
+marking_scheme:
+  - { mark: 1, type: A, description: "Correct picture of the top view." }
+answer:
+  type: choice
+diagram: cube_stack

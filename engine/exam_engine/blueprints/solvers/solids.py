@@ -9,6 +9,9 @@ paper. All four are 1- or 2-mark questions on no difficulty ladder.
   into a cuboid or a cube (2 marks).
 * ``cubes_view``     — which picture is the solid's front or side view: picture options,
   so the blueprint asks multiple choice itself (1 mark, Booklet A).
+* ``cubes_top_view`` — which picture is the solid's top view (EXA-199): picture options, the
+  wrong ones the top view flipped and a front, side or one-square-off view with its own flip
+  (1 mark, Booklet A).
 * ``net_opposite``   — which face of a folded net is opposite a marked face: letter options
   (1 mark, Booklet A).
 
@@ -371,6 +374,201 @@ class CubesViewSolver:
         return _stack_spec(params["heights"], front=True)
 
 
+# ---------------------------------------------------------------- top view
+
+# near twice as often as each other family: all four of its pictures look like top views
+_TOP_FAMILIES = ("front", "side", "near", "near")
+
+
+def _top_heights_ok(heights: list[list[int]]) -> bool:
+    """A solid whose top view is worth asking: stepped down to the front and readable like the
+    others, every stack's top seen, the back row full (so every column shows), something in the
+    front row and at least one empty place (else the top view is a plain rectangle)."""
+    return (
+        2 <= len(heights) <= 3
+        and all(3 <= len(row) == len(heights[0]) <= 4 for row in heights)
+        and all(0 <= h <= 3 for row in heights for h in row)
+        and all(heights[0])
+        and any(heights[-1])
+        and any(h == 0 for row in heights for h in row)
+        and 5 <= cube_count(heights) <= 16
+        and _stepped(heights)
+        and readable(heights)
+    )
+
+
+def _sample_top_heights(rng: random.Random) -> list[list[int]]:
+    """Each column a run of stacks from the back, no taller to the front, then empty places."""
+    while True:
+        rows, cols = rng.randint(2, 3), rng.randint(3, 4)
+        heights = [[0] * cols for _ in range(rows)]
+        for c in range(cols):
+            h = rng.randint(1, 3)
+            for r in range(rng.randint(1, rows)):
+                heights[r][c] = h
+                h = rng.randint(1, h)
+        if _top_heights_ok(heights):
+            return heights
+
+
+def _depths(heights: list[list[int]]) -> list[int]:
+    """How many places from the back each column's stacks reach (seen from the top)."""
+    return [sum(1 for row in heights if row[c]) for c in range(len(heights[0]))]
+
+
+def nudged(heights: list[list[int]], nudge: dict) -> list[list[int]] | None:
+    """The heightmap with column ``nudge["col"]`` one place longer (``by`` 1: a cube put in
+    front of it) or shorter (``by`` -1: its front stack taken away); None when that column
+    cannot change so (it would leave a row or column empty, or run off the grid)."""
+    c, by = nudge["col"], nudge["by"]
+    if not 0 <= c < len(heights[0]):
+        return None
+    out = [list(row) for row in heights]
+    k = _depths(heights)[c]
+    if by == 1 and k < len(heights):
+        out[k][c] = 1
+    elif by == -1 and k >= 2:
+        out[k - 1][c] = 0
+    else:
+        return None
+    return out if all(any(row) for row in out) else None
+
+
+def shape(spec: dict) -> frozenset[tuple[int, int]]:
+    """The squares a view picture draws, moved to start at (0, 0): what a pupil compares."""
+    squares = picture(spec)
+    x0, y0 = min(x for x, _ in squares), min(y for _, y in squares)
+    return frozenset((x - x0, y - y0) for x, y in squares)
+
+
+def top_options(
+    heights: list[list[int]], family: str, nudge: dict | None
+) -> list[tuple[dict, str | None]] | None:
+    """The top view, the top view flipped left to right, and a picture ``X`` with its own flip:
+    ``X`` is the front view (flipped: the view from the back), the right side view (flipped:
+    the left side view) or, for ``near``, the top view with one square too many or too few.
+    Pairing every picture with its mirror image means no option stands out from the rest; only
+    the solid tells the top view from its flip. None when the pictures are not four different
+    shapes (or the nudge does not apply)."""
+    mirror = [row[::-1] for row in heights]
+    out: list[tuple[dict, str | None]] = [
+        (_stack_spec(heights, "top"), None),
+        (_stack_spec(mirror, "top"), "the top view flipped left to right"),
+    ]
+    if family == "front":
+        out += [
+            (_stack_spec(heights, "front"), "the view from the front"),
+            (_stack_spec(mirror, "front"), "the view from the back"),
+        ]
+    elif family == "side":
+        out += [
+            (_stack_spec(heights, "side"), "the view from the right side"),
+            (_stack_spec(heights[::-1], "side"), "the view from the left side"),
+        ]
+    else:
+        near = nudged(heights, nudge) if nudge else None
+        if near is None:
+            return None
+        odd = "one square too many" if nudge["by"] == 1 else "one square missing"  # type: ignore[index]
+        out += [
+            (_stack_spec(near, "top"), f"the top view with {odd}"),
+            (_stack_spec([row[::-1] for row in near], "top"), f"the top view flipped, with {odd}"),
+        ]
+    return out if len({shape(spec) for spec, _ in out}) == 4 else None
+
+
+def balanced(options: list[tuple[dict, str | None]]) -> bool:
+    """Every picture differs from the other three by the same number of squares in all (laid
+    over each other from the bottom-left corner). Then no option is the one most like the rest,
+    or least like them, so that gives nothing away. (With the pictures in mirror pairs this
+    mostly asks the top view to differ from its flip by as many squares as the other picture
+    does from its own.)"""
+    shapes = [shape(spec) for spec, _ in options]
+    apart = {sum(len(a ^ b) for b in shapes) for a in shapes}
+    return len(apart) == 1
+
+
+def _nudges(heights: list[list[int]]) -> list[dict]:
+    return [
+        {"col": c, "by": by}
+        for c in range(len(heights[0]))
+        for by in (-1, 1)
+        if nudged(heights, {"col": c, "by": by}) is not None
+    ]
+
+
+class CubesTopViewSolver:
+    """``heights`` — the heightmap (0 = an empty place); ``family`` — which pair of wrong
+    pictures goes with the top view and its flip (see :func:`top_options`); ``nudge`` — for
+    ``near``, the column whose length is off by one; ``arrangement[i]`` — where option ``i`` of
+    :func:`top_options` prints (0 is the correct one)."""
+
+    def sample(self, schema: dict, rng: random.Random) -> dict:
+        family = rng.choice(_TOP_FAMILIES)
+        while True:
+            heights = _sample_top_heights(rng)
+            params: dict = {"heights": heights, "family": family}
+            if family == "near":
+                nudges = _nudges(heights)
+                if not nudges:
+                    continue
+                params["nudge"] = rng.choice(nudges)
+            options = top_options(heights, family, params.get("nudge"))
+            if options is not None and balanced(options):
+                arrangement = [0, 1, 2, 3]
+                rng.shuffle(arrangement)
+                return params | {"arrangement": arrangement}
+
+    def solve(self, params: dict) -> dict:
+        heights, where = params["heights"], params["arrangement"]
+        chosen = top_options(heights, params["family"], params.get("nudge"))
+        if chosen is None:
+            raise ValueError("the four pictures are not all different")
+        slots: list[tuple[dict, str | None]] = [chosen[0]] * 4
+        for i, item in enumerate(chosen):
+            slots[where[i]] = item
+        options = [
+            {"label": lab, "text": None, "diagram": spec}
+            for lab, (spec, _) in zip(LABELS, slots, strict=True)
+        ]
+        correct = LABELS[where[0]]
+        depths = _depths(heights)
+        counts = ", ".join(map(str, depths[:-1])) + f" and {depths[-1]}"
+        order = sorted(range(1, 4), key=lambda i: where[i])
+        wrong = "; ".join(f"({LABELS[where[i]]}) is {chosen[i][1]}" for i in order)
+        return {
+            "answer": {"type": "choice", "options": options, "correct": correct},
+            "intermediates": {
+                "step1": (
+                    "Seen from the top, every stack shows as one square, however tall it is. "
+                    f"Starting from the back, the columns, from left to right, are {counts} "
+                    f"squares long. This is option ({correct})."
+                ),
+                "step2": f"The others: {wrong}.",
+            },
+        }
+
+    def validate(self, params: dict, solution: dict) -> dict:
+        heights, where = params["heights"], params["arrangement"]
+        chosen = top_options(heights, params["family"], params.get("nudge"))
+        answer = solution["answer"]
+        right = next(o for o in answer["options"] if o["label"] == answer["correct"])
+        checks = {
+            "heights_ok": _top_heights_ok(heights),
+            "nudge_only_for_near": ("nudge" in params) == (params["family"] == "near"),
+            "four_different_pictures": chosen is not None
+            and len({shape(o["diagram"]) for o in answer["options"]}) == 4,
+            "no_pair_in_the_middle": chosen is not None and balanced(chosen),
+            "arrangement_is_a_permutation": sorted(where) == [0, 1, 2, 3],
+            "answer_verified": shape(right["diagram"]) == shape(_stack_spec(heights, "top"))
+            and right["diagram"]["view"] == "top",
+        }
+        return {"ok": all(checks.values()), "checks": checks}
+
+    def diagram(self, params: dict, solution: dict) -> dict:
+        return _stack_spec(params["heights"], front=True)
+
+
 # ---------------------------------------------------------------- nets
 
 _MAX_NET = (4, 5)  # at most 4 rows by 5 columns (some net fits 3 x 4 or 2 x 5 either way up)
@@ -497,4 +695,5 @@ class NetOppositeSolver:
 register("cubes_count", CubesCountSolver())
 register("cubes_complete", CubesCompleteSolver())
 register("cubes_view", CubesViewSolver())
+register("cubes_top_view", CubesTopViewSolver())
 register("net_opposite", NetOppositeSolver())
