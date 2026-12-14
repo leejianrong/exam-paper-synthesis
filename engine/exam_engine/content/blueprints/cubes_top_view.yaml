@@ -20,7 +20,7 @@ parameter_schema:                       # ADR-0014: sampled params validate agai
   additionalProperties: false
   required: [heights, family, arrangement]
   properties:
-    heights:                            # rows back to front; 0 = an empty place
+    heights:                            # rows back to front; 0 = an empty place, anywhere
       type: array
       minItems: 2
       maxItems: 3
@@ -32,13 +32,13 @@ parameter_schema:                       # ADR-0014: sampled params validate agai
     # the wrong pictures besides the flipped top view: the front and back views, the right and
     # left side views, or (near) the top view with one square too many or too few, and its flip
     family: { type: string, enum: [front, side, near] }
-    nudge:                              # near only: the column one place longer or shorter
+    nudge:                              # near only: the place with a square too many or missing
       type: object
       additionalProperties: false
-      required: [col, by]
+      required: [row, col]
       properties:
+        row: { type: integer, minimum: 0, maximum: 2 }
         col: { type: integer, minimum: 0, maximum: 3 }
-        by: { type: integer, enum: [-1, 1] }
     # arrangement[i] = where option i prints (0 = the correct picture)
     arrangement:
       type: array

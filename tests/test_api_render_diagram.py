@@ -73,3 +73,14 @@ def test_an_invalid_routed_figure_is_rejected():
     assert client.post("/render/diagram", json={"diagram": spec}).status_code == 422
     bad_bar = {"type": "bar_model", "bars": [{"label": "A", "units": "three"}]}
     assert client.post("/render/diagram", json={"diagram": bad_bar}).status_code == 422
+
+
+def test_a_picture_option_is_drawn_as_the_paper_draws_it():
+    """EXA-199: the editor asks for an MCQ option's chart with ``option``, so it shows the small
+    chart the paper's 2 x 2 option grid prints; without it the chart is drawn as ever."""
+    spec = generate("chart_match_pie", 1)["question"]["parts"][0]["answer"]["options"][0]["diagram"]
+    small = client.post("/render/diagram", json={"diagram": spec, "option": True})
+    plain = client.post("/render/diagram", json={"diagram": spec})
+    assert small.status_code == plain.status_code == 200
+    assert small.json()["svg"] == render_svg(spec, option=True)
+    assert plain.json()["svg"] == render_svg(spec) != small.json()["svg"]

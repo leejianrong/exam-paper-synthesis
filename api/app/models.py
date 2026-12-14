@@ -94,6 +94,8 @@ class RenderQuestionRequest(BaseModel):
 
 class RenderDiagramRequest(BaseModel):
     diagram: dict
+    # one of an MCQ's picture options: a chart may be drawn small for the 2 x 2 grid (EXA-199)
+    option: bool = False
 
 
 class ConvertFreeformRequest(BaseModel):

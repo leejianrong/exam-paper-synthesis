@@ -31,63 +31,65 @@ from ..registry import register
 LABELS = ("1", "2", "3", "4")
 
 # context: (sentence, table caption, category header, categories, value header / axis title)
+# The contexts differ from statistics_chart_easy's (books, cans, cones, stickers), so a paper
+# with both never has two bar graphs of the same thing.
 BAR_CONTEXTS = {
-    "books": (
-        "The table above shows the number of books borrowed from a school library on four days.",
-        "Books borrowed",
+    "eggs": (
+        "The table shows the number of eggs collected at a farm on four days.",
+        "Eggs collected",
         "Day",
         ["Monday", "Tuesday", "Wednesday", "Thursday"],
-        "Number of books",
+        "Number of eggs",
     ),
-    "cans": (
-        "The table above shows the number of cans four classes collected for recycling.",
-        "Cans collected",
-        "Class",
-        ["5A", "5B", "5C", "5D"],
-        "Number of cans",
+    "pets": (
+        "The table shows the favourite pet of some pupils.",
+        "Favourite pet",
+        "Pet",
+        ["Cat", "Dog", "Rabbit", "Hamster"],
+        "Number of pupils",
     ),
     "visitors": (
-        "The table above shows the number of visitors to a science centre on four days.",
+        "The table shows the number of visitors to a science centre on four days.",
         "Visitors",
         "Day",
         ["Friday", "Saturday", "Sunday", "Monday"],
         "Number of visitors",
     ),
     "fruit": (
-        "The table above shows the favourite fruit of some pupils.",
+        "The table shows the favourite fruit of some pupils.",
         "Favourite fruit",
         "Fruit",
         ["Apple", "Banana", "Mango", "Papaya"],
         "Number of pupils",
     ),
 }
-BAR_STEPS = {"books": (2, 5, 10), "cans": (5, 10), "visitors": (20, 50, 100), "fruit": (2, 5)}
+BAR_STEPS = {"eggs": (5, 10, 20), "pets": (2, 5), "visitors": (20, 50, 100), "fruit": (2, 5)}
 _MAX_K = 7  # a bar is at most 7 gridlines high, so a gridline slip still fits on 9 or fewer
 
 PIE_CONTEXTS = {
     "transport": (
-        "The table above shows how a group of pupils travel to school.",
+        "The table shows how a group of pupils travel to school.",
         "Ways of travelling to school",
         "Way",
         ["Bus", "Car", "MRT", "Walk"],
         "Number of pupils",
     ),
     "sport": (
-        "The table above shows the favourite sport of a group of pupils.",
+        "The table shows the favourite sport of a group of pupils.",
         "Favourite sport",
         "Sport",
         ["Football", "Swimming", "Netball", "Running"],
         "Number of pupils",
     ),
     "drinks": (
-        "The table above shows the drinks sold at a school stall one morning.",
+        "The table shows the drinks sold at a school stall one morning.",
         "Drinks sold",
         "Drink",
         ["Milk", "Juice", "Water", "Tea"],
         "Number of cups",
     ),
     "colours": (
-        "The table above shows the favourite colour of a group of pupils.",
+        "The table shows the favourite colour of a group of pupils.",
         "Favourite colour",
         "Colour",
         ["Red", "Blue", "Green", "Yellow"],

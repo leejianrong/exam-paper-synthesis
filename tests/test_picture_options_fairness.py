@@ -6,17 +6,16 @@ test-wise guesses is scored, a tie split evenly and no pick counted as a blind g
 
 * the answer's place: each of (1)–(4) between 15% and 35% of the time;
 * the odd one out: the one option with a feature none of the others share (its total, its
-  tallest bar or biggest sector, its number of squares, its size, whether it hangs from the
-  top edge);
+  tallest bar or biggest sector, its number of squares, its size, an edge cue below);
 * the option most like the other three, or least like them (bar by bar, sector by sector or
   square by square);
 * the option most other options agree with, bar by bar or sector by sector;
-* the biggest or smallest total, the most or fewest squares.
+* the biggest or smallest total, the most or fewest squares;
+* for the top view, a picture with (or without) a full top or bottom row, or squares that hang
+  from the top edge or stand on the bottom: a front or side view always stands on a full
+  bottom row, so the top view beside one does too.
 
-Each guess must stay near chance (25%). One cue is real understanding rather than a trick:
-the top view of these solids always reaches the back edge, so it "hangs" from the top of its
-picture, while a front or side view stands on the bottom; picking a hanging picture is right
-a little more often (pinned below 42%), as knowing the front from the top should be.
+Each guess must stay near chance (25%), at most 32%.
 """
 
 from __future__ import annotations
@@ -35,7 +34,7 @@ CODES = ("chart_match_bar", "chart_match_pie", "cubes_top_view")
 
 
 def _read(code: str, option: dict) -> tuple:
-    svg = render_svg(option["diagram"])
+    svg = render_svg(option["diagram"], option=True)
     if code == "chart_match_bar":
         return tuple(round(v) for _, v in sorted(read_bars(svg).items()))
     if code == "chart_match_pie":
@@ -49,18 +48,26 @@ def _apart(code: str, a: tuple, b: tuple) -> int:
     return sum(abs(x - y) for x, y in zip(a, b, strict=True))
 
 
+def _edges(sq: tuple) -> dict[str, bool]:
+    """Shape cues a test-wise pupil might use on a picture of squares."""
+    top, right = max(y for _, y in sq), max(x for x, _ in sq)
+    return {
+        "full top row": all((x, top) in sq for x in range(right + 1)),
+        "full bottom row": all((x, 0) in sq for x in range(right + 1)),
+        "hangs from the top": all((x, y) in sq for x, y0 in sq for y in range(y0, top + 1)),
+        "stands on the bottom": all((x, y) in sq for x, y0 in sq for y in range(y0 + 1)),
+    }
+
+
 def _features(code: str, opts: dict[str, tuple]) -> dict[str, dict[str, object]]:
     if code == "cubes_top_view":
-
-        def hangs(sq: tuple) -> bool:
-            top = max(y for _, y in sq)
-            return all((x, y) in sq for x, y0 in sq for y in range(y0, top + 1))
-
-        return {
+        out: dict[str, dict[str, object]] = {
             "squares": {k: len(v) for k, v in opts.items()},
             "size": {k: (max(x for x, _ in v), max(y for _, y in v)) for k, v in opts.items()},
-            "hangs": {k: hangs(v) for k, v in opts.items()},
         }
+        for cue in _edges(next(iter(opts.values()))):
+            out[cue] = {k: _edges(v)[cue] for k, v in opts.items()}
+        return out
     return {
         "total": {k: sum(v) for k, v in opts.items()},
         "biggest": {k: max(v) for k, v in opts.items()},
@@ -101,7 +108,10 @@ def rates() -> dict[str, dict[str, float]]:
                 f = _features(code, opts)
                 score["most squares"] += _credit(_best(f["squares"], max), right)
                 score["fewest squares"] += _credit(_best(f["squares"], min), right)
-                score["hangs"] += _credit([k for k, v in f["hangs"].items() if v], right)
+                for cue in _edges(next(iter(opts.values()))):
+                    have = [k for k, v in f[cue].items() if v]
+                    score[f"pick {cue}"] += _credit(have, right)
+                    score[f"pick no {cue}"] += _credit([k for k in opts if k not in have], right)
             else:
                 total = {k: sum(v) for k, v in opts.items()}
                 score["biggest total"] += _credit(_best(total, max), right)
@@ -125,6 +135,5 @@ def test_the_answer_is_in_every_place(code, rates):
 def test_no_test_wise_guess_beats_chance(code, rates):
     guesses = {k: v for k, v in rates[code].items() if not k.startswith("place")}
     assert len(guesses) >= 6
-    loose = {"hangs": 0.42}  # the real cue, see the module docstring
-    over = {k: v for k, v in guesses.items() if v > loose.get(k, 0.32)}
+    over = {k: v for k, v in guesses.items() if v > 0.32}
     assert not over, over

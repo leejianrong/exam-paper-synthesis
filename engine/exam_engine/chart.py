@@ -248,12 +248,16 @@ def leaked_hidden_values(spec: dict, svg: str) -> list[str]:
 # ---------------------------------------------------------------------------
 
 
-def render_chart_svg(spec: dict) -> str:
+def render_chart_svg(spec: dict, small: bool = False) -> str:
+    """``small`` (EXA-199): the chart is one of four picture options, so a bar or line chart
+    with one series and at most four categories, or a pie whose sectors are named only, is
+    drawn on a smaller canvas that fits a 2 x 2 option grid at a readable size. Every other
+    chart, and every chart not drawn as an option, is unchanged."""
     kind = spec["kind"]
     if kind == "pie":
-        return _render_pie(spec)
+        return _render_pie(spec, small)
     if kind in ("bar", "line"):
-        return _render_axes_chart(spec)
+        return _render_axes_chart(spec, small)
     raise ValueError(f"unknown chart kind {kind!r}")
 
 
@@ -277,7 +281,7 @@ def _title(spec: dict, width: int) -> str:
     )
 
 
-def _render_axes_chart(spec: dict) -> str:
+def _render_axes_chart(spec: dict, small: bool = False) -> str:
     numeric = is_numeric_x(spec)
     cats = [] if numeric else spec["x_axis"]["categories"]
     axis = spec["y_axis"]
@@ -285,8 +289,11 @@ def _render_axes_chart(spec: dict) -> str:
     legend = len(series) > 1
     # A small chart (one series, at most four categories) is drawn on a smaller canvas, so four
     # of them fit a 2 x 2 grid of picture options at a readable size (EXA-199).
-    small = not numeric and not legend and len(cats) <= _SMALL_BARS
-    width = 62 + 18 + _SMALL_BAND * len(cats) if small else 460
+    small = small and not numeric and not legend and len(cats) <= _SMALL_BARS
+    band = max([_SMALL_BAND] + [_LABEL_PX * len(str(c)) + 10 for c in cats])
+    width = round(62 + 18 + band * len(cats)) if small else 460
+    if small:  # room for the title, 13 px semibold, ~8 px a character
+        width = max(width, 8 * len(spec.get("title") or "") + 16)
     left, right, top = 62, 18, 34
     legend_rows = 1
     if legend:
@@ -427,18 +434,20 @@ def _render_axes_chart(spec: dict) -> str:
     return "".join(out)
 
 
-def _render_pie(spec: dict) -> str:
+def _render_pie(spec: dict, small: bool = False) -> str:
     sectors = spec["sectors"]
     unit = spec.get("value_unit") or ""
     frac = unit == "fraction"
     width, height, r = 560, 360 if frac else 320, 100
     cx, cy = width / 2, 180 if frac else 172
-    if not frac and not any(s.get("show_value", True) for s in sectors):
+    if small and not frac and not any(s.get("show_value", True) for s in sectors):
         # Sectors named only (EXA-199): a smaller pie on a canvas just wide enough for the
         # names, so four of them fit a 2 x 2 grid of picture options.
         r = 80
         name = max(_LABEL_PX * len(str(s["label"])) for s in sectors)
         cx, cy = r + 16 + name + 10, r + 30 + (22 if spec.get("title") else 0)
+        title = 8 * len(spec.get("title") or "") + 16  # 13 px semibold, ~8 px a character
+        cx = max(cx, title / 2)
         width, height = round(2 * cx), round(cy + r + 30)
     total = sum(s["value"] for s in sectors)
     out = [_header(width, height, spec), _title(spec, width)]

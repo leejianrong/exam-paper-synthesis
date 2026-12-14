@@ -381,7 +381,7 @@ class _Writer:
             if opt.get("text"):
                 self.text(p, opt["text"], bold=correct)
             if opt.get("diagram"):
-                self.figures.append((p.add_run(), diagram.render_svg(opt["diagram"])))
+                self.figures.append((p.add_run(), diagram.render_svg(opt["diagram"], option=True)))
 
     def tick_table(self, answer: dict, *, reveal: bool) -> None:
         """EXA-158 statements with a box per column: empty on the paper, ticked in the key."""

@@ -53,8 +53,8 @@ param_roles:
   slips:       { role: choice }
   arrangement: { role: choice }
 story_templates:
-  - stem: null
-    text: "{sentence} Which pie chart shows the information in the table?"
+  - stem: "{sentence}"                 # before the table, as on a real paper
+    text: "Which pie chart shows the information in the table?"
 solution_template:
   steps:
     - text: "{step1}"

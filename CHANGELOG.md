@@ -35,25 +35,33 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
 - **"Which chart matches" and "which is the top view" picture MCQs** (EXA-199). Three 1-mark
   Booklet A blueprints that ask multiple choice themselves, with pictures as options, on no
-  ladder: `chart_match_bar` (P5, Statistics (Charts): a table of four numbers and four bar
-  graphs), `chart_match_pie` (P6: a table and four pie charts, sectors named only) and
-  `cubes_top_view` (P6, Solids: a drawn solid with empty places and four top-view pictures).
-  The wrong charts are real slips: two bars or sectors swapped, a bar one gridline too high or
-  too low, a sector one share too big at another's expense; the four options are the table with
-  two slips in every combination, so each chart is one slip from two others and no chart is the
-  odd one out. The wrong top views are the top view flipped left to right plus the front and
-  back views, the right and left side views, or the top view with one square too many or
-  missing and its flip, chosen so that every picture differs from the other three by as many
-  squares in all. A new test (`tests/test_picture_options_fairness.py`) reads the options back
-  from their SVGs and holds the answer's place to 15–35% and every test-wise guess (the odd one
-  out, the option most or least like the rest, the bar most options agree on, the biggest or
-  smallest total, the most or fewest squares) to chance, 25–28%; picking a top view that hangs
-  from the back edge, which is knowing what a top view is, is right 38% of the time. A bar
-  chart with one series and at most four categories, and a pie whose sectors print no value,
-  are now drawn on a smaller canvas so four fit a 2 x 2 option grid at a readable size.
-  `cubes_top_view` overlaps `cubes_view`, so no paper has both. A P5 Booklet A has 1.18
-  Statistics (Charts) questions on average (was 1.00); other topic counts are unchanged.
-  Invariant tests read the bar heights, sector angles and squares off each option's SVG
+  ladder: `chart_match_bar` (P5, Statistics (Charts): "The table shows …", a table of four
+  numbers, then "Which bar graph shows the information in the table?" over four bar graphs),
+  `chart_match_pie` (P6: the same with four pie charts, sectors named only) and
+  `cubes_top_view` (P6, Solids: a drawn solid with empty places, at the front, the back or
+  between, and four top-view pictures). The wrong charts are real slips: two bars or sectors
+  swapped, a bar one gridline too high or too low, a sector one share too big at another's
+  expense; the four options are the table with two slips in every combination, so each chart
+  is one slip from two others and no chart is the odd one out. The bar graphs' contexts (eggs,
+  pets, visitors, fruit) differ from `statistics_chart_easy`'s, so a paper never has two bar
+  graphs of the same thing. The wrong top views are the top view flipped left to right plus
+  the front and back views or the right and left side views (a sixth of questions each; the
+  solid's front row is then full, so the top view stands on a full bottom row as they do), or
+  the top view with one square too many or missing and its flip (two thirds); every picture
+  differs from the other three by as many squares in all. A new test
+  (`tests/test_picture_options_fairness.py`) reads the options back from their SVGs and holds
+  the answer's place to 15–35% and every test-wise guess to at most 32% (measured 22–29%: the
+  odd one out, the option most or least like the rest, the bar most options agree on, the
+  biggest or smallest total, the most or fewest squares, a full top or bottom row, squares
+  hanging from the top or standing on the bottom). A single-part blueprint's stem may now take
+  the solver's words (`{sentence}`), so the sentence prints before the table. Charts drawn as
+  picture options (`render_svg(..., option=True)`, used by the paper's option grid, the Word
+  export and `POST /render/diagram` with `option`, which the editor's options send) are drawn
+  small when they have one series and at most four categories, or are pies of names only,
+  sized from their labels and title; every other chart is drawn as before. `cubes_top_view`
+  overlaps `cubes_view`, so no paper has both. A P5 Booklet A has 1.18 Statistics (Charts)
+  questions on average (was 1.00); other topic counts are unchanged. Invariant tests read the
+  bar heights, sector angles and squares off each option's SVG
   (`tests/test_invariants_chart_match.py`, `check_top_view` in
   `tests/test_invariants_solids.py`). The front page now says 109 kinds of question.
 - **A P6 Paper 2 has the multi-part pattern question, and Section B fills exactly** (EXA-217).

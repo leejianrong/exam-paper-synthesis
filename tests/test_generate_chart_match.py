@@ -16,11 +16,13 @@ from pathlib import Path
 import pytest
 from exam_engine import canonical, edits, generate
 from exam_engine.blueprints.registry import get_solver, load_blueprint
+from exam_engine.diagram import render_svg
 from exam_engine.document import verify_snapshot
 from exam_engine.ladder import ladder_for
 from exam_engine.paper import _fits, as_slot_question, candidates, generate_paper
 from exam_engine.render import render_answer_key_html, render_worksheet_html
 from exam_engine.schema import validate_object
+from svg_labels import collisions
 
 GOLDEN = Path(__file__).parent / "golden"
 SEEDS = [1, 2, 7, 42, 100, 999, 123456]
@@ -76,17 +78,56 @@ def test_worksheet_shows_the_table_and_charts_and_hides_the_answer(code):
     assert 'class="option option-correct"' in key
 
 
-def test_small_charts_fit_the_option_grid():
-    """Four charts sit in a 2 x 2 grid: the option charts are drawn on a smaller canvas than a
-    question's chart, so their text prints at a readable size."""
-    from exam_engine.diagram import render_svg
+def _width(svg: str) -> float:
+    return float(svg.split('width="', 1)[1].split('"', 1)[0])
 
-    for code, widest in (("chart_match_bar", 360), ("chart_match_pie", 360)):
+
+def test_small_charts_fit_the_option_grid():
+    """Four charts sit in a 2 x 2 grid: drawn as options they are on a smaller canvas than a
+    question's chart, so their text prints at a readable size. Drawn anywhere else (a sourced
+    chart, the editor's figure endpoint without ``option``) they are as they always were."""
+    for code in CASES:
         for seed in range(1, 21):
             for o in generate(code, seed)["question"]["parts"][0]["answer"]["options"]:
-                svg = render_svg(o["diagram"])
-                width = float(svg.split('width="', 1)[1].split('"', 1)[0])
-                assert width <= widest, (code, seed, width)
+                assert _width(render_svg(o["diagram"], option=True)) <= 400, (code, seed)
+                assert _width(render_svg(o["diagram"])) in (460, 560)
+                assert render_svg(o["diagram"]) == render_svg(o["diagram"], option=False)
+    paper = render_worksheet_html("P", [generate("chart_match_pie", 1)])
+    assert paper.count('width="560"') == 0  # the paper draws its options small
+
+
+SOURCED = {
+    "long category names": {
+        "type": "chart",
+        "kind": "bar",
+        "x_axis": {
+            "title": "Club",
+            "categories": ["Swimming club", "Chess club", "Drama club", "Robotics"],
+        },
+        "y_axis": {"title": "Number of members", "min": 0, "max": 50, "step": 10},
+        "series": [{"name": "Members", "values": [30, 10, 40, 20]}],
+    },
+    "a titled pie of names only": {
+        "type": "chart",
+        "kind": "pie",
+        "title": "Favourite colours of pupils in Class 5A",
+        "sectors": [
+            {"label": name, "value": v, "show_value": False}
+            for name, v in (("Red", 3), ("Blue", 2), ("Green", 2), ("Yellow", 1))
+        ],
+    },
+}
+
+
+@pytest.mark.parametrize("case", SOURCED)
+def test_a_sourced_chart_draws_clean_as_a_figure_and_as_an_option(case):
+    """A teacher's chart: as a question figure it is drawn as before; as a picture option its
+    small canvas still keeps every label clear of the others and inside the viewBox."""
+    spec = SOURCED[case]
+    canonical.load_diagram(spec)
+    assert _width(render_svg(spec)) in (460, 560)
+    for option in (False, True):
+        assert collisions(render_svg(spec, option=option)) == [], (case, option)
 
 
 @pytest.mark.parametrize("code", CASES)

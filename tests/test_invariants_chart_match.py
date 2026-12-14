@@ -87,7 +87,7 @@ def check_bar(obj: dict) -> None:
         "Which bar graph shows the information in the table?"
     )
     table = _table(obj)
-    read = {o["label"]: read_bars(render_svg(o["diagram"])) for o in options}
+    read = {o["label"]: read_bars(render_svg(o["diagram"], option=True)) for o in options}
     assert all(set(bars) == set(table) for bars in read.values())
     assert len({tuple(sorted((k, round(v)) for k, v in b.items())) for b in read.values()}) == 4
     near = 1e-4 * max(table.values())  # the drawing's coordinates are rounded to 0.001 px
@@ -106,7 +106,7 @@ def check_pie(obj: dict) -> None:
     )
     table = _table(obj)
     total = sum(table.values())
-    read = {o["label"]: read_pie(render_svg(o["diagram"])) for o in options}
+    read = {o["label"]: read_pie(render_svg(o["diagram"], option=True)) for o in options}
     assert all(set(shares) == set(table) for shares in read.values())
 
     def fits(shares: dict[str, float]) -> bool:

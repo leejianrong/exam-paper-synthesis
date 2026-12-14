@@ -376,62 +376,82 @@ class CubesViewSolver:
 
 # ---------------------------------------------------------------- top view
 
-# near twice as often as each other family: all four of its pictures look like top views
-_TOP_FAMILIES = ("front", "side", "near", "near")
+# near four times as often as each other family: all four of its pictures are top views, so
+# no shape cue (a full row along an edge, squares standing on the bottom) tells them apart,
+# while a front or side view always stands on its bottom row
+_TOP_FAMILIES = ("front", "side", "near", "near", "near", "near")
+
+
+def _steps_down_or_low(heights: list[list[int]]) -> bool:
+    """Down each column towards the front, a stack is no taller than the one behind it, or
+    is a single cube in front of an empty place. The first is :func:`_stepped`'s rule; a single
+    cube cannot read as a stack one place back and a cube lower (that is under the floor), so
+    the picture still fixes the solid, and the empty places need not all be at the front."""
+    return all(
+        front <= back or (back == 0 and front == 1)
+        for b, f in zip(heights, heights[1:], strict=False)
+        for back, front in zip(b, f, strict=True)
+    )
 
 
 def _top_heights_ok(heights: list[list[int]]) -> bool:
-    """A solid whose top view is worth asking: stepped down to the front and readable like the
-    others, every stack's top seen, the back row full (so every column shows), something in the
-    front row and at least one empty place (else the top view is a plain rectangle)."""
+    """A solid whose top view is worth asking: readable like the others (every stack's top and
+    every empty place's floor seen), every row and column with a stack in it (so the top view
+    fills its frame), and at least one empty place (else the top view is a plain rectangle)."""
     return (
         2 <= len(heights) <= 3
         and all(3 <= len(row) == len(heights[0]) <= 4 for row in heights)
         and all(0 <= h <= 3 for row in heights for h in row)
-        and all(heights[0])
-        and any(heights[-1])
+        and all(any(row) for row in heights)
+        and all(any(row[c] for row in heights) for c in range(len(heights[0])))
         and any(h == 0 for row in heights for h in row)
         and 5 <= cube_count(heights) <= 16
-        and _stepped(heights)
+        and _steps_down_or_low(heights)
         and readable(heights)
     )
 
 
-def _sample_top_heights(rng: random.Random) -> list[list[int]]:
-    """Each column a run of stacks from the back, no taller to the front, then empty places."""
+def _sample_top_heights(rng: random.Random, front_full: bool) -> list[list[int]]:
+    """Empty places anywhere: at the front, at the back or between. ``front_full``: the front
+    row has no empty place, so the top view stands on a full bottom row as a front or side
+    view does; else half the time the back row has one, so its top row is not always full."""
+    gap_at_back = front_full or rng.random() < 0.5
     while True:
         rows, cols = rng.randint(2, 3), rng.randint(3, 4)
-        heights = [[0] * cols for _ in range(rows)]
-        for c in range(cols):
-            h = rng.randint(1, 3)
-            for r in range(rng.randint(1, rows)):
-                heights[r][c] = h
-                h = rng.randint(1, h)
-        if _top_heights_ok(heights):
+        heights = [[rng.choice((0, 1, 1, 2, 2, 3)) for _ in range(cols)] for _ in range(rows)]
+        if (
+            (0 in heights[0]) == gap_at_back
+            and (not front_full or 0 not in heights[-1])
+            and _top_heights_ok(heights)
+        ):
             return heights
 
 
-def _depths(heights: list[list[int]]) -> list[int]:
-    """How many places from the back each column's stacks reach (seen from the top)."""
-    return [sum(1 for row in heights if row[c]) for c in range(len(heights[0]))]
+_ROW_NAMES = {2: ("back", "front"), 3: ("back", "middle", "front")}
+
+
+def _places_text(heights: list[list[int]]) -> str:
+    """Where the stacks stand, row by row from the back: what the top view shows."""
+    rows = []
+    for name, row in zip(_ROW_NAMES[len(heights)], heights, strict=True):
+        at = [str(c + 1) for c, h in enumerate(row) if h]
+        where = ", ".join(at[:-1]) + f" and {at[-1]}" if len(at) > 1 else at[0]
+        rows.append(f"the {name} row in place{'s' if len(at) > 1 else ''} {where}")
+    return "; ".join(rows)
 
 
 def nudged(heights: list[list[int]], nudge: dict) -> list[list[int]] | None:
-    """The heightmap with column ``nudge["col"]`` one place longer (``by`` 1: a cube put in
-    front of it) or shorter (``by`` -1: its front stack taken away); None when that column
-    cannot change so (it would leave a row or column empty, or run off the grid)."""
-    c, by = nudge["col"], nudge["by"]
-    if not 0 <= c < len(heights[0]):
+    """The heightmap with one place changed: a cube put on it if it is empty, its stack taken
+    away if not. Only its top view is drawn, so this is the top view with one square too many
+    or one missing. None when the place is off the grid or a row or column would be left empty."""
+    r, c = nudge["row"], nudge["col"]
+    if not (0 <= r < len(heights) and 0 <= c < len(heights[0])):
         return None
     out = [list(row) for row in heights]
-    k = _depths(heights)[c]
-    if by == 1 and k < len(heights):
-        out[k][c] = 1
-    elif by == -1 and k >= 2:
-        out[k - 1][c] = 0
-    else:
-        return None
-    return out if all(any(row) for row in out) else None
+    out[r][c] = 0 if heights[r][c] else 1
+    rows_ok = all(any(row) for row in out)
+    cols_ok = all(any(row[k] for row in out) for k in range(len(out[0])))
+    return out if rows_ok and cols_ok else None
 
 
 def shape(spec: dict) -> frozenset[tuple[int, int]]:
@@ -469,7 +489,7 @@ def top_options(
         near = nudged(heights, nudge) if nudge else None
         if near is None:
             return None
-        odd = "one square too many" if nudge["by"] == 1 else "one square missing"  # type: ignore[index]
+        odd = "one square missing" if heights[nudge["row"]][nudge["col"]] else "one square too many"  # type: ignore[index]
         out += [
             (_stack_spec(near, "top"), f"the top view with {odd}"),
             (_stack_spec([row[::-1] for row in near], "top"), f"the top view flipped, with {odd}"),
@@ -490,10 +510,10 @@ def balanced(options: list[tuple[dict, str | None]]) -> bool:
 
 def _nudges(heights: list[list[int]]) -> list[dict]:
     return [
-        {"col": c, "by": by}
+        {"row": r, "col": c}
+        for r in range(len(heights))
         for c in range(len(heights[0]))
-        for by in (-1, 1)
-        if nudged(heights, {"col": c, "by": by}) is not None
+        if nudged(heights, {"row": r, "col": c}) is not None
     ]
 
 
@@ -505,11 +525,16 @@ class CubesTopViewSolver:
 
     def sample(self, schema: dict, rng: random.Random) -> dict:
         family = rng.choice(_TOP_FAMILIES)
+        # near: a square too many or one missing, half and half, chosen before the solid (else
+        # the most or fewest squares would pick the answer's pair)
+        add = rng.random() < 0.5
         while True:
-            heights = _sample_top_heights(rng)
+            # beside a front or side view the top view also stands on a full bottom row, so
+            # neither a full edge row nor squares standing on the bottom tells them apart
+            heights = _sample_top_heights(rng, front_full=family != "near")
             params: dict = {"heights": heights, "family": family}
             if family == "near":
-                nudges = _nudges(heights)
+                nudges = [n for n in _nudges(heights) if (heights[n["row"]][n["col"]] == 0) == add]
                 if not nudges:
                     continue
                 params["nudge"] = rng.choice(nudges)
@@ -532,8 +557,6 @@ class CubesTopViewSolver:
             for lab, (spec, _) in zip(LABELS, slots, strict=True)
         ]
         correct = LABELS[where[0]]
-        depths = _depths(heights)
-        counts = ", ".join(map(str, depths[:-1])) + f" and {depths[-1]}"
         order = sorted(range(1, 4), key=lambda i: where[i])
         wrong = "; ".join(f"({LABELS[where[i]]}) is {chosen[i][1]}" for i in order)
         return {
@@ -541,8 +564,8 @@ class CubesTopViewSolver:
             "intermediates": {
                 "step1": (
                     "Seen from the top, every stack shows as one square, however tall it is. "
-                    f"Starting from the back, the columns, from left to right, are {counts} "
-                    f"squares long. This is option ({correct})."
+                    f"Counting places from the left, the stacks stand in {_places_text(heights)}. "
+                    f"This is option ({correct})."
                 ),
                 "step2": f"The others: {wrong}.",
             },

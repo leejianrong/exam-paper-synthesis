@@ -18,7 +18,7 @@ parameter_schema:                       # ADR-0014: sampled params validate agai
   additionalProperties: false
   required: [context, step, values, slips, arrangement]
   properties:
-    context: { type: string, enum: [books, cans, visitors, fruit] }
+    context: { type: string, enum: [eggs, pets, visitors, fruit] }
     step: { type: integer, enum: [2, 5, 10, 20, 50, 100] }
     # each number in the table, in gridlines (number = values[i] x step)
     values:
@@ -53,8 +53,8 @@ param_roles:
   slips:       { role: choice }
   arrangement: { role: choice }
 story_templates:
-  - stem: null
-    text: "{sentence} Which bar graph shows the information in the table?"
+  - stem: "{sentence}"                 # before the table, as on a real paper
+    text: "Which bar graph shows the information in the table?"
 solution_template:
   steps:
     - text: "{step1}"

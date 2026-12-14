@@ -504,12 +504,15 @@ def hides_worked_model(obj: dict, spec: dict | None) -> bool:
     return obj.get("source_type") == "generated" and is_worked_model(spec)
 
 
-def render_svg(spec: dict, given: dict | None = None) -> str:
+def render_svg(spec: dict, given: dict | None = None, *, option: bool = False) -> str:
     """Render a diagram spec to a self-contained inline ``<svg>`` string.
 
     ``given`` (answer-key figures only): the figure the student was handed. In a
     completed ``geometry_figure`` everything *not* already in ``given`` is drawn in
     the answer ink with a heavier stroke, so the key shows what the student had to add.
+
+    ``option``: the figure is one of an MCQ's picture options (EXA-199), so a chart may be drawn
+    small to fit the 2 x 2 option grid (:func:`exam_engine.chart.render_chart_svg`).
     """
     dtype = spec.get("type")
     if dtype == "bar_model":
@@ -523,7 +526,7 @@ def render_svg(spec: dict, given: dict | None = None) -> str:
     if dtype == "raster":
         return _render_raster(spec)
     if dtype == "chart":
-        return render_chart_svg(spec)
+        return render_chart_svg(spec, small=option)
     if dtype == "solid":
         return render_solid_svg(spec)
     if dtype == "number_line":
