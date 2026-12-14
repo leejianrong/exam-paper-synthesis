@@ -268,6 +268,11 @@ Additive (tier-2 slice T5); every 1.10.0 object still validates. For answers "in
   number). A blueprint that answers some questions this way declares it in its YAML
   (`answer.types: [integer, decimal, expression]`); the paper generator lets a blueprint into a
   multiple-choice slot only when every declared type converts.
+- Multiple choice in terms of a letter (EXA-197): an answer `an + b` in one letter, with a whole
+  letter part of at least 1, converts too. The options are the answer and the solver's three best
+  slips (then near misses), each in the same letter with whole parts, in a seeded order, and
+  never two that put the answer exactly midway. `expression.linear` / `letter_parts` build and
+  read such an answer.
 
 ## `question.table`, `geometry_figure.grid`/`polygons`, and `answer.type: "construction"` (schema 1.6.0)
 

@@ -1,0 +1,48 @@
+code: algebra_terms_figure
+syllabus:
+  level: P6
+  strand: "Number and Algebra"
+  topic: "Algebra"
+  subtopic: "Perimeter or area of a figure with sides in terms of a letter"
+  skill_codes: ["ALG.EXPR", "ALG.SIMPLIFY"]   # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: medium
+  cognitive_level: complex_familiar
+  difficulty_levers: ["Reasoning depth", "Representation"]
+marks: 2
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [shape, letter, a, b, c]
+  properties:
+    # a rectangle (ax + b) cm by cx cm: its perimeter; by c cm: its area; an isosceles
+    # triangle with AB = AC = (ax + b) cm and BC = cx cm: its perimeter
+    shape: { type: string, enum: [rect_perimeter, rect_area, triangle_perimeter] }
+    letter: { type: string, enum: [n, x, y, k, m, p] }
+    a: { type: integer, minimum: 1, maximum: 4 }
+    b: { type: integer, minimum: 1, maximum: 12 }
+    c: { type: integer, minimum: 1, maximum: 9 }
+# Every parameter_schema property needs a role (W1a). name|item = cosmetic (teacher-editable,
+# never enters solve()); number|choice drive the maths and are not cosmetically editable.
+param_roles:
+  shape:  { role: choice }
+  letter: { role: choice }
+  a:      { role: number }
+  b:      { role: number }
+  c:      { role: number }
+story_templates:
+  - stem: null
+    text: "{question_text}"
+solution_template:
+  steps:
+    - text: "{step1}"
+      expr: null                          # expressions in the letter, not numbers
+    - text: "{step2}"
+      expr: null
+marking_scheme:
+  - { mark: 1, type: M, description: "Correct sum of the sides (or product of length and breadth) in terms of the letter." }
+  - { mark: 1, type: A, description: "Correct expression, simplified, with the unit." }
+answer:
+  type: expression
+  unit: "cm"
+diagram: geometry_figure

@@ -1,0 +1,58 @@
+code: algebra_terms_story
+syllabus:
+  level: P6
+  strand: "Number and Algebra"
+  topic: "Algebra"
+  subtopic: "Writing an algebraic expression in two steps from a story (answer in terms of a letter)"
+  skill_codes: ["ALG.EXPR", "ALG.SIMPLIFY"]   # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: medium
+  cognitive_level: complex_familiar
+  difficulty_levers: ["Reasoning depth", "Representation"]
+marks: 2
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [form, kind, letter, items, thing, a, b, c]
+  properties:
+    # the cost of two kinds of items | the sum of consecutive numbers | a box after some are
+    # taken out and some put in (or taken out) | ages in some years' time (or some years ago)
+    form: { type: string, enum: [prices, consecutive, box, age] }
+    kind:
+      type: string
+      enum: [more, less, times, smallest, largest, in, out, father_later, sum_later, father_ago]
+    letter: { type: string, enum: [n, x, y, k, m, p] }
+    items: { type: string, enum: [pen_file, pencil_ruler, cup_plate, notebook_bag, cap_shirt] }
+    thing: { type: string, enum: [stickers, marbles, stamps, beads, cards] }
+    # prices: a of the first item, b of the second, c the difference (or multiple)
+    # consecutive: a numbers, b apart; box: ak at first, bk taken out, then c
+    # age: the father is a times as old; b years
+    a: { type: integer, minimum: 2, maximum: 9 }
+    b: { type: integer, minimum: 1, maximum: 15 }
+    c: { type: integer, minimum: 0, maximum: 30 }
+# Every parameter_schema property needs a role (W1a). name|item = cosmetic (teacher-editable,
+# never enters solve()); number|choice drive the maths and are not cosmetically editable.
+param_roles:
+  form:   { role: choice }
+  kind:   { role: choice }
+  letter: { role: choice }
+  items:  { role: choice }
+  thing:  { role: choice }
+  a:      { role: number }
+  b:      { role: number }
+  c:      { role: number }
+story_templates:
+  - stem: null
+    text: "{question_text}"
+solution_template:
+  steps:
+    - text: "{step1}"
+      expr: null                          # expressions in the letter, not numbers
+    - text: "{step2}"
+      expr: null
+marking_scheme:
+  - { mark: 1, type: M, description: "Correct expression for one step of the story, in terms of the letter." }
+  - { mark: 1, type: A, description: "Correct expression, simplified." }
+answer:
+  type: expression
+  unit: ""

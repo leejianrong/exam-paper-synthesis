@@ -29,6 +29,13 @@ places the answer evenly in the options, printed by the same LaTeX path as the a
 listed by coefficient (the π part, then the number), as real papers list them. A pure-π answer
 whose number cannot be varied gets four π parts instead.
 
+An answer in terms of a letter (``2y + 9``, ``$(6p + 6)``, ``4k``: EXA-197) converts as well: the
+answer and the solver's three best expression slips (adding instead of subtracting, ``n + 5``
+written ``5n``, the bracket multiplied out on one term only), each in the same letter with a
+whole, positive letter part, then generic near misses. They print in a seeded order: sorted by
+the letter part, an ``n + 5`` answer (no smaller letter part exists) would nearly always come
+first.
+
 Pure and deterministic: the same ``(obj, seed)`` gives the same options in the same order.
 ``document.verify_snapshot`` re-solves the blueprint and checks the correct option's text
 equals the proven answer, so a converted question stays engine-proven.
@@ -45,12 +52,19 @@ from typing import Any
 
 from .blueprints.registry import get_solver
 from .errors import EditNotApplicable
-from .expression import check_expression_consistency, in_terms_of_pi, pi_parts, to_latex
+from .expression import (
+    check_expression_consistency,
+    in_terms_of_pi,
+    letter_parts,
+    linear,
+    pi_parts,
+    to_latex,
+)
 from .units import printed_unit
 
 LABELS = ("1", "2", "3", "4")  # PSLE Booklet A numbers its options (1)–(4)
 NUMERIC = ("integer", "decimal", "quantity")
-CONVERTIBLE = (*NUMERIC, "fraction", "expression")  # an expression: in terms of π only
+CONVERTIBLE = (*NUMERIC, "fraction", "expression")  # an expression: aπ + b, or an + b
 
 _OPS = {
     ast.Add: operator.add,
@@ -81,15 +95,19 @@ def _eval(expr: str) -> Fraction | None:
 
 
 def convertible(obj: dict) -> bool:
-    """A generated, single-part question with a numeric answer, or one in terms of π."""
+    """A generated, single-part question with a numeric answer, or one in terms of π or of a
+    letter."""
     parts = obj["question"]["parts"]
     if obj.get("source_type") != "generated" or len(parts) != 1:
         return False
     answer = parts[0]["answer"]
     if answer.get("type") == "expression":
         parts_ = pi_parts(answer)
+        if parts_ is None:  # in terms of a letter: a whole, positive letter part (EXA-197)
+            letter = letter_parts(answer)
+            return letter is not None and _whole_letter(letter[1:], letter[1:])
         # a constant-only expression has no π part to build the grid from
-        return parts_ is not None and parts_[0] > 0
+        return parts_[0] > 0
     return answer.get("type") in CONVERTIBLE
 
 
@@ -220,22 +238,43 @@ def pi_key_prints(k: tuple[Fraction, Fraction], answer: tuple[Fraction, Fraction
     return k != answer and k[1] >= 0 and answer[0] / 20 <= k[0] <= answer[0] * 20 and k[0] > 0
 
 
-def expression_slip_prints(slip: dict, answer: dict) -> bool:
-    """A solver's expression slip prints as an option: a well-formed answer in terms of π, in
-    the answer's unit, and (:func:`pi_key_prints`) fair against it."""
-    k, a = pi_parts(slip), pi_parts(answer)
+def _whole_letter(k: tuple[Fraction, Fraction], answer: tuple[Fraction, Fraction]) -> bool:
+    """Whether an option ``(letter part, number)`` is fair against an answer in terms of a
+    letter: whole numbers (``0.5n`` is not how a pupil writes it), a positive letter part
+    within 20 times of the answer's."""
     return (
-        k is not None
-        and a is not None
-        and (slip.get("unit") or "") == (answer.get("unit") or "")
-        and all(check_expression_consistency(slip).values())
-        and pi_key_prints(k, a)
+        k[0].denominator == 1
+        and k[1].denominator == 1
+        and k[0] > 0
+        and answer[0] / 20 <= k[0] <= answer[0] * 20
+    )
+
+
+def expression_slip_prints(slip: dict, answer: dict) -> bool:
+    """A solver's expression slip prints as an option: a well-formed expression in the
+    answer's unit, not the answer, and fair against it: in terms of π
+    (:func:`pi_key_prints`), or of the answer's letter (:func:`_whole_letter`)."""
+    if (slip.get("unit") or "") != (answer.get("unit") or "") or not all(
+        check_expression_consistency(slip).values()
+    ):
+        return False
+    k, a = pi_parts(slip), pi_parts(answer)
+    if a is not None:
+        return k is not None and pi_key_prints(k, a)
+    lk, la = letter_parts(slip), letter_parts(answer)
+    return (
+        lk is not None
+        and la is not None
+        and lk[0] == la[0]
+        and lk[1:] != la[1:]
+        and _whole_letter(lk[1:], la[1:])
     )
 
 
 def expression_wrong_answers(obj: dict) -> list[tuple[dict, str]]:
-    """The solver's common wrong answers to an answer in terms of π: ``(expression, why)``
-    pairs, best first, kept only when they print (:func:`expression_slip_prints`)."""
+    """The solver's common wrong answers to an answer in terms of π or of a letter:
+    ``(expression, why)`` pairs, best first, kept only when they print
+    (:func:`expression_slip_prints`)."""
     answer = obj["question"]["parts"][0]["answer"]
     return [
         (e, why)
@@ -465,11 +504,40 @@ def _pi_options(obj: dict, answer: dict, rng: random.Random) -> list[tuple[dict,
     ]
 
 
+def _letter_options(obj: dict, answer: dict) -> list[tuple[dict, str]]:
+    """The three wrong options to an answer ``an + b`` with their reasons: the solver's slips,
+    best first, then near misses of either part; never two that print alike, and never two
+    the answer sits exactly between (``3y - 15``, ``3y - 5``, ``3y + 5``)."""
+    letter_ = letter_parts(answer)
+    assert letter_ is not None
+    letter, a, b = letter_
+    unit = answer.get("unit") or ""
+    seen = {answer_text(answer)}
+    out: list[tuple[dict, str]] = []
+    generic = [
+        (linear(letter, a + da, b + db, unit), "a near miss")
+        for da, db in ((0, 1), (1, 0), (0, -1), (-1, 0), (0, 2), (2, 0), (0, -2), (1, 1))
+    ]
+    chosen: list[tuple[Fraction, Fraction]] = []
+    for e, why in [*expression_wrong_answers(obj), *generic]:
+        text, k = answer_text(e), letter_parts(e)
+        if text in seen or k is None or not expression_slip_prints(e, answer):
+            continue
+        mirror = (2 * a - k[1], 2 * b - k[2])  # the option that would put the answer midway
+        if mirror in chosen:
+            continue
+        seen.add(text)
+        chosen.append(k[1:])
+        out.append((e, why))
+    return out[: len(LABELS) - 1]
+
+
 def to_mcq(obj: dict, seed: int) -> dict:
     """A four-option multiple-choice copy of ``obj`` (see the module docstring)."""
     if not convertible(obj):
         raise EditNotApplicable(
-            "to-mcq", "only a generated question with a numeric answer or one in terms of π"
+            "to-mcq",
+            "only a generated question with a numeric answer or one in terms of π or a letter",
         )
     if obj.get("validation", {}).get("checks", {}).get("representation") == "decimals":
         raise EditNotApplicable("to-mcq", "not a question shown in decimals")
@@ -478,6 +546,11 @@ def to_mcq(obj: dict, seed: int) -> dict:
     answer = part["answer"]
     correct_text = answer_text(answer)
     rng = random.Random(f"mcq|{obj['id']}|{seed}")
+    if answer["type"] == "expression" and pi_parts(answer) is None:  # in terms of a letter
+        letter_wrong = _letter_options(obj, answer)
+        texts = [correct_text, *(answer_text(e) for e, _ in letter_wrong)]
+        rng.shuffle(texts)
+        return _with_options(out, texts, correct_text, {answer_text(e): w for e, w in letter_wrong})
     if answer["type"] == "expression":  # in terms of π: the 2 × 2 grid
         wrong = _pi_options(obj, answer, rng)
         keys = {answer_text(e): pi_parts(e) or (0, 0) for e, _ in [(answer, ""), *wrong]}

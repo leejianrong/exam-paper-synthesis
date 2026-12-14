@@ -33,6 +33,18 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
 ### Added
 
+- **Algebra answered in terms of a letter** (EXA-197). Four P6 Algebra blueprints, on no
+  ladder, whose answer is an `expression` in one letter (`n + 5`, `$(7p + 15)`,
+  `(4n + 10) cm`): `algebra_in_terms` (1 mark: someone has d more, d fewer or d times as many
+  things, years or dollars), `algebra_simplify` (1 mark: collect like terms, `3y + 7 - y + 2`),
+  `algebra_terms_story` (2 marks: the cost of two kinds of items, the sum of consecutive whole or
+  even numbers, a box after some are taken out and some put in, a father's age in some years)
+  and `algebra_terms_figure` (2 marks: the perimeter or area of a rectangle, or the perimeter of
+  an isosceles triangle, with sides in terms of the letter, figure drawn). Multiple choice now
+  converts an answer in terms of a letter (`mcq.to_mcq`): the answer and the solver's three best
+  slips, in a seeded order, never with the answer exactly between two options. The invariant
+  test replays each printed story at several values of the letter. Goldens await the owner's
+  check.
 - **Upload text for every short.** `make_short.py` writes a `.txt` beside each video with a
   YouTube Shorts title (never the answer) and a description with the question, the link and
   hashtags (`shorts_plan.upload_text`).

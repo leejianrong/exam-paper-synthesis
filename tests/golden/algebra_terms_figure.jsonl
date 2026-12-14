@@ -1,0 +1,3 @@
+{"params": {"shape": "rect_perimeter", "letter": "n", "a": 1, "b": 5, "c": 1}, "expected": {"answer": {"type": "expression", "terms": [{"coefficient": 4, "symbol": "n"}, {"coefficient": 10, "symbol": null}], "unit": "cm"}, "total_marks": 2}}
+{"params": {"shape": "triangle_perimeter", "letter": "k", "a": 2, "b": 6, "c": 1}, "expected": {"answer": {"type": "expression", "terms": [{"coefficient": 5, "symbol": "k"}, {"coefficient": 12, "symbol": null}], "unit": "cm"}, "total_marks": 2}}
+{"params": {"shape": "rect_area", "letter": "n", "a": 2, "b": 7, "c": 2}, "expected": {"answer": {"type": "expression", "terms": [{"coefficient": 4, "symbol": "n"}, {"coefficient": 14, "symbol": null}], "unit": "cm^2"}, "total_marks": 2}}
