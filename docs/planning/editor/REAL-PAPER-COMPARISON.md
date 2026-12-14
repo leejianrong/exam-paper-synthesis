@@ -220,7 +220,8 @@ Since EXA-200 the generator weights each topic by its real mean (`paper.REAL_TOP
 per paper so light topics still get their turn in a lone paper. In an exam set a topic is full
 at its target rounded (was 3 for every topic), ranked below the rung rule. A paper takes one
 multi-part question a topic while a stand-in or another topic fits, so a P6 Section B has 9
-multi-part questions and 3 stand-ins (was 11 and none; real sections have 8–10), and Money,
+multi-part questions and 3 stand-ins (was 11 and none; real sections have 8–10; 9 and 3 or 10 and 2
+since EXA-217 added the P6 pattern question), and Money,
 whose two P6 multi-part blueprints both used to go in, has 1 a set. Mean questions per topic, seeds 1–60, before and after
 (a "set" is Booklet A + Booklet B + Paper 2 made by `generate_set`; "alone" is the same three
 papers made one at a time). P5 has no real sets: its targets are the P6 means shared over the
@@ -483,10 +484,12 @@ such items. (Since EXA-158 it prints ticked tables: the `tick_table` answer.)
    `pattern` figure (schema 1.18.0) drawing Figures 1 to 3 (or 4) of sticks, dots and lines or
    tiles; `pattern_figure` (P5, 1 mark), `pattern_general` (P5, 2), `pattern_reverse` (P6, 2), and
    the multi-part `pattern_structured` (a table to complete, a far figure, which figure has N;
-   4 marks) and `pattern_tiles_structured` (grey round white tiles; 4 marks). Not yet: the
-   multi-part ones are P5, so a generated P6 Section B has none (the P6 multi-part pool is
-   exactly its 45 marks; adding one needs the generator to pick multi-part questions that fill
-   the section exactly); patterns that grow by a changing amount (squares of dots, staircases).
+   4 marks) and `pattern_tiles_structured` (grey round white tiles; 4 marks). Since EXA-217
+   `pattern_structured` goes in a P6 Paper 2 too (its YAML `paper_levels: [P5, P6]`), and the
+   generator picks the multi-part questions so the stand-ins can make up Section B's 45 marks
+   exactly: a P6 Section B has 9 or 10 multi-part questions and 3- or 4-mark stand-ins, 12 questions
+   in all (was always 9 and 3, some stand-ins 2 marks). Not yet:
+   patterns that grow by a changing amount (squares of dots, staircases).
    - Rods, dots and lines, tiling; often with a table to complete. Real: 5 questions, mostly 3–5-mark
      Section B items.
 10. ~~**Algebra "in terms of" answers.**~~ Done in EXA-197: `algebra_in_terms` and

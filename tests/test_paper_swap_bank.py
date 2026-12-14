@@ -101,7 +101,7 @@ def test_a_generated_bank_question_never_repeats_a_blueprint_of_the_paper(paper)
     ("template", "seed", "kept", "other"),
     [
         ("p2", 1, "excess_shortage_structured", "whole_numbers_hard"),
-        ("p2", 13, "money_change", "decimals_hard"),
+        ("p2", 51, "money_change", "decimals_hard"),  # a seed whose Paper 2 has it
     ],
 )
 def test_a_bank_question_never_overlaps_a_blueprint_of_the_paper(template, seed, kept, other):
@@ -117,6 +117,38 @@ def test_a_bank_question_never_overlaps_a_blueprint_of_the_paper(template, seed,
         assert bank_options(doc, q["attrs"]["block_id"], [obj]) == []
         with pytest.raises(SwapNotPossible):
             swap_from_bank(doc, q["attrs"]["block_id"], obj)
+
+
+def test_a_multipart_question_goes_only_in_the_papers_its_blueprint_may_fill():
+    """EXA-217: a P5 multi-part bank question stays out of a P6 Section B, as the generator keeps
+    it out, unless its blueprint's ``paper_levels`` names P6 (``pattern_structured``)."""
+    doc, _ = generate_paper("p2", "P6", 1)
+    pattern = next(
+        q
+        for q in _questions(doc)
+        if q["attrs"]["question"]["blueprint_code"] == "pattern_structured"
+    )
+    bid = pattern["attrs"]["block_id"]
+    tiles = generate("pattern_tiles_structured", 11)  # P5 only, 4 marks like the pattern question
+    tiles["id"] = "generated:bank-tiles"
+    assert bank_options(doc, bid, [tiles]) == []
+    with pytest.raises(SwapNotPossible, match="only in a P5 paper"):
+        swap_from_bank(doc, bid, tiles)
+    other = generate("pattern_structured", 12)  # P5 too, but a P6 paper may take it
+    other["id"] = "generated:bank-pattern"
+    assert bank_options(doc, bid, [other]) == [other]
+    swap_from_bank(doc, bid, other)
+    # a P5 paper still takes the tiles question
+    p5, _ = generate_paper("p2", "P5", 1)
+    four = next(
+        q
+        for q in _questions(p5)
+        if q["attrs"]["slot"]["marks"] == 4
+        and q["attrs"]["question"]["blueprint_code"]
+        not in ("pattern_tiles_structured", "pattern_structured")
+        and len(q["attrs"]["question"]["question"]["parts"]) > 1
+    )
+    assert bank_options(p5, four["attrs"]["block_id"], [tiles]) == [tiles]
 
 
 def test_overlaps_must_name_known_blueprints():

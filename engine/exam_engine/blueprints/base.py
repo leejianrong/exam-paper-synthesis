@@ -182,6 +182,10 @@ class BlueprintSpec:
     # Blueprints that ask the same problem, so a paper never has both (EXA-195); read both
     # ways by ``paper.overlapping``.
     overlaps: list[str] = field(default_factory=list)
+    # Levels of paper that may use this blueprint (EXA-217), when not the default: a single-part
+    # blueprint goes in papers of its level and above, a multi-part one only of its own level.
+    # Read by ``paper.candidates``; it never changes the question's ``syllabus.level``.
+    paper_levels: list[str] = field(default_factory=list)
     _extra: dict = field(default_factory=dict)
 
     @property
@@ -225,6 +229,7 @@ class BlueprintSpec:
             "parts",
             "figure_in_stem",
             "overlaps",
+            "paper_levels",
         }
         parts = data.get("parts") or []
         return cls(
@@ -243,6 +248,7 @@ class BlueprintSpec:
             parts=parts,
             figure_in_stem=bool(data.get("figure_in_stem")),
             overlaps=_overlap_list(data.get("overlaps")),
+            paper_levels=list(data.get("paper_levels") or []),
             _extra={k: v for k, v in data.items() if k not in known},
         )
 
@@ -265,6 +271,20 @@ def check_overlaps(code: str, spec: BlueprintSpec, known: set[str]) -> list[str]
             errors.append(f"{code}: overlaps lists the blueprint itself")
         elif other not in known:
             errors.append(f"{code}: overlaps names an unknown blueprint {other!r}")
+    return errors
+
+
+PAPER_LEVELS = ("P5", "P6")
+
+
+def check_paper_levels(code: str, spec: BlueprintSpec) -> list[str]:
+    """Problems with a blueprint's ``paper_levels`` (EXA-217): known levels, its own included."""
+    errors = []
+    for level in spec.paper_levels:
+        if level not in PAPER_LEVELS:
+            errors.append(f"{code}: paper_levels names an unknown level {level!r}")
+    if spec.paper_levels and spec.syllabus.get("level") not in spec.paper_levels:
+        errors.append(f"{code}: paper_levels leaves out the blueprint's own level")
     return errors
 
 

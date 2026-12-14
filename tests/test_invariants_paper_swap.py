@@ -44,6 +44,7 @@ def _meta() -> dict[str, dict]:
             "parts": len(d.get("parts") or []) or 1,  # P8c multi-part blueprints
             "rung": d["cognitive"]["difficulty"],
             "overlaps": set(d.get("overlaps") or []),  # EXA-195
+            "paper_levels": set(d.get("paper_levels") or []),  # EXA-217
             # every type its answers can have (EXA-155: a list when some are in terms of π)
             "answer_types": set(
                 (d.get("answer") or {}).get("types") or [(d.get("answer") or {}).get("type")]
@@ -375,17 +376,22 @@ def test_regenerate_with_everything_unlocked_gives_a_new_paper(paper_seed):
     doc, _ = generate_paper("p2", "P6", paper_seed)
     for seed in (1, 2, 99):
         new, report = regenerate_unlocked(doc, "P6", seed)
-        # 5 short, 9 multi-part, 3 stand-ins
+        # 5 short and 12 in Section B, multi-part or 3-4-mark stand-ins (EXA-217)
         assert report["kept"] == 0 and report["replaced"] == 17
         assert json.dumps(new) != json.dumps(doc)
         _check_rules(new, "P6", f"p2 {paper_seed} regenerate {seed}")
-        # P8c: like the generator, Section B takes a multi-part question of every topic again,
-        # one a topic (EXA-200; the bigger slots choose first, or a 5-mark slot had to repeat)
+        # P8c: like the generator, Section B takes at least 9 multi-part questions again, one a
+        # topic (EXA-200, EXA-217; the bigger slots choose first, or a 5-mark slot had to repeat)
         assert _one_multipart_a_topic(new), (paper_seed, seed)
 
 
-# a P6 paper takes P6 multi-part questions only (EXA-117)
-MULTIPART = sorted(c for c, m in META.items() if m["parts"] > 1 and m["level"] == "P6")
+# a P6 paper takes P6 multi-part questions only (EXA-117), and those whose YAML lets a P6 paper
+# have them (EXA-217: pattern_structured)
+MULTIPART = sorted(
+    c
+    for c, m in META.items()
+    if m["parts"] > 1 and (m["level"] == "P6" or "P6" in m["paper_levels"])
+)
 
 
 def _multipart_in(doc) -> list[str]:
@@ -393,9 +399,10 @@ def _multipart_in(doc) -> list[str]:
 
 
 def _one_multipart_a_topic(doc) -> bool:
-    """EXA-200: one multi-part question of each topic the level has them for, as generated."""
+    """EXA-200: one multi-part question a topic, of at least 9 of the 10 topics P6 has them for
+    (EXA-217: a floor, so a 5-mark one can come in), as generated."""
     topics = [META[c]["topic"] for c in _multipart_in(doc)]
-    return len(topics) == len(set(topics)) == len({META[c]["topic"] for c in MULTIPART})
+    return len(topics) == len(set(topics)) >= 9
 
 
 @pytest.mark.parametrize("seed", range(1, 13))
@@ -711,7 +718,7 @@ def test_an_overlapping_blueprint_never_joins_the_paper_through_a_swap_or_regene
     by regenerating (EXA-195, EXA-218, EXA-196)."""
     assert other in META[kept]["overlaps"] and kept in META[other]["overlaps"]
     checked = 0
-    for seed in range(1, 21):
+    for seed in range(1, 61):  # money_change is a rare stand-in: one P5 Paper 2 in 60 has it
         doc, _ = generate_paper(template, "P5", seed)
         blocks = _blocks(doc)
         i = next((i for i, n in enumerate(blocks) if _code(n) == kept), None)

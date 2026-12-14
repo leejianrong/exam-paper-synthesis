@@ -240,7 +240,7 @@ in generation (the engine stays deterministic).
 - **What it fills now.** P6 Paper 2 Section B: 12 questions, 45 / 45 marks = the three
   multi-part (4 + 5 + 5) and nine single-part stand-ins (five 3-mark, four 4-mark). A P5 paper
   is unchanged (all three are P6). Since EXA-143 (five more multi-part) and EXA-154 (the topic
-  cap, below) a P6 Section B has 8 multi-part questions and 4 stand-ins; 9 and 3 since the angles one (EXA-150).
+  cap, below) a P6 Section B has 8 multi-part questions and 4 stand-ins; 9 and 3 since the angles one (EXA-150); 9 and 3 or 10 and 2 since EXA-217 (below).
 
 ## P8c polish (EXA-123, 2026-11-15)
 
@@ -494,7 +494,7 @@ in generation (the engine stays deterministic).
   (`paper.set_topic_cap`), and ranked *below* the rung rule, so a light topic's small cap never
   costs a slot its rung. Lone papers are weighted too, and a paper takes one multi-part
   question a topic while a stand-in or another topic fits (a P6 Section B: 9 multi-part and 3
-  stand-ins). See REAL-PAPER-COMPARISON.md 2c.
+  stand-ins; since EXA-217 9 and 3 or 10 and 2). See REAL-PAPER-COMPARISON.md 2c.
 - **Fill order** (`paper.set_fill_order`). The set is filled biggest slots first: Paper 2,
   Booklet B, then Booklet A (printed order unchanged). Paper 2's 3–5-mark slots need the scarce
   hard and medium blueprints, so they choose while every topic is free; Booklet A's 1-mark slots
@@ -591,3 +591,52 @@ in generation (the engine stays deterministic).
   that needed a generated P5 placeholder now make one by replacing a question.
 - **Goldens** `tests/golden/{tap_tank,savings,garden_path}_structured.jsonl`, 3 each, picked
   from seeds; a person checks them.
+
+## Section B fills exactly (EXA-217)
+
+- **Why.** The P6 multi-part pool came to exactly one Section B (45 marks), so a P6 copy of
+  `pattern_structured` was held back: picking multi-part questions greedily, topic by topic
+  while they fit, could leave a 1-mark hole no stand-in fills (stand-ins are 2 marks or more),
+  or, when nothing but multi-part questions is left, a placeholder.
+- **Choice** (`paper._Filler.pick_multiparts`, `paper._exact_choice`). The topics are ranked as
+  before (a full topic last, then `topic_priority`, seeded ties), each topic's blueprints in
+  seeded order, at most one a topic, and the overlaps rule still holds. A dynamic programme
+  over the topics (reachable marks and question counts, at most 46 x 13 pairs) finds the best
+  outcome, in this order: marks left that the unused stand-ins can make up exactly
+  (`paper._stand_in_sums`, a subset-sum over the pool); a section of the real paper's 12
+  questions; the fewest stand-ins under 3 marks (real Section Bs have only 3-, 4- and 5-mark
+  questions); at least 9 multi-part questions (`paper.MULTIPART_FLOOR`: a floor, not a
+  maximum, so a 5-mark Ratio or Money question can come in; a pool that can't reach 9 falls
+  back to the most it can); with no completable choice, the fewest marks left. The stand-in
+  sums count as if every multi-part candidate's
+  topic is taken (one stand-in fewer under the cap of two, none that overlaps a candidate).
+  Section A's 2-mark questions are chosen later and may still take one; Section B then plans
+  again from what is left (nearest sum, a second multi-part question, then a placeholder).
+  Walking the ranked topics, each takes its first blueprint that still
+  allows that best outcome, else none, so the order of preference decides among equals, as the
+  greedy pick did. The "second multi-part question of a topic before a placeholder" fallback
+  chooses the same way, so with no stand-ins left the multi-part questions make up the marks
+  exactly where they can.
+- **Level rule.** A blueprint's YAML may list `paper_levels` (the levels of paper that may use
+  it; it must include its own). `pattern_structured` has `[P5, P6]`; every other multi-part
+  blueprint still goes only in papers of its own level. The question keeps `syllabus.level` P5.
+  A bank question made from a blueprint follows the same rule (`paper_swap._bank_refusal`), so a
+  P5 multi-part bank question stays out of a P6 Section B.
+- **Regenerate unlocked** keeps its Kuhn matching: there every slot keeps its marks, so the
+  section's total is exact whatever the matching, and the maximum matching already gives as
+  many structured slots as possible a multi-part question, one a topic.
+- **Effect** (P6 Paper 2 Section B, seeds 1–100 alone; seeds 1–60 in sets in brackets): 9
+  multi-part questions and 3 stand-ins in 66 (34) papers, 10 and 2 in 34 (26), always 12
+  questions (17 in all) and no stand-in under 3 marks: 3+3+3 61 (31), 3+3 34 (26), 3+3+4 5 (3).
+  On main it was 9 and 3 every time, stand-ins 3+3+3 30, 2+3+3 27, 3+3+4 22, 2+2+3 21 (48% with
+  a 2-mark one). Papers with each multi-part blueprint, now (main): `fraction_remainder`,
+  `geometry_angle`, `lcm_packs` 100 (100), `tariff_gst` 97 (100), `tank_graph` 98 (100),
+  `pattern_structured` 89 (new), `speed` 78 (100), `age_difference` 77 (52), `volume` 72
+  (100), `equal_number_amount` 57 (49), `supposition` 43 (51), `ratio_structured` 23 (48). A
+  5-mark Ratio or Money question takes a 9-question section that leaves out another topic
+  (usually Volume or Speed); `ratio_structured` with `supposition_structured` (5 + 5) leaves
+  6–8 marks for three stand-ins, so it would need a 2-mark one or only 8 multi-part questions,
+  and never comes. P5 is unchanged in counts (6 multi-part, 8 stand-ins, 19 questions), though
+  seeds give different papers (the random stream changed). Topic balance is unchanged (sum of
+  distances from the targets 7.89 a set on main, 7.82 now), and 60 P6 sets take the same time
+  (about 6 s).

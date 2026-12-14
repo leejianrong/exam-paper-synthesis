@@ -33,6 +33,22 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
 ### Added
 
+- **A P6 Paper 2 has the multi-part pattern question, and Section B fills exactly** (EXA-217).
+  The generator chose Section B's multi-part questions topic by topic while they fit, which
+  could leave a 1-mark hole no stand-in fills; that is why `pattern_structured` stayed P5. It
+  now chooses them together (`paper._exact_choice`, a dynamic programme over the topics, not a
+  search over subsets): still one a topic, the overlaps rule and the topic order kept, so that
+  the unused stand-ins make up the rest exactly, the section has its real 12 questions, no
+  stand-in is under 3 marks (real Section Bs have none) and at least 9 are multi-part (a floor,
+  not a maximum, so a 5-mark Ratio or Money question can come in). A blueprint's YAML may now
+  widen the papers that use it (`paper_levels`), and `pattern_structured` lists P5 and P6; a
+  bank question from a blueprint goes only where the generator would put it. Over seeds 1–100
+  a P6 Section B has 9 multi-part questions and 3 stand-ins (66%) or 10 and 2 (34%), stand-ins
+  3+3+3, 3+3 or 3+3+4 (was 9 and 3 every time, 48% with a 2-mark stand-in); still 17
+  questions, and every P6 multi-part blueprint appears (`ratio_structured` least, in 23% of
+  papers). P5 is unchanged at 6 and 8 (19 questions), though a seed now gives a different
+  paper. Topic balance and generation time are unchanged (60 P6 sets in about 6 s).
+
 - **Seven more 1-mark Booklet A questions** (EXA-196), all P5 and on no difficulty ladder:
   `whole_numbers_numerals` (numerals ↔ words, with the zero slips as wrong options),
   `whole_numbers_place_value` and `decimals_place_value` (the value of a digit, or the digit in a
