@@ -118,7 +118,8 @@ def _join(groups: list[int]) -> int:
 
 def numeral_slips(n: int) -> list[tuple[int, str]]:
     """Wrong numerals for ``n`` with the slip behind each, best first, distinct: the groups
-    written side by side, a zero moved in one group, then zeros moved in two groups."""
+    written side by side, a zero moved in one group, then zeros moved in two groups (keeping
+    the number of digits)."""
     groups = _groups(n)
     names = ["millions", "thousands", "ones"][-len(groups) :]
     out: list[tuple[int, str]] = []
@@ -135,9 +136,10 @@ def numeral_slips(n: int) -> list[tuple[int, str]]:
         changed = [*groups[:i], moved, *groups[i + 1 :]]
         out.append((_join(changed), f"put a zero in the wrong place in the {names[i]}"))
     for (i, a), (j, b) in itertools.combinations(moves, 2):
-        if i != j:
-            changed = list(groups)
-            changed[i], changed[j] = a, b
+        changed = list(groups)
+        changed[i], changed[j] = a, b
+        # same number of digits: 6 070 040 as 6 007 004, never 808 007 as 88 070
+        if i != j and len(str(_join(changed))) == len(str(n)):
             why = f"put zeros in the wrong places in the {names[i]} and the {names[j]}"
             out.append((_join(changed), why))
     seen = {n}
@@ -162,6 +164,12 @@ def hubs(values: list[int]) -> list[int]:
     return [v for v in values if all(_groups_apart(v, w) == 1 for w in values if w != v)]
 
 
+def most_central(values: list[int]) -> list[int]:
+    """The options differing from the others in the fewest groups in all."""
+    far = {v: sum(_groups_apart(v, w) for w in values) for v in values}
+    return [v for v in values if far[v] == min(far.values())]
+
+
 def numeral_wrong_options(n: int, below: int) -> list[tuple[int, str]]:
     """The three wrong options: no option the only hub (the answer least of all), ``below``
     of them smaller than the answer when the slips allow (options print in order of size),
@@ -172,7 +180,8 @@ def numeral_wrong_options(n: int, below: int) -> list[tuple[int, str]]:
         values = [n, *(slips[k][0] for k in trio)]
         h = hubs(values)
         score = (
-            2 if h == [n] else int(len(h) == 1),  # no lone hub, least of all the answer
+            # no lone hub, least of all the answer; nor the answer alone nearest the others
+            2 if h == [n] or most_central(values) == [n] else int(len(h) == 1),
             abs(sum(slips[k][0] < n for k in trio) - below),
             sum(trio),
         )
@@ -219,9 +228,15 @@ class WholeNumbersNumeralsSolver:
             }
             if not (self._ok(params) and sum(f"{g:03d}".count("0") for g in gs) >= 2):
                 continue
-            # numbers whose slips put the answer where ``below`` asks, so its place is even
+            # numbers whose slips put the answer where ``below`` asks, so its place is even,
+            # and leave it neither the lone hub nor alone nearest the other options
             wrong = numeral_wrong_options(n, below)
-            if sum(v < n for v, _ in wrong) == below:
+            values = [n, *(v for v, _ in wrong)]
+            if (
+                sum(v < n for v, _ in wrong) == below
+                and hubs(values) != [n]
+                and most_central(values) != [n]
+            ):
                 return params
 
     @staticmethod

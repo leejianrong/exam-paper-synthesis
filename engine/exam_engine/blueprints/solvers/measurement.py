@@ -8,8 +8,9 @@
 * ``measurement_order``      — "Arrange 1.2 kg, 1050 g, 1¼ kg and 1 kg 25 g in order, starting
   from the lightest." (EXA-196). The options are the four measurements in four orders, so it
   asks multiple choice itself; the wrong orders come from the classic slips (the units left
-  out, 1 kg 50 g read as 150 g (1 kg taken as 100 g), 1.05 kg as 1 kg 5 g, 1¼ kg as
-  1.4 kg), then the reverse order.
+  out, 1 kg 350 g read as 450 g (1 kg taken as 100 g), 1.05 kg as 1 kg 5 g, 1¼ kg as
+  1.4 kg, or two of these at once), then two neighbours swapped; never the reverse order, and
+  never so that the answer is the one order nearest all the others.
 
 None is on a difficulty ladder (see ``number_sense``): each is one 1-mark skill.
 
@@ -22,6 +23,7 @@ The ``event`` noun (time) is cosmetic (W1a): it appears only in the YAML templat
 
 from __future__ import annotations
 
+import itertools
 import random
 from fractions import Fraction
 
@@ -325,8 +327,8 @@ class MeasurementOrderSolver:
                         whole * 1000
                         + rng.choice([100 * rng.randint(1, 9), 10 * rng.randint(1, 99)])
                     )
-                elif form == "compound":
-                    amounts.append(whole * 1000 + 5 * rng.randint(1, 19))
+                elif form == "compound":  # 1 kg 350 g: read as 450 g, it moves in the order
+                    amounts.append(whole * 1000 + 5 * rng.randint(1, 190))
                 else:  # sometimes just under the whole number: 980 g among the kilograms
                     amounts.append(whole * 1000 + 5 * rng.randint(-30, 120))
             arrangement = [0, 1, 2, 3]
@@ -338,7 +340,9 @@ class MeasurementOrderSolver:
                 "forms": forms,
                 "arrangement": arrangement,
             }
-            if self._ok(params):
+            # the compound amount is not already the least, so reading 1 kg as 100 g moves it
+            compound = amounts[forms.index("compound")]
+            if self._ok(params) and compound > min(amounts):
                 return params
 
     @staticmethod
@@ -347,8 +351,7 @@ class MeasurementOrderSolver:
         return sorted(range(4), key=lambda i: values[i], reverse=params["order"] == "desc")
 
     def orders(self, params: dict) -> list[tuple[list[int], str]]:
-        """The correct order of print positions, then wrong orders with their reasons, best
-        first, each once."""
+        """The correct order of print positions, then three wrong orders with their reasons."""
         amounts, forms = params["amounts"], params["forms"]
         right = self._sorted(params, amounts)
         big, small = (printed_unit(u) for u in PAIRS[ORDER_KINDS[params["kind"]][0]])
@@ -362,24 +365,48 @@ class MeasurementOrderSolver:
                     "compared the numbers without changing them to the same unit",
                 )
             )
-        for i, form in enumerate(forms):
-            wrong = _misread(form, amounts[i])
-            if wrong is None or wrong == amounts[i]:
-                continue
-            values = [wrong if j == i else a for j, a in enumerate(amounts)]
+        slips = [
+            (i, w)
+            for i, f in enumerate(forms)
+            if (w := _misread(f, amounts[i])) is not None and w != amounts[i]
+        ]
+        # one misread, then two at once: 1 kg 350 g as 450 g and 1.05 kg as 1 kg 5 g
+        for pair in [*([s] for s in slips), *itertools.combinations(slips, 2)]:
+            values = list(amounts)
+            for i, w in pair:
+                values[i] = w
             if len(set(values)) == 4:
-                shown = order_text(params["kind"], forms[i], amounts[i])
-                out.append((self._sorted(params, values), f"read {shown} as {wrong} {small}"))
-        out.append((right[::-1], "arranged them the other way round"))
+                read = " and ".join(
+                    f"{order_text(params['kind'], forms[i], amounts[i])} as {w} {small}"
+                    for i, w in pair
+                )
+                out.append((self._sorted(params, values), f"read {read}"))
         for k in range(3):
             swapped = list(right)
             swapped[k], swapped[k + 1] = swapped[k + 1], swapped[k]
             out.append((swapped, "swapped two of them"))
-        kept = [(right, "")]
+        # never the reverse order: the answer and its reverse would stand out as a pair
+        pool: list[tuple[list[int], str]] = []
         for order, why in out:
-            if all(order != k for k, _ in kept):
-                kept.append((order, why))
-        return kept[:4]
+            if order not in (right, right[::-1]) and all(order != k for k, _ in pool):
+                pool.append((order, why))
+
+        def apart(a: list[int], b: list[int]) -> int:  # pairs in a different order
+            at = {x: n for n, x in enumerate(b)}
+            return sum(at[a[m]] > at[a[n]] for m in range(4) for n in range(m + 1, 4))
+
+        def central(trio: tuple[int, ...]) -> bool:
+            """Wrong orders are slips from the right one, so it tends to sit in the middle:
+            is it the one option nearest all the others?"""
+            opts = [right, *(pool[k][0] for k in trio)]
+            far = [sum(apart(o, p) for p in opts) for o in opts]
+            return far.count(min(far)) == 1 and far[0] == min(far)
+
+        trio = min(
+            itertools.combinations(range(min(len(pool), 8)), 3),
+            key=lambda t: (central(t), sum(t)),
+        )
+        return [(right, ""), *(pool[k] for k in trio)]
 
     def _ok(self, params: dict) -> bool:
         amounts, forms = params["amounts"], params["forms"]

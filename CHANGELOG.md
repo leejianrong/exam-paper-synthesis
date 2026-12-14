@@ -44,7 +44,9 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
   `decimals_number_line` ask multiple choice themselves, so they go only in multiple-choice
   slots; numerals print with a space between groups of three (306 040). The numeral and
   timetable options are chosen so the answer sits in each place about a quarter of the time,
-  and no numeral option is the lone one a single group of digits from all the others. The number line is
+  for each kind of timetable question too; no numeral option is the lone one a single group of
+  digits from all the others, and the answer is never alone nearest the others; the ordering
+  options are real slips, never the reverse order. The number line is
   the question, so a saved copy whose figure differs from the engine's loses its verified
   claim, and `set-cosmetic` now also renames the people in a blueprint that asks multiple
   choice itself (its options are re-derived). Each has an invariant test that reads the

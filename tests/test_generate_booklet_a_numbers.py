@@ -150,12 +150,25 @@ def _places(code: str, seeds: range) -> dict[str, float]:
     return {p: got.count(p) / len(got) for p in ("1", "2", "3", "4")}
 
 
-@pytest.mark.parametrize("code", ["whole_numbers_numerals", "bus_timetable"])
-def test_the_answer_is_in_every_place_about_as_often(code):
-    """Options print in order of size (or time), so the slips are chosen to put the answer in
-    each place about a quarter of the time: over 800 seeds each place holds 15-35%."""
-    share = _places(code, range(1, 801))
+def test_the_answer_is_in_every_place_about_as_often():
+    """Options print in order of size, so the slips are chosen to put the answer in each
+    place about a quarter of the time: over 800 seeds each place holds 15-35%."""
+    share = _places("whole_numbers_numerals", range(1, 801))
     assert all(0.15 <= v <= 0.35 for v in share.values()), share
+
+
+def test_the_timetable_answer_is_in_every_place_for_each_question_type():
+    """Options print in time order. Within each question type (how long; the latest bus) the
+    answer is in each place 15-35% of the time, so "the earliest time" or "the longest" is no
+    shortcut; the two types come about equally often."""
+    seen: dict[str, list[str]] = {"duration": [], "latest": []}
+    for seed in range(1, 801):
+        obj = generate("bus_timetable", seed)
+        seen[obj["parameters"]["ask"]].append(obj["question"]["parts"][0]["answer"]["correct"])
+    assert all(0.4 <= len(got) / 800 <= 0.6 for got in seen.values())
+    for ask, got in seen.items():
+        share = {p: got.count(p) / len(got) for p in ("1", "2", "3", "4")}
+        assert all(0.15 <= v <= 0.35 for v in share.values()), (ask, share)
 
 
 def _groups_apart(a: int, b: int) -> int:
@@ -184,3 +197,34 @@ def test_the_answer_is_not_the_option_one_group_from_all_the_others():
             lone_hubs += 1
             hub_right += hubs[0] == answer["correct"]
     assert hub_right <= 0.4 * max(lone_hubs, 1) and hub_right <= 0.1 * len(seeds)
+
+
+def test_the_answer_is_not_the_option_nearest_all_the_others():
+    """A looser shortcut: pick the option that differs from the other three in the fewest
+    groups in all (a guess among ties). It must score at most about 35%."""
+    seeds, score, asked = range(1, 801), 0.0, 0
+    for seed in seeds:
+        answer = generate("whole_numbers_numerals", seed)["question"]["parts"][0]["answer"]
+        texts = {o["label"]: o["text"] for o in answer["options"]}
+        if not texts["1"][0].isdigit():
+            continue  # the options are words
+        asked += 1
+        values = {k: int(t.replace(" ", "")) for k, t in texts.items()}
+        far = {k: sum(_groups_apart(v, w) for w in values.values()) for k, v in values.items()}
+        nearest = [k for k in far if far[k] == min(far.values())]
+        score += (answer["correct"] in nearest) / len(nearest)
+    assert score <= 0.35 * asked, score / asked
+
+
+def test_an_order_and_its_reverse_are_not_a_clue():
+    """Two options that are each other's reverse would tell a pupil the answer is one of them.
+    When such a pair shows, the answer is in it at most half the time."""
+    pairs, in_pair = 0, 0
+    for seed in range(1, 801):
+        answer = generate("measurement_order", seed)["question"]["parts"][0]["answer"]
+        orders = {o["label"]: o["text"].split(", ") for o in answer["options"]}
+        found = [(a, b) for a in orders for b in orders if a < b and orders[a] == orders[b][::-1]]
+        if found:
+            pairs += 1
+            in_pair += any(answer["correct"] in pair for pair in found)
+    assert in_pair <= 0.5 * max(pairs, 1), (in_pair, pairs)

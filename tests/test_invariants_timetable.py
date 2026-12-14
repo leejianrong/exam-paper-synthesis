@@ -56,7 +56,7 @@ def check(obj: dict) -> None:
 
     clock = r"\d{1,2}(?:\.\d\d)? (?:a\.m\.|p\.m\.|noon)"
     took = re.fullmatch(
-        rf"\w[\w ]* took the bus that left ([\w ]+) at ({clock})\.? "
+        rf"\w[\w ]* took the bus that was at ([\w ]+) at ({clock})\.? "
         r"How long did the bus take to reach ([\w ]+)\?",
         text,
     )

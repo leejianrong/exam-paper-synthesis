@@ -4,7 +4,7 @@ The question prints a table (``question.table``, the ``table()`` hook of EXA-148
 down the side, four buses across, the time each bus leaves each stop on the 12-hour clock
 (``9.40 a.m.``, ``12 noon``). It asks one of two things:
 
-* ``duration`` — "Aisha took the bus that left Cedar Park at 9.40 a.m. How long did the bus
+* ``duration`` — "Aisha took the bus that was at Cedar Park at 9.40 a.m. How long did the bus
   take to reach Harbour View?" (minutes, or hours and minutes);
 * ``latest``   — "Ben must reach Harbour View by 10.30 a.m. What is the latest time he can
   leave Cedar Park by bus?"
@@ -62,7 +62,15 @@ class BusTimetableSolver:
     answer's place among the options, listed in time order, varies."""
 
     def sample(self, schema: dict, rng: random.Random) -> dict:
-        below = rng.randint(0, 3)  # drawn once, so every place is as likely
+        # drawn once, before the retries, so a retry can't trade one question type (or stop
+        # pair, or bus) for another that suits ``below`` better: every place is as likely
+        # within each type
+        below = rng.randint(0, 3)
+        ask = rng.choice(["duration", "latest"])
+        frm = rng.choice([0, 0, 1])
+        to = rng.randint(frm + 2, 3) if frm < 2 else 3
+        # "the last bus is in time" is the easy case: keep it the rarer one (about 1 in 8)
+        bus = rng.choices(range(4), weights=[1, 1, 1, 1 if ask == "duration" else 0.4])[0]
         while True:
             stops = rng.sample(STOP_POOL, 4)
             first = 5 * rng.randint(_FIRST // 5, (_LAST - 200) // 5)
@@ -80,13 +88,7 @@ class BusTimetableSolver:
             for s in range(1, 4):  # later stops are reached later, by every bus
                 for b in range(4):
                     times[s][b] = max(times[s][b], times[s - 1][b] + 3)
-            ask = rng.choice(["duration", "latest"])
-            frm = rng.choice([0, 0, 1])
-            to = rng.randint(frm + 2, 3) if frm < 2 else 3
-            bus = rng.randint(0, 3)
             deadline = 0
-            if ask == "latest" and bus == 3 and rng.random() < 0.6:
-                continue  # "the last bus is in time" is the easy case: keep it the rarer one
             if ask == "latest":
                 lo = times[to][bus]
                 hi = times[to][bus + 1] if bus < 3 else lo + 31
@@ -187,15 +189,19 @@ class BusTimetableSolver:
                 (params["deadline"] - (t[to][bus] - t[frm][bus]), "worked back from the deadline"),
                 (t[frm][bus + 2] if bus + 2 < 4 else -1, "took a bus that arrives too late"),
             ]
+            if frm:
+                out.append((t[frm - 1][bus], f"read the time at {params['stops'][frm - 1]}"))
+            out += [(ans + k, "a near miss") for k in (-5, 5, -10, 10, -15)]
         kept = [(ans, "")]
         for v, why in out:
             if v > 0 and all(v != k for k, _ in kept):
                 kept.append((v, why))
         # ``below`` of the three wrong options are earlier (shorter) than the answer when the
         # slips allow, so the answer's place among the options in time order varies
-        real = [c for c in kept[1:] if c[1] != "a near miss"]
-        lower = [c for c in real if c[0] < ans]
-        upper = [c for c in real if c[0] > ans]
+        # (real slips first; a near miss only where the slips run out on that side)
+        ranked = sorted(kept[1:], key=lambda c: c[1] == "a near miss")
+        lower = [c for c in ranked if c[0] < ans]
+        upper = [c for c in ranked if c[0] > ans]
         n = min(params["below"], len(lower))
         picked = lower[:n] + upper[: 3 - n]
         picked += [c for c in kept[1:] if c not in picked][: 3 - len(picked)]
@@ -226,7 +232,7 @@ class BusTimetableSolver:
             else:
                 step = f"From {clock(start)} to {clock(end)} is {duration_text(end - start)}."
             question = (
-                f"took the bus that left {stops[frm]} at {clock(start)}. How long did the bus "
+                f"took the bus that was at {stops[frm]} at {clock(start)}. How long did the bus "
                 f"take to reach {stops[to]}?"
             )
             step1 = f"The {BUSES[bus]} leaves {stops[frm]} at {clock(start)} and reaches "
