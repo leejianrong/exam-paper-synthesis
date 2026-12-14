@@ -57,6 +57,7 @@ Rules (owner's decisions, 2026-11-15):
 from __future__ import annotations
 
 import copy
+import itertools
 import math
 import random
 from dataclasses import dataclass
@@ -353,6 +354,11 @@ def candidates(level: str) -> list[Candidate]:
     return [c for c in _pool() if _allowed(c, level)]
 
 
+def paper_levels_of(code: str) -> tuple[str, ...] | None:
+    """The levels of paper that may use blueprint ``code`` (EXA-217); None if no such one."""
+    return next((c.levels for c in _pool() if c.code == code), None)
+
+
 def _allowed(c: Candidate, level: str) -> bool:
     return level in c.levels
 
@@ -508,7 +514,7 @@ class _Filler:
         ``slots`` questions, at most one a topic, chosen so the section fills exactly (EXA-217):
         the marks they leave must be a sum the unused stand-ins can make (:func:`_stand_in_sums`),
         then as many multi-part questions as possible, then a section nearest ``slots``
-        questions. Among the choices that do that best,
+        questions, then the fewest stand-ins under 3 marks. Among the choices that do that best,
         the one :meth:`pick` would make topic by topic: the topic most under its share first
         (seeded ties), each topic's blueprints in seeded order (:func:`_exact_choice`).
 
@@ -531,7 +537,8 @@ class _Filler:
         for c in options:
             groups.setdefault(c.topic, []).append(c)
         chosen = []
-        for c in _exact_choice(list(groups.values()), target, slots, _stand_in_sums(self, target)):
+        fillable = _stand_in_sums(self, target, options)
+        for c in _exact_choice(list(groups.values()), target, slots, fillable):
             if c.code in self.used:  # two multi-part blueprints that overlap (none today)
                 continue
             self.used |= uses(c.code)
@@ -561,34 +568,66 @@ class _Filler:
         }
 
 
-def _stand_in_sums(f: _Filler, target: int) -> dict[int, set[int]]:
-    """Marks up to ``target`` that unused single-part stand-ins (2 marks or more, of a topic
-    under :data:`TOPIC_CAP`) add up to exactly, each blueprint once, with how many questions
-    can make each; 0 marks always (with none). A subset-sum over the pool, so the work is
-    bounded by pool size x target x questions."""
-    states = {(0, 0)}
+def _stand_in_sums(
+    f: _Filler, target: int, multiparts: list[Candidate]
+) -> dict[int, set[tuple[int, int]]]:
+    """Marks up to ``target`` that unused single-part stand-ins (2 marks or more) add up to
+    exactly, each with every way of making them as (questions, questions under 3 marks); 0
+    marks always (with none). Used before the multi-part questions are chosen, so it counts as
+    if every topic of ``multiparts`` (the candidates) gets one: such a topic takes one stand-in
+    fewer under :data:`TOPIC_CAP`, and no stand-in that overlaps a candidate counts.
+
+    Section A's 2-mark questions are chosen later and may still take a blueprint counted here.
+    Then :func:`_fill_structured` plans again from what is left: the nearest sum below, a
+    second multi-part question of a topic, then a placeholder for the shortfall
+    (``tests/test_invariants_paper.py`` drives that fallback).
+
+    A subset-sum topic by topic (at most :data:`TOPIC_CAP` from one), so the work is bounded
+    by pool size x target x questions, never exponential."""
+    mp_topics = {c.topic for c in multiparts}
+    blocked = set().union(*(uses(c.code) for c in multiparts))
+    by_topic: dict[str, list[int]] = {}
     for c in f.pool:
         if (
             c.code not in f.used
+            and c.code not in blocked
             and c.marks >= _STAND_IN_MIN_MARKS
             and _fits(c, "structured")
-            and f.topics.get(c.topic, 0) < TOPIC_CAP
         ):
-            states |= {(s + c.marks, k + 1) for s, k in states if s + c.marks <= target}
-    out: dict[int, set[int]] = {}
-    for s, k in states:
-        out.setdefault(s, set()).add(k)
+            by_topic.setdefault(c.topic, []).append(c.marks)
+    states = {(0, 0, 0)}  # (marks, questions, questions under 3 marks)
+    for topic, marks in by_topic.items():
+        room = TOPIC_CAP - f.topics.get(topic, 0) - (topic in mp_topics)
+        picks = {
+            (sum(combo), len(combo), sum(m < 3 for m in combo))
+            for r in range(1, max(room, 0) + 1)
+            for combo in itertools.combinations(sorted(marks), r)
+        }
+        states |= {
+            (s + ps, k + pk, small + psmall)
+            for s, k, small in states
+            for ps, pk, psmall in picks
+            if s + ps <= target
+        }
+    out: dict[int, set[tuple[int, int]]] = {}
+    for s, k, small in states:
+        out.setdefault(s, set()).add((k, small))
     return out
 
 
 def _exact_choice(
-    groups: list[list[Candidate]], target: int, slots: int, fillable: dict[int, set[int]]
+    groups: list[list[Candidate]],
+    target: int,
+    slots: int,
+    fillable: dict[int, set[tuple[int, int]]],
 ) -> list[Candidate]:
     """At most one candidate from each group (a topic), groups and their candidates in order of
     preference, at most ``slots`` of them and ``target`` marks (EXA-217). The best choices
-    leave marks the stand-ins can make up (``fillable``: marks -> how many stand-ins can make
-    them), then have the most candidates, then leave the section closest to ``slots``
-    questions in all, as the real paper has; with no choice the stand-ins can complete, the
+    leave marks the stand-ins can make up (``fillable``: marks -> the ways stand-ins make them,
+    as (questions, questions under 3 marks)), then have the most candidates, then leave the
+    section closest to ``slots`` questions in all, as the real paper has, then the fewest
+    stand-ins under 3 marks (a real Section B has only 3-, 4- and 5-mark questions, as
+    :func:`_stand_in_plan` prefers); with no choice the stand-ins can complete, the
     fewest marks left. Of the best, the first in order of preference: walking the groups, the
     first candidate that still lets a best choice be completed, else none from that group.
 
@@ -606,7 +645,7 @@ def _exact_choice(
     def quality(m: int, n: int) -> tuple[int, ...]:
         rest = target - m
         if rest in fillable:
-            return (0, -n, min(abs(n + k - slots) for k in fillable[rest]))
+            return (0, -n, *min((abs(n + k - slots), small) for k, small in fillable[rest]))
         return (1, rest, -n)
 
     def best_from(i: int, m: int, n: int) -> tuple[int, ...]:

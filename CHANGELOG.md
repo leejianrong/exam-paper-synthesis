@@ -39,9 +39,14 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
   now chooses them together (`paper._exact_choice`, a dynamic programme over the topics, not a
   search over subsets): still one a topic, the overlaps rule and the topic order kept, so that
   the unused stand-ins can make up the rest exactly, with as many multi-part questions as
-  possible and the section nearest its 12 slots. A blueprint's YAML may now widen the papers
-  that use it (`paper_levels`), and `pattern_structured` lists P5 and P6. A P6 Section B has 10
-  multi-part questions and 2 stand-ins on every seed (was 9 and 3; still 17 questions); P5 is
+  possible, the section nearest its 12 slots and the fewest stand-ins under 3 marks (real
+  Section Bs have none). A blueprint's YAML may now widen the papers that use it
+  (`paper_levels`), and `pattern_structured` lists P5 and P6; a bank question from a blueprint
+  goes only where the generator would put it. A P6 Section B has 10 multi-part questions and two
+  3-mark stand-ins on every seed (was 9 multi-part and 3 stand-ins, 48% of them with a 2-mark
+  one; still 17 questions). The Ratio and Money multi-part questions are then always the 3- and
+  4-mark ones: `ratio_structured` and `supposition_structured` (5 marks each) come into a P6
+  Paper 2 only by a swap. P5 is
   unchanged at 6 and 8 (19 questions), though a seed now gives a different paper. Topic balance
   and generation time are unchanged (60 P6 sets in about 6 s, before and after).
 

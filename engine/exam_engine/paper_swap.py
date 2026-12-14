@@ -71,6 +71,7 @@ from .paper import (
     _fits,
     as_slot_question,
     candidates,
+    paper_levels_of,
     rung_shortfall,
     topic_priority,
     topic_starts,
@@ -455,7 +456,8 @@ def _reviewed(obj: dict) -> bool:
 
 def _bank_refusal(blocks: list[dict], idx: int, slot: dict, obj: dict, level: str) -> str | None:
     """Why the bank question ``obj`` can't take the place of ``blocks[idx]`` (None: it can).
-    The paper's rules hold: the slot's marks and kind, nothing above the paper's level, no
+    The paper's rules hold: the slot's marks and kind, nothing above the paper's level (nor a
+    generated question its blueprint keeps out of this level of paper, EXA-217), no
     question (or blueprint, or two that overlap) twice."""
     in_paper = {
         n["attrs"]["question"]["id"]
@@ -473,6 +475,13 @@ def _bank_refusal(blocks: list[dict], idx: int, slot: dict, obj: dict, level: st
     obj_level = obj.get("syllabus", {}).get("level")
     if obj_level in LEVELS and LEVELS.index(obj_level) > LEVELS.index(level):
         return f"That is a {obj_level} question and this is a {level} paper."
+    # a generated question goes only in the papers its blueprint may fill (EXA-217: a P5
+    # multi-part question stays out of a P6 paper unless its YAML paper_levels names P6)
+    levels = paper_levels_of(code) if code else None
+    if levels is not None and level not in levels:
+        return (
+            f"That question goes only in a {' or '.join(levels)} paper, and this is a {level} one."
+        )
     parts = q["parts"]
     choice = [(p.get("answer") or {}).get("type") == "choice" for p in parts]
     kind = slot["kind"]

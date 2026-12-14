@@ -374,12 +374,10 @@ def test_regenerating_a_paper_2_keeps_two_questions_a_topic_at_most(level):
 @pytest.mark.parametrize("paper_seed", range(1, 11))
 def test_regenerate_with_everything_unlocked_gives_a_new_paper(paper_seed):
     doc, _ = generate_paper("p2", "P6", paper_seed)
-    questions = sum(1 for n in _blocks(doc) if _is_q(n))
-    # 5 short, 10 multi-part, and 1 or 2 stand-ins for the 3-6 marks they leave (EXA-217)
-    assert questions in (16, 17), (paper_seed, questions)
     for seed in (1, 2, 99):
         new, report = regenerate_unlocked(doc, "P6", seed)
-        assert report["kept"] == 0 and report["replaced"] == questions
+        # 5 short, 10 multi-part, 2 stand-ins (EXA-217)
+        assert report["kept"] == 0 and report["replaced"] == 17
         assert json.dumps(new) != json.dumps(doc)
         _check_rules(new, "P6", f"p2 {paper_seed} regenerate {seed}")
         # P8c: like the generator, Section B takes a multi-part question of every topic again,

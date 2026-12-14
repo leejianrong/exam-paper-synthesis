@@ -604,8 +604,12 @@ in generation (the engine stays deterministic).
   over the topics (reachable marks and question counts, at most 46 x 13 pairs) finds the best
   outcome: first, marks left that the unused stand-ins can make up exactly
   (`paper._stand_in_sums`, a subset-sum over the pool); then the most multi-part questions; then
-  a section whose question count is nearest the real paper's slots (12); with no such choice,
-  the fewest marks left. Walking the ranked topics, each takes its first blueprint that still
+  a section whose question count is nearest the real paper's slots (12); then the fewest
+  stand-ins under 3 marks (real Section Bs have only 3-, 4- and 5-mark questions); with no
+  such choice, the fewest marks left. The stand-in sums count as if every multi-part candidate's
+  topic is taken (one stand-in fewer under the cap of two, none that overlaps a candidate).
+  Section A's 2-mark questions are chosen later and may still take one; Section B then plans
+  again from what is left (nearest sum, a second multi-part question, then a placeholder). Walking the ranked topics, each takes its first blueprint that still
   allows that best outcome, else none, so the order of preference decides among equals, as the
   greedy pick did. The "second multi-part question of a topic before a placeholder" fallback
   chooses the same way, so with no stand-ins left the multi-part questions make up the marks
@@ -613,13 +617,17 @@ in generation (the engine stays deterministic).
 - **Level rule.** A blueprint's YAML may list `paper_levels` (the levels of paper that may use
   it; it must include its own). `pattern_structured` has `[P5, P6]`; every other multi-part
   blueprint still goes only in papers of its own level. The question keeps `syllabus.level` P5.
+  A bank question made from a blueprint follows the same rule (`paper_swap._bank_refusal`), so a
+  P5 multi-part bank question stays out of a P6 Section B.
 - **Regenerate unlocked** keeps its Kuhn matching: there every slot keeps its marks, so the
   section's total is exact whatever the matching, and the maximum matching already gives as
   many structured slots as possible a multi-part question, one a topic.
-- **Effect** (seeds 1–60, P6 sets): Paper 2 Section B has 10 multi-part questions and 2 stand-ins
-  on every seed (was 9 and 3), 17 questions as before; the 5 + 5 pair (`ratio_structured` with
-  `supposition_structured`) is never taken together, since it leaves 3 marks for one stand-in
-  and an 11-question section. P5 is unchanged in counts (6 multi-part, 8 stand-ins, 19
+- **Effect** (seeds 1–60, P6 sets; 1–100 alone): Paper 2 Section B has 10 multi-part questions
+  and two 3-mark stand-ins on every seed (was 9 and 3, the stand-ins 2+2+3 21%, 2+3+3 27%, 3+3+3
+  30%, 3+3+4 22% alone), 17 questions as before. Only `age_difference_structured` (Ratio, 3) with
+  `equal_number_amount_structured` (Money, 4) leaves 6 marks for 3 + 3, so those two are always
+  the Ratio and Money questions; `ratio_structured` and `supposition_structured` (5 marks each)
+  now reach a P6 Paper 2 only by a swap. P5 is unchanged in counts (6 multi-part, 8 stand-ins, 19
   questions), though seeds give different papers (the random stream changed). Topic balance
   is unchanged (Patterns 1.47 a set either way: the Paper 2 question takes the place of a
   single-part one). 60 P6 sets take the same time as before (about 6 s).
