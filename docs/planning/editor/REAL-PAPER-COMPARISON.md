@@ -203,7 +203,7 @@ How the marks are split across parts:
 | **Measurement & conversion** (scales, ruler, estimate, ℓ/mℓ, kg/g, ordering) | 3 | 3 | 3 | 2 | 2.8 | 0 | **none** |
 | **Time** (durations, timetables, start/end times) | 0 | 2 | 1 | 1 | 1.0 | 0 | **none** |
 | Patterns / sequences (rods, dots and lines, tiling, general term) | 1 | 0 | 3 | 1 | 1.3 | 0 | yes since EXA-194 (a `pattern` figure, five blueprints; multi-part at P5 only) |
-| **Money heuristics** (supposition, coins, equal number/amount, LCM packs, excess-shortage) | 1 | 2 | 5 | 4 | 3.0 | 0 | **none** (except `whole_numbers_hard`) |
+| Money heuristics (supposition, coins, equal number/amount, LCM packs, excess-shortage) | 1 | 2 | 5 | 4 | 3.0 | 0 | partial: multi-part heuristics (EXA-143, EXA-117) and, since EXA-218, single-part coins, change, pack savings and least cost (`money_*`); excess-shortage is the multi-part `excess_shortage_structured` (EXA-195, under Whole Numbers) |
 | Placeholder (unfilled) | – | – | – | – | – | 2 | |
 | **Total** | 47 | 47 | 47 | 47 | 47 | 47 | |
 
@@ -262,6 +262,15 @@ Booklet A. Single-part questions below the rung their marks ask for, over 40 set
 The remaining gaps are content: Money, Measurement, Statistics (Charts) and Fractions sit
 under their real means because there are too few blueprints to give them more (Money's
 heuristics are multi-part, one a paper).
+
+Since EXA-218 Money also has four single-part blueprints on a Money ladder (`money_coins`,
+P5 1 mark; `money_change` and `money_unit_price`, P5 2 marks; `money_least_cost`, P6 3 marks).
+Money per set, seeds 1–60: P6 set 1.0 → 3.2 (real 3.0), P6 papers alone 1.0 → 3.4; P5 set
+1.0 → 4.3 (target 3.4: the small P5 pool takes the 2-mark Money rungs once other topics are
+full). The P6 set's distance from its targets went 8.5 → 6.1, the P5 set's 13.8 → 9.9
+(re-measured with EXA-195's blueprints; the table above is EXA-200's). `money_change` lists
+`overlaps: [decimals_hard]` (both ask what is left of a note after buying), so no paper has
+both; before that they shared a P5 Paper 2 in 18 of 60 sets.
 
 ## 3. Question style
 
@@ -390,8 +399,10 @@ such items. (Since EXA-158 it prints ticked tables: the `tick_table` answer.)
 1. ~~**Multi-part blueprints for P2 Section B built on real heuristics.** About 7 more are needed to reach
    8–10 per paper.~~ Five done in #224 (EXA-143): supposition, fraction of a remainder with a unit
    cost, LCM packs with a budget, ages (constant difference), equal number vs equal amount; a P6
-   Section B now has 8 multi-part questions (was 3). Not yet built: excess and shortage with
-   fractions, constant-total transfers.
+   Section B now has 8 multi-part questions (was 3). EXA-195 added two P5 ones: excess and
+   shortage with whole numbers (`excess_shortage_structured`) and a constant-total transfer
+   whose lead turns round (`transfer_structured`). Not yet built: excess and shortage with
+   fractions.
    - Candidates: supposition / coins with an equal count (3 parts); equal number vs equal amount at two
      prices; fraction of a remainder linked to unit costs; excess and shortage with fractions;
      constant-difference / constant-total transfers; LCM packs of m and n with a budget.

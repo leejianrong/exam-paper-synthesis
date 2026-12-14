@@ -341,6 +341,10 @@ def _rebuild(source: dict, params: dict) -> dict:
 def _set_cosmetic(source: dict, seed: int | None, changes: Mapping[str, object]) -> dict:
     """Change person names / item nouns, then re-solve (W1a). Nothing is string-substituted."""
     params = cosmetic.merge_changes(source["blueprint_code"], source["parameters"], changes)
+    hook = getattr(get_solver(source["blueprint_code"]), "cosmetic_problem", None)
+    problem = hook(params) if hook else None
+    if problem:  # an item that doesn't suit the question's numbers (EXA-218)
+        raise EditNotApplicable(cosmetic.OP, problem)
     return _rebuild(source, params)
 
 

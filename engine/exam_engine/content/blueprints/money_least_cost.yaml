@@ -1,0 +1,54 @@
+code: money_least_cost
+syllabus:
+  level: P6
+  strand: "Measurement"
+  topic: "Money"
+  subtopic: "The least cost of exactly N items sold in two pack sizes"
+  skill_codes: ["MONEY.LEAST.COST"]     # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: hard
+  cognitive_level: non_routine_heuristic
+  difficulty_levers: ["Hidden structure", "Reasoning depth"]
+marks: 3
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [name, template, small, big, small_price, big_price, total]
+  properties:
+    name:
+      type: string
+    template: { type: string, enum: [balls, buns, drinks, muffins, pencils] }
+    small: { type: integer, minimum: 2, maximum: 6 }           # items in the small pack
+    big: { type: integer, enum: [6, 8, 10, 12] }               # items in the big pack
+    small_price: { type: integer, minimum: 40, maximum: 2400 } # cents
+    big_price: { type: integer, minimum: 80, maximum: 4800 }   # cents
+    total: { type: integer, minimum: 12, maximum: 40 }         # items wanted, exactly
+# Every parameter_schema property needs a role (W1a). name|item = cosmetic (teacher-editable,
+# never enters solve()); number|choice drive the maths and are not cosmetically editable.
+param_roles:
+  name:        { role: name }
+  template:    { role: choice }
+  small:       { role: number }
+  big:         { role: number }
+  small_price: { role: number }
+  big_price:   { role: number }
+  total:       { role: number }
+# The solver builds the number-bearing fragments; the name is interleaved here only.
+story_templates:
+  - stem: null
+    text: "{s1}{name}{s2}{name}{s3}"
+solution_template:
+  steps:
+    - text: "{step1}"
+      expr: "{expr1}"
+    - text: "{step2}"
+      expr: "{expr2}"
+    - text: "{step3}"
+      expr: "{expr3}"
+marking_scheme:
+  - { mark: 1, type: M, description: "Price of one item in each pack, to see which pack is cheaper." }
+  - { mark: 1, type: M, description: "The most of the cheaper packs that still make exactly the number wanted." }
+  - { mark: 1, type: A, description: "Correct least amount, with the $ unit and 2 decimal places." }
+answer:
+  type: decimal
+  unit: "$"

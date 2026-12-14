@@ -1,0 +1,3 @@
+{"params": {"name": "Nadia", "template": "buns", "small": 3, "big": 12, "small_price": 315, "big_price": 720, "total": 27}, "expected": {"answer": {"type": "decimal", "value": 17.55, "dp": 2, "unit": "$"}, "total_marks": 3}}
+{"params": {"name": "Jun Wei", "template": "balls", "small": 2, "big": 8, "small_price": 500, "big_price": 1840, "total": 28}, "expected": {"answer": {"type": "decimal", "value": 65.2, "dp": 2, "unit": "$"}, "total_marks": 3}}
+{"params": {"name": "Kai Xin", "template": "drinks", "small": 2, "big": 6, "small_price": 250, "big_price": 510, "total": 14}, "expected": {"answer": {"type": "decimal", "value": 12.7, "dp": 2, "unit": "$"}, "total_marks": 3}}

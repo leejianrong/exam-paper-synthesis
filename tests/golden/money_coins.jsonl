@@ -1,0 +1,3 @@
+{"params": {"name": "Mei Ling", "kind": "how_many", "coins": [10], "counts": [50]}, "expected": {"answer": {"type": "integer", "value": 50, "unit": ""}, "total_marks": 1}}
+{"params": {"name": "Nadia", "kind": "total", "coins": [100, 20, 10], "counts": [6, 6, 5]}, "expected": {"answer": {"type": "decimal", "value": 7.7, "dp": 2, "unit": "$"}, "total_marks": 1}}
+{"params": {"name": "Arjun", "kind": "how_many", "coins": [20], "counts": [8]}, "expected": {"answer": {"type": "integer", "value": 8, "unit": ""}, "total_marks": 1}}
