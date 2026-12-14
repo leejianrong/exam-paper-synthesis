@@ -220,8 +220,8 @@ Since EXA-200 the generator weights each topic by its real mean (`paper.REAL_TOP
 per paper so light topics still get their turn in a lone paper. In an exam set a topic is full
 at its target rounded (was 3 for every topic), ranked below the rung rule. A paper takes one
 multi-part question a topic while a stand-in or another topic fits, so a P6 Section B has 9
-multi-part questions and 3 stand-ins (was 11 and none; real sections have 8–10; 10 and 2 since
-EXA-217 added the P6 pattern question), and Money,
+multi-part questions and 3 stand-ins (was 11 and none; real sections have 8–10; 9 and 3 or 10 and 2
+since EXA-217 added the P6 pattern question), and Money,
 whose two P6 multi-part blueprints both used to go in, has 1 a set. Mean questions per topic, seeds 1–60, before and after
 (a "set" is Booklet A + Booklet B + Paper 2 made by `generate_set`; "alone" is the same three
 papers made one at a time). P5 has no real sets: its targets are the P6 means shared over the
@@ -487,7 +487,8 @@ such items. (Since EXA-158 it prints ticked tables: the `tick_table` answer.)
    4 marks) and `pattern_tiles_structured` (grey round white tiles; 4 marks). Since EXA-217
    `pattern_structured` goes in a P6 Paper 2 too (its YAML `paper_levels: [P5, P6]`), and the
    generator picks the multi-part questions so the stand-ins can make up Section B's 45 marks
-   exactly: a P6 Section B has 10 multi-part questions and two 3-mark stand-ins (was 9 and 3). Not yet:
+   exactly: a P6 Section B has 9 or 10 multi-part questions and 3- or 4-mark stand-ins, 12 questions
+   in all (was always 9 and 3, some stand-ins 2 marks). Not yet:
    patterns that grow by a changing amount (squares of dots, staircases).
    - Rods, dots and lines, tiling; often with a table to complete. Real: 5 questions, mostly 3–5-mark
      Section B items.

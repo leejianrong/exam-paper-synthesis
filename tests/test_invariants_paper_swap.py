@@ -376,12 +376,12 @@ def test_regenerate_with_everything_unlocked_gives_a_new_paper(paper_seed):
     doc, _ = generate_paper("p2", "P6", paper_seed)
     for seed in (1, 2, 99):
         new, report = regenerate_unlocked(doc, "P6", seed)
-        # 5 short, 10 multi-part, 2 stand-ins (EXA-217)
+        # 5 short and 12 in Section B, multi-part or 3-4-mark stand-ins (EXA-217)
         assert report["kept"] == 0 and report["replaced"] == 17
         assert json.dumps(new) != json.dumps(doc)
         _check_rules(new, "P6", f"p2 {paper_seed} regenerate {seed}")
-        # P8c: like the generator, Section B takes a multi-part question of every topic again,
-        # one a topic (EXA-200; the bigger slots choose first, or a 5-mark slot had to repeat)
+        # P8c: like the generator, Section B takes at least 9 multi-part questions again, one a
+        # topic (EXA-200, EXA-217; the bigger slots choose first, or a 5-mark slot had to repeat)
         assert _one_multipart_a_topic(new), (paper_seed, seed)
 
 
@@ -399,9 +399,10 @@ def _multipart_in(doc) -> list[str]:
 
 
 def _one_multipart_a_topic(doc) -> bool:
-    """EXA-200: one multi-part question of each topic the level has them for, as generated."""
+    """EXA-200: one multi-part question a topic, of at least 9 of the 10 topics P6 has them for
+    (EXA-217: a floor, so a 5-mark one can come in), as generated."""
     topics = [META[c]["topic"] for c in _multipart_in(doc)]
-    return len(topics) == len(set(topics)) == len({META[c]["topic"] for c in MULTIPART})
+    return len(topics) == len(set(topics)) >= 9
 
 
 @pytest.mark.parametrize("seed", range(1, 13))

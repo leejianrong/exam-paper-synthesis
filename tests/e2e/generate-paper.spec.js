@@ -14,10 +14,10 @@ test('generate a P6 Paper 2: a full paper with a cover, sections at their target
   const id = page.url().split('/docs/')[1]
 
   await expect(page.getByTestId('generate-report')).toContainText('Filled 17 of 17 questions')
-  // Section B: 10 multi-part questions, one a topic (EXA-200), chosen so 2 single-part
-  // stand-ins make up the 45 marks (EXA-217)
+  // Section B: 12 questions, 9 or 10 of them multi-part, one a topic (EXA-200), chosen so 3-
+  // or 4-mark single-part stand-ins make up the 45 marks (EXA-217); the seed is random
   await expect(page.getByTestId('generate-report')).toContainText(
-    'Section B has 10 multi-part questions; 2 single-part questions stand in for the rest.',
+    /Section B has (9 multi-part questions; 3|10 multi-part questions; 2) single-part questions stand in for the rest\./,
   )
   await expect(page.locator('.cover-block')).toHaveCount(1)
   await expect(page.locator('.cover-block .cover-line').last()).toContainText('Primary 6 · Mathematics')

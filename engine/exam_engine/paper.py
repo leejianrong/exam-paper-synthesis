@@ -18,8 +18,9 @@ Rules (owner's decisions, 2026-11-15):
 - Each section's marks equal its target, counting placeholders.
 - A ``structured`` section first takes real **multi-part** questions (P8c blueprints with
   ``parts``), each at most once and one a topic (EXA-200), chosen together so the stand-ins
-  can make up the rest of its marks target exactly, then as many as possible, then the
-  section nearest the real paper's slot count (EXA-217, :func:`_exact_choice`). The rest of
+  can make up the rest of its marks target exactly, then a section of the real paper's slot
+  count, then no stand-in under 3 marks, then at least :data:`MULTIPART_FLOOR` multi-part
+  questions (EXA-217, :func:`_exact_choice`). The rest of
   the target is filled with single-part **stand-ins** of 2 marks or more whose marks add up to
   it; the slot count may then differ from the real paper's. When no stand-in fits, second
   multi-part questions of topics come before any placeholder, chosen the same way; any
@@ -82,6 +83,7 @@ SUBJECT = "Mathematics"
 _LEVEL_NAMES = {"P5": "Primary 5", "P6": "Primary 6"}
 _STAND_IN_MIN_MARKS = 2  # a 1-mark question doesn't belong in a structured section
 _PLACEHOLDER_CHUNK = (3, 5)  # stand-in shortfall is split into placeholders of this size
+MULTIPART_FLOOR = 9  # EXA-217: real Section Bs have 8-10 multi-part questions of 12
 TOPIC_CAP = 2  # EXA-154: a stand-in or a swap never gives a topic more questions in one paper
 
 
@@ -509,12 +511,15 @@ class _Filler:
         self.topics[best.topic] = self.topics.get(best.topic, 0) + 1
         return best
 
-    def pick_multiparts(self, target: int, slots: int, repeat: bool = False) -> list[Candidate]:
+    def pick_multiparts(
+        self, target: int, slots: int, repeat: bool = False, floor: int = 0
+    ) -> list[Candidate]:
         """Unused multi-part blueprints for a structured section of ``target`` marks and
         ``slots`` questions, at most one a topic, chosen so the section fills exactly (EXA-217):
         the marks they leave must be a sum the unused stand-ins can make (:func:`_stand_in_sums`),
-        then as many multi-part questions as possible, then a section nearest ``slots``
-        questions, then the fewest stand-ins under 3 marks. Among the choices that do that best,
+        then a section nearest ``slots`` questions, then the fewest stand-ins under 3 marks,
+        then at least ``floor`` multi-part questions (:data:`MULTIPART_FLOOR` for a section's
+        first choice). Among the choices that do that best,
         the one :meth:`pick` would make topic by topic: the topic most under its share first
         (seeded ties), each topic's blueprints in seeded order (:func:`_exact_choice`).
 
@@ -538,7 +543,7 @@ class _Filler:
             groups.setdefault(c.topic, []).append(c)
         chosen = []
         fillable = _stand_in_sums(self, target, options)
-        for c in _exact_choice(list(groups.values()), target, slots, fillable):
+        for c in _exact_choice(list(groups.values()), target, slots, fillable, floor):
             if c.code in self.used:  # two multi-part blueprints that overlap (none today)
                 continue
             self.used |= uses(c.code)
@@ -620,16 +625,24 @@ def _exact_choice(
     target: int,
     slots: int,
     fillable: dict[int, set[tuple[int, int]]],
+    floor: int = 0,
 ) -> list[Candidate]:
     """At most one candidate from each group (a topic), groups and their candidates in order of
-    preference, at most ``slots`` of them and ``target`` marks (EXA-217). The best choices
-    leave marks the stand-ins can make up (``fillable``: marks -> the ways stand-ins make them,
-    as (questions, questions under 3 marks)), then have the most candidates, then leave the
-    section closest to ``slots`` questions in all, as the real paper has, then the fewest
-    stand-ins under 3 marks (a real Section B has only 3-, 4- and 5-mark questions, as
-    :func:`_stand_in_plan` prefers); with no choice the stand-ins can complete, the
-    fewest marks left. Of the best, the first in order of preference: walking the groups, the
-    first candidate that still lets a best choice be completed, else none from that group.
+    preference, at most ``slots`` of them and ``target`` marks (EXA-217). The best choices, in
+    this order:
+
+    1. leave marks the stand-ins can make up (``fillable``: marks -> the ways stand-ins make
+       them, as (questions, questions under 3 marks));
+    2. leave the section closest to ``slots`` questions in all, as the real paper has;
+    3. need the fewest stand-ins under 3 marks (a real Section B has only 3-, 4- and 5-mark
+       questions, as :func:`_stand_in_plan` prefers);
+    4. have at least ``floor`` candidates, or as close to it as any completable choice gets:
+       a floor, not a maximum, so a section may take fewer multi-part questions where that
+       lets a 5-mark one in.
+
+    With no choice the stand-ins can complete, the fewest marks left, then the most candidates.
+    Of the best, the first in order of preference: walking the groups, the first candidate that
+    still lets a best choice be completed, else none from that group.
 
     A dynamic programme over the groups: ``reach[i]`` is every (marks, count) the groups from
     ``i`` on can add, at most (target + 1) x (slots + 1) pairs, so the work is groups x
@@ -641,11 +654,14 @@ def _exact_choice(
             reach[i] |= {
                 (m + c.marks, n + 1) for m, n in reach[i + 1] if m + c.marks <= target and n < slots
             }
+    # the floor no completable choice reaches falls back to the most one does
+    floor = min(floor, max((n for m, n in reach[0] if target - m in fillable), default=0))
 
     def quality(m: int, n: int) -> tuple[int, ...]:
         rest = target - m
         if rest in fillable:
-            return (0, -n, *min((abs(n + k - slots), small) for k, small in fillable[rest]))
+            dist, small = min((abs(n + k - slots), small) for k, small in fillable[rest])
+            return (0, dist, small, max(0, floor - n))
         return (1, rest, -n)
 
     def best_from(i: int, m: int, n: int) -> tuple[int, ...]:
@@ -749,7 +765,7 @@ def _pick_multiparts(f: _Filler, section: dict) -> list[dict]:
     n_slots = sum(s["count"] for s in section["slots"])
     return [
         f.question(mp, {"marks": mp.marks, "kind": "structured"})
-        for mp in f.pick_multiparts(section["marks_target"], n_slots)
+        for mp in f.pick_multiparts(section["marks_target"], n_slots, floor=MULTIPART_FLOOR)
     ]
 
 

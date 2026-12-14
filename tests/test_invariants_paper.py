@@ -285,20 +285,25 @@ def test_generated_papers_keep_every_rule(code, level):
                             assert n["attrs"]["slot"]["stand_in"] is True, where
                             assert _marks(n) >= 2, where
                 assert [_marks(n) for n in nodes] == sorted(_marks(n) for n in nodes), where
-                # one multi-part question of every topic the level has them for (EXA-200: a
-                # second of a topic gives way to a stand-in; today's fit in any Section B)
+                # one multi-part question a topic (EXA-200: a second of a topic gives way to a
+                # stand-in; today's fit in any Section B). P5 takes every topic it has them for;
+                # P6 at least 9 of its 10 (EXA-217: a floor, so a 5-mark one can come in)
                 mp_topics = [META[c]["topic"] for c in multipart]
                 assert len(mp_topics) == len(set(mp_topics)), (where, multipart)
-                assert set(mp_topics) == {META[c]["topic"] for c in MULTIPART[level]}, where
+                all_topics = {META[c]["topic"] for c in MULTIPART[level]}
+                if level == "P5":
+                    assert set(mp_topics) == all_topics, where
+                else:
+                    assert set(mp_topics) <= all_topics and len(mp_topics) >= 9, (where, multipart)
                 rep = next(s for s in report["sections"] if s["title"] == sec["title"])
                 assert rep["multipart"] == len(multipart), where
                 assert rep["stand_ins"] == rep["filled"] - len(multipart), where
                 if level == "P6":
-                    # EXA-217: 10 multi-part questions (one a topic, pattern_structured among
-                    # them) leave 6 marks, made up by two 3-mark stand-ins: 12 questions, as the
-                    # real paper, and none under 3 marks (real Section Bs have none)
+                    # EXA-217: 12 questions, as the real paper (so 17 in all), and no stand-in
+                    # under 3 marks (real Section Bs have none); the 45 marks are checked above
                     stand_ins = [_marks(n) for n in nodes if n["attrs"]["slot"].get("stand_in")]
-                    assert (len(multipart), stand_ins) == (10, [3, 3]), (where, stand_ins)
+                    assert len(nodes) == 12 and len(_questions(doc)) == 17, where
+                    assert min(stand_ins, default=3) >= 3, (where, stand_ins)
             else:
                 # multi-part blueprints never go in short-answer or MCQ sections
                 for n in nodes:
@@ -541,12 +546,15 @@ def test_what_todays_content_fills():
     assert fill("p1_booklet_a", "P5") == (15, 0)  # 13 one-mark at P5 (cubes_count, EXA-147)
     assert fill("p1_booklet_b", "P6") == (15, 0)
     assert fill("p1_booklet_b", "P5") == (15, 0)  # all 10 P5 two-mark mediums (EXA-147, 148, 154)
-    # Section B: 10 multi-part, one a topic (12 blueprints, pattern_structured among them since
-    # EXA-217, but Ratio and Money have two each: EXA-200), 39 marks, and two 3-mark stand-ins
-    # (every seed: test_generated_papers_keep_every_rule)
+    # Section B: 9 or 10 multi-part, one a topic (12 blueprints, pattern_structured among them
+    # since EXA-217, but Ratio and Money have two each: EXA-200), and 3-mark or 4-mark stand-ins
+    # to 12 questions (every seed: test_generated_papers_keep_every_rule)
     assert fill("p2", "P6") == (17, 0)
     _, r = generate_paper("p2", "P6", 1)
-    assert [(s["multipart"], s["stand_ins"]) for s in r["sections"]] == [(0, 0), (10, 2)]
+    assert [(s["multipart"], s["stand_ins"]) for s in r["sections"]] in (
+        [(0, 0), (9, 3)],
+        [(0, 0), (10, 2)],
+    )
     # Section B: 6 P5 multi-part questions, one a topic (the 3 of EXA-117, one of the two
     # Patterns ones, EXA-194, and the Whole Numbers and Ratio ones of EXA-195) + 8 stand-ins,
     # no placeholder
@@ -609,6 +617,20 @@ def test_one_multipart_question_a_topic_while_anything_else_fits(level):
         assert len(topics) == len(set(topics)), Counter(topics)
 
 
+def test_every_p6_multipart_blueprint_reaches_a_paper_2():
+    """EXA-217: the 9-question floor (not a maximum) lets a 5-mark Ratio or Money question in, so
+    over the seeds every P6 multi-part blueprint is in some Paper 2, alone and in sets."""
+    papers = [generate_paper("p2", "P6", s)[0] for s in SEEDS]
+    papers += [ps[TEMPLATES.index("p2")][0] for ps in _sets("P6").values()]
+    seen = Counter(
+        n["attrs"]["question"]["blueprint_code"]
+        for doc in papers
+        for n in _questions(doc)
+        if n["type"] == "templatedQuestion"
+    )
+    assert {c: seen[c] for c in MULTIPART["P6"] if seen[c] < 3} == {}
+
+
 def test_a_second_multipart_question_of_a_topic_beats_a_placeholder(monkeypatch):
     """When nothing else fits (no single-part blueprint of 2 marks or more is left to stand in),
     a second multi-part question of a topic fills the marks rather than a placeholder, and the
@@ -638,8 +660,9 @@ def test_a_second_multipart_question_of_a_topic_beats_a_placeholder(monkeypatch)
 def test_multipart_questions_are_chosen_to_fill_the_section_exactly():
     """EXA-217: taking the topics in order of preference while they fit can leave a 1-mark hole
     no stand-in fills (3, then 4 does not fit 6, then 2: 5 of 6). The choice looks ahead and
-    skips the first topic for 4 + 2. Among choices the stand-ins can complete: the most
-    multi-part questions, then a section nearest its slot count, then the order of preference.
+    skips the first topic for 4 + 2. Among choices the stand-ins can complete: a section nearest
+    its slot count, then the fewest stand-ins under 3 marks, then at least ``floor`` multi-part
+    questions (or as many as any completable choice has), then the order of preference.
     """
     from exam_engine.paper import Candidate, _exact_choice
 
@@ -665,6 +688,14 @@ def test_multipart_questions_are_chosen_to_fill_the_section_exactly():
     assert pick([[mp("a", 5)], [mp("b", 4)]], 6, 3, none) == ["a"]
     # one a topic: a topic's second blueprint is never taken alongside its first
     assert pick([[mp("a", 3), mp("a2", 3)]], 6, 3, none) == ["a"]
+    # the floor: one 6-mark question and two stand-ins, or two 4-mark questions and one; both
+    # make 3 questions with no 2-marker, so the order of preference decides, unless a floor of
+    # 2 does; a floor no choice reaches falls back to the most one does
+    six = [[mp("p", 6)], [mp("q", 4)], [mp("r", 4)]]
+    stand = {**none, 6: {(2, 0)}, 4: {(1, 0)}}
+    assert pick(six, 12, 3, stand) == ["p"]
+    assert [c.code for c in _exact_choice(six, 12, 3, stand, floor=2)] == ["q", "r"]
+    assert [c.code for c in _exact_choice(six, 12, 3, stand, floor=9)] == ["q", "r"]
 
 
 def test_stand_in_sums_leave_room_for_the_multipart_questions():
@@ -690,27 +721,31 @@ def test_stand_in_sums_leave_room_for_the_multipart_questions():
 
 
 def test_stand_ins_counted_on_can_be_taken_later_and_the_section_still_fills():
-    """EXA-217: Section A is filled after the multi-part questions are chosen and may take a
-    stand-in the choice counted on. Section B then plans again from what is left: here every
-    3-mark single-part blueprint is gone, and 2-, 4- and 5-mark stand-ins (or a second
-    multi-part question of a topic) still make up the 45 marks, with no placeholder."""
+    """EXA-217: Section A is filled after the multi-part questions are chosen and takes 2-mark
+    blueprints the choice may have counted on. Section B avoids 2-mark stand-ins, so even with
+    every 2-mark one gone it fills as planned, with no placeholder. When stand-ins it counted on
+    are gone (here, every 3-mark one), it plans again from what is left: other stand-ins, a
+    second multi-part question of a topic, and only then a placeholder for what no question
+    makes up; the section keeps its 45 marks either way."""
     from exam_engine import paper
 
     template = paper.paper_template("p2")
     section = template["sections"][1]
-    for seed in range(1, 11):
+
+    def fill(seed, gone_marks):
         f = paper._Filler(template, "P6", seed)
         multiparts = paper._pick_multiparts(f, section)
-        f.used |= {c.code for c in f.pool if c.marks == 3 and c.kind == "constructed"}
+        f.used |= {c.code for c in f.pool if c.marks == gone_marks and c.kind == "constructed"}
         report = {k: 0 for k in ("filled", "multipart", "stand_ins", "placeholders")}
         report |= {"placeholder_marks": 0, "blueprints": []}
         blocks = paper._fill_structured(f, section, report, multiparts)
         assert sum(b["attrs"]["slot"]["marks"] for b in blocks) == 45, seed
-        assert report["placeholders"] == 0, (seed, report)
-        assert all(
-            b["attrs"]["slot"]["marks"] != 3 or not b["attrs"]["slot"].get("stand_in")
-            for b in blocks
-        ), seed
+        return report
+
+    for seed in range(1, 11):
+        assert fill(seed, 2)["placeholders"] == 0, seed
+        report = fill(seed, 3)
+        assert report["placeholder_marks"] <= 5, (seed, report)
 
 
 def test_paper_levels_must_name_known_levels_including_its_own():
