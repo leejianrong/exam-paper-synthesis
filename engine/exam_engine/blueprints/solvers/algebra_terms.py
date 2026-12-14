@@ -483,17 +483,19 @@ class AlgebraTermsStorySolver:
         else:
             if kind == "father_later":
                 pairs = [
-                    (a, a * b, f"added {b} before multiplying by {a}"),
                     (a, -b, "went back instead of forward"),
-                    (a + 1, b, f"added the boy's {x} as well"),
                     (a, 0, f"left out the {b} years"),
+                    (1, b, f"gave the boy's age in {b} years' time"),
+                    (a + 1, b, f"added the boy's {x} as well"),
+                    (a, a * b, f"added {b} before multiplying by {a}"),
                 ]
             elif kind == "father_ago":
                 pairs = [
-                    (a, -a * b, f"took {b} away before multiplying by {a}"),
                     (a, b, "went forward instead of back"),
-                    (a + 1, -b, f"added the boy's {x} as well"),
                     (a, 0, f"left out the {b} years"),
+                    (1, -b, f"gave the boy's age {b} years ago"),
+                    (a + 1, -b, f"added the boy's {x} as well"),
+                    (a, -a * b, f"took {b} away before multiplying by {a}"),
                 ]
             else:
                 pairs = [
@@ -618,12 +620,13 @@ class AlgebraTermsFigureSolver:
             pairs = [
                 (a * c, b, f"did not multiply {b} by {c}"),
                 (a, b * c, f"did not multiply {_term(a, x)} by {c}"),
-                (2 * a, 2 * (b + c), "found the perimeter"),
                 (a * c + b * c, 0, "added the number to the letter terms"),
                 (a, b, f"did not multiply by {c}"),
                 (a * c, b + c, f"added {c} to {b} instead of multiplying"),
                 (a + c, b * c, f"added {c} to the {x} term instead of multiplying"),
             ]
+            if 2 * a != a * c and 2 * (b + c) != b * c:  # the perimeter differs in both parts
+                pairs.append((2 * a, 2 * (b + c), "found the perimeter"))
         else:
             pairs = [
                 (a + c, b, "counted the equal sides once"),

@@ -358,6 +358,21 @@ def _stem_numbers(text: str) -> set[Fraction]:
     return {Fraction(int(v)) for v in re.findall(r"\d+", text)}
 
 
+def _kept_chance(printed: Callable, mine: Fraction, values: list[Fraction]) -> float:
+    """For "keep the options whose part is in the question, then take the smallest other part":
+    how much of the other part's chance the rule keeps, over the sides the seed may choose (the
+    grid's first wrong part on each). Both the answer's part and the wrong one in the question,
+    or neither: all four options stay, a tie of two (1/2). Only the answer's: its two options
+    stay (1). Only the wrong one's: the answer goes (0)."""
+    firsts = [
+        next(v for v in values if (v < mine) == below)
+        for below in (True, False)
+        if any((v < mine) == below for v in values)
+    ]
+    both = {(True, True): 0.5, (False, False): 0.5, (True, False): 1.0, (False, True): 0.0}
+    return sum(both[(printed(mine), printed(v))] for v in firsts) / len(firsts)
+
+
 def _within(rule: str, hits: float, chances: list[float]) -> None:
     """``hits`` of a rule over a form's questions is at most its chance + 3 standard deviations
     (+ 0.02 for the rare question whose side the seed could not use, see ``_letter_options``)."""
@@ -378,13 +393,19 @@ def test_the_options_do_not_give_the_answer_away(code):
       impossible corner counts 0, a forced one 1. Forced sides are real: a letter part of 1 has
       nothing whole and positive below it, and the solvers' wrong numbers for ``dn`` all add one.
     * "Keep the options whose number is in the question (or is no number), then take the
-      smallest letter part" scores at most its chance + 3 standard deviations. Its chance is half
-      the chance the answer has the smallest letter part, or the whole of it when the number side
-      is forced. When the answer's number is itself a number of the question (``n + 5``, ``8k -
-      28``), only one side of it has numbers of the question (``-5``, no number); the other side's
-      wrong number (``n + 10``, ``8k - 56``) is not in it, so the rule wins every time the seed puts
-      it there: its chance is then 3/4 of the letter chance. Measured on the floor cases:
-      algebra_in_terms more/fewer (letter part 1, so the letter chance is 1) about 75%.
+      smallest letter part" scores at most its chance + 3 standard deviations, and so does the
+      other way round, "keep the options whose letter part is in the question (or is 1), then take
+      the smallest number" (``5x - 6`` beside ``x - 6``, from "His father is 5 times as old").
+      The chance (``_kept_chance``) follows the grid's wrong part on each side the seed may
+      choose: when the answer's part is in the question and the wrong one is not (``8k - 56``
+      beside ``8k - 28``), the rule keeps the answer and halves the field, so it wins that side
+      at the other part's chance; when both are in it, at half that. "The sum of 4 consecutive
+      numbers" has ``4x`` and no other letter part in the question, so there the letter rule
+      scores the number's chance, about 50%: knowing it is 4x is the skill being tested.
+    * algebra_in_terms is a named floor for both "in the question" rules, and is not bounded:
+      its question prints only the one number ``d``, and the answer is built from it (``n + d``,
+      ``n - d``, ``dn``), so "pick what the question says" is the skill being tested. Measured:
+      more/fewer about 75%, times about 70%.
     * The option wrong in both parts has an honest reason: one the solver names for that very
       expression, or two reasons of which at most one is the solver's (two of its slips may
       describe one step two ways, and together contradict each other).
@@ -426,14 +447,19 @@ def test_the_options_do_not_give_the_answer_away(code):
                 rule[1].append(low if lowest else 1 - low)
 
         stem = _stem_numbers(obj["question"]["parts"][0]["text"])
-        keep = [i for i, p in enumerate(parts) if p[1] == 0 or abs(p[1]) in stem] or [0, 1, 2, 3]
-        smallest = min(parts[i][0] for i in keep)
-        chosen = [i for i in keep if parts[i][0] == smallest]
-        number_free = 0 < low_b < 1
-        own = (b == 0 or abs(b) in stem) and number_free
-        rule = form.setdefault(("in the question",), [0.0, []])
-        rule[0] += (right in chosen) / len(chosen)
-        rule[1].append(low_a * (0.75 if own else 0.5 if number_free else 1.0))
+        in_question = (  # (side, is a part in the question, the answer's part, the grid's parts)
+            (1, lambda v, stem=stem: v == 0 or abs(v) in stem, b, numbers, low_a),
+            (0, lambda v, stem=stem: v == 1 or v in stem, a, letters, low_b),
+        )
+        for side, printed, mine, sides, other_low in in_question:
+            if code == "algebra_in_terms":
+                break  # the named floor, see the docstring
+            keep = [i for i, p in enumerate(parts) if printed(p[side])] or [0, 1, 2, 3]
+            smallest = min(parts[i][1 - side] for i in keep)
+            chosen = [i for i in keep if parts[i][1 - side] == smallest]
+            rule = form.setdefault(("in the question", side), [0.0, []])
+            rule[0] += (right in chosen) / len(chosen)
+            rule[1].append(other_low * _kept_chance(printed, mine, [v for v, *_ in sides]))
 
         # the option wrong in both parts, and its reason
         reasons = dict(
@@ -465,6 +491,31 @@ def test_the_options_do_not_give_the_answer_away(code):
     for form, rules in by_form.items():
         for rule, (hits, chances) in rules.items():
             _within(f"{code} {form} {rule}", hits, chances)
+
+
+@pytest.mark.parametrize("code", sorted(FORMS))
+def test_each_slip_always_changes_the_same_parts(code):
+    """A solver declaring ``mcq_slips_per_part`` lets the grid join two of its one-part slips
+    ("did not multiply 2n by 2, and left out the 18"), so each slip must change the same parts
+    for every question: always the letter part only, always the number only, or always both. A
+    reason that changes one part on some numbers and both on others ("found the perimeter" of a
+    square-ish rectangle) would be joined with another slip and describe the wrong option."""
+    if not getattr(get_solver(code), "mcq_slips_per_part", False):
+        pytest.skip("the solver does not declare mcq_slips_per_part")
+    kinds: dict[str, set[str]] = {}
+    for seed in range(1, 601):
+        obj = generate(code, seed)
+        answer = mcq.letter_parts(obj["question"]["parts"][0]["answer"])
+        assert answer is not None
+        letter, a, b = answer
+        for e, why in mcq.expression_wrong_answers(obj):
+            parts = mcq.letter_parts(e)
+            assert parts is not None, (code, seed, why)
+            changed = ("letter" if parts[1] != a else "") + ("number" if parts[2] != b else "")
+            shape = re.sub(rf"(?<![A-Za-z]){letter}(?![A-Za-z])", "?", re.sub(r"\d+", "#", why))
+            kinds.setdefault(shape, set()).add(changed)
+    mixed = {shape: sorted(k) for shape, k in kinds.items() if len(k) > 1}
+    assert not mixed, (code, mixed)
 
 
 # ------------------------------------------------------------------ the reader itself
