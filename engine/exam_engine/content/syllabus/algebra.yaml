@@ -4,5 +4,6 @@
 strand: "Number and Algebra"
 skills:
   ALG.EVAL: "Evaluate a simple algebraic expression by substitution"   # used by algebra_easy, algebra_medium
-  ALG.EXPR: "Write an algebraic expression from a story"              # used by algebra_medium
+  ALG.EXPR: "Write an algebraic expression from a story"              # used by algebra_medium, algebra_in_terms, algebra_terms_story, algebra_terms_figure
+  ALG.SIMPLIFY: "Simplify a linear expression by collecting like terms"  # used by algebra_simplify
   ALG.EQUATION: "Form and solve a simple linear equation"             # used by algebra_hard

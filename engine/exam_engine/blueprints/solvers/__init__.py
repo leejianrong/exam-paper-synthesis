@@ -2,6 +2,7 @@
 
 from . import (
     algebra,  # noqa: F401
+    algebra_terms,  # noqa: F401
     average,  # noqa: F401
     average_statements,  # noqa: F401
     circles,  # noqa: F401
@@ -50,6 +51,7 @@ from . import (
 
 __all__ = [
     "algebra",
+    "algebra_terms",
     "average",
     "average_statements",
     "decimals",

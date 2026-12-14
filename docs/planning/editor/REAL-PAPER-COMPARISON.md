@@ -192,7 +192,7 @@ How the marks are split across parts:
 | Rate (tiered charges from a table, rental, filling rate) | 1 | 1 | 2 | 2 | 1.5 | 4 | yes |
 | Speed | 1 | 1 | 2 | 1 | 1.3 | 4 | yes (over-represented) |
 | Average | 1 | 1 | 1 | 2 | 1.3 | 2 | yes |
-| Algebra (substitution, "in terms of", table + letter) | 2 | 2 | 2 | 2 | 2.0 | 2 | partial (numeric answers only) |
+| Algebra (substitution, "in terms of", table + letter) | 2 | 2 | 2 | 2 | 2.0 | 2 | partial (in terms of a letter since EXA-197; no table + letter yet) |
 | Angles (folding, rhombus/trapezium/parallelogram, reflex) | 5 | 3 | 2 | 6 | 4.0 | 3 | partial |
 | Area & perimeter (rectilinear, overlap, tiles) | 3 | 2 | 2 | 1 | 2.0 | 3 | partial |
 | Circles (semi/quarter composites, π terms, π = 3.14) | 2 | 2 | 2 | 2 | 2.0 | 1 | weak (one rung, π = 22/7) |
@@ -286,9 +286,9 @@ both; before that they shared a P5 Paper 2 in 18 of 60 sets.
   - Ours keep one unit throughout, with small whole numbers.
 - **Answer blanks and instructions.**
   - Both print "Ans: ____ unit" with the unit after the blank, so that matches.
-  - Real papers use "Leave your answer in terms of π" 2× and "in terms of n/p/w/y" about 6×, but have
-    no blueprint that asks for either. The `expression` answer type exists (T5), but every algebra
-    blueprint is numeric.
+  - Real papers use "Leave your answer in terms of π" 2× and "in terms of n/p/w/y" about 6×. Ours
+    ask for π terms since EXA-149/155 (circles) and for a letter since EXA-197 (four algebra
+    blueprints answering with the `expression` type).
   - π: real papers say "Take π = 3.14" 7× and 22/7 once or twice. Our only circle item uses 22/7.
   - We append "(The figure is not drawn to scale.)" to every geometry stem. Real papers print it about 4 times in total.
   - MCQ leak: our MCQ version of `fractions_easy` keeps "Give your answer in its simplest form", which
@@ -482,10 +482,12 @@ such items. (Since EXA-158 it prints ticked tables: the `tick_table` answer.)
    the section exactly); patterns that grow by a changing amount (squares of dots, staircases).
    - Rods, dots and lines, tiling; often with a table to complete. Real: 5 questions, mostly 3–5-mark
      Section B items.
-10. **Algebra "in terms of" answers.**
+10. ~~**Algebra "in terms of" answers.**~~ Done in EXA-197: `algebra_in_terms` and
+    `algebra_simplify` (1 mark), `algebra_terms_story` and `algebra_terms_figure` (2 marks), all
+    P6, answering with the `expression` type, also as multiple choice. Not yet built: a letter in
+    part (a) of a table question, then solving in part (b).
     - Express a total in terms of y/p/w, often as part (a) of a table question, then solve in part (b).
-    - Real: about 6. The `expression` answer type exists; the algebra solvers currently force numeric answers.
-    - No new diagram.
+    - Real: about 6.
 11. **MCQ polish.**
     - ~~Sort numeric options ascending.~~ Done in #223 (EXA-141).
     - ~~Keep the answer's place in the sorted options from giving it away (25 blueprints' answers

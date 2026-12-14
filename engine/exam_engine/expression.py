@@ -10,6 +10,8 @@ order), which is what makes them comparable.
 * :func:`evaluate` / :func:`expressions_equal` — for solvers and invariant tests.
 * :func:`in_terms_of_pi` / :func:`pi_parts` — build / read ``aπ + b`` (EXA-155: π-terms
   multiple choice).
+* :func:`linear` / :func:`letter_parts` — build / read ``an + b`` in one letter (EXA-197:
+  answers in terms of a letter, and their multiple choice).
 
 Limit (deliberate): one symbol per term, so ``πr²`` is not expressible, but
 ``42π`` and ``2n + 3`` are. No FastAPI/Pydantic (ADR-0016).
@@ -106,14 +108,35 @@ def _coefficient(x: Fraction) -> int | float:
     return int(x) if x.denominator == 1 else float(x)
 
 
-def in_terms_of_pi(pi: Fraction | int, constant: Fraction | int, unit: str) -> dict:
-    """The answer ``pi·π + constant`` (either part may be 0, not both) in canonical order."""
+def linear(symbol: str, coefficient: Fraction | int, constant: Fraction | int, unit: str) -> dict:
+    """The answer ``coefficient·symbol + constant`` (either part may be 0, not both) in
+    canonical order."""
     terms = [
         {"coefficient": _coefficient(Fraction(c)), "symbol": sym}
-        for c, sym in ((pi, "π"), (constant, None))
+        for c, sym in ((coefficient, symbol), (constant, None))
         if c != 0
     ]
     return {"type": "expression", "terms": terms, "unit": unit}
+
+
+def in_terms_of_pi(pi: Fraction | int, constant: Fraction | int, unit: str) -> dict:
+    """The answer ``pi·π + constant`` (either part may be 0, not both) in canonical order."""
+    return linear("π", pi, constant, unit)
+
+
+def letter_parts(answer: dict) -> tuple[str, Fraction, Fraction] | None:
+    """``(letter, coefficient, constant)`` of an answer ``an + b`` in one letter (not π), with
+    ``a`` not 0; ``None`` for anything else (two letters, a power, π, a number alone)."""
+    letters = {t.get("symbol") for t in answer["terms"]} - {None}
+    if len(letters) != 1 or "π" in letters:
+        return None
+    letter = letters.pop()
+    out = {letter: Fraction(0), None: Fraction(0)}
+    for t in answer["terms"]:
+        if t.get("symbol") and (t.get("power") or 1) != 1:
+            return None
+        out[t.get("symbol")] += Fraction(str(t["coefficient"]))
+    return (letter, out[letter], out[None]) if out[letter] else None
 
 
 def pi_parts(answer: dict) -> tuple[Fraction, Fraction] | None:

@@ -1,0 +1,53 @@
+code: algebra_in_terms
+syllabus:
+  level: P6
+  strand: "Number and Algebra"
+  topic: "Algebra"
+  subtopic: "Writing an algebraic expression in one step from a story (answer in terms of a letter)"
+  skill_codes: ["ALG.EXPR"]             # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: easy
+  cognitive_level: routine_procedural
+  difficulty_levers: ["Representation"]
+marks: 1
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [names, context, thing, relation, letter, d]
+  properties:
+    names:
+      type: array
+      minItems: 2
+      maxItems: 2
+      items: { type: string }
+    # how many things | how old | how much money
+    context: { type: string, enum: [things, age, money] }
+    thing: { type: string, enum: [stickers, marbles, stamps, beads, cards] }
+    # d more | d fewer (younger, less) | d times as many (twice when d = 2)
+    relation: { type: string, enum: [more, fewer, times] }
+    letter: { type: string, enum: [n, x, y, k, m, p] }
+    d: { type: integer, minimum: 2, maximum: 20 }
+# Every parameter_schema property needs a role (W1a). name|item = cosmetic (teacher-editable,
+# never enters solve()); number|choice drive the maths and are not cosmetically editable.
+param_roles:
+  names:    { role: name }
+  context:  { role: choice }
+  thing:    { role: choice }
+  relation: { role: choice }
+  letter:   { role: choice }
+  d:        { role: number }
+# The solver builds the fragments s1..s4; the names are interleaved here only.
+story_templates:
+  - stem: null
+    text: "{names[0]}{s1}{names[1]}{s2}{names[0]}{s3}{names[1]}{s4}"
+solution_template:
+  steps:
+    - text: "{step1}"
+      expr: null                          # an expression in the letter, not a number
+marking_scheme:
+  - { mark: 1, type: A, description: "Correct expression in terms of the letter." }
+answer:
+  type: expression
+  unit: ""
+  # every unit an answer can have: a count (or age), or an amount of money
+  units: ["", "$"]

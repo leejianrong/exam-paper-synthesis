@@ -33,6 +33,22 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
 ### Added
 
+- **Algebra answered in terms of a letter** (EXA-197). Four P6 Algebra blueprints, on no
+  ladder, whose answer is an `expression` in one letter (`n + 5`, `$(7p + 15)`,
+  `(4n + 10) cm`): `algebra_in_terms` (1 mark: someone has d more, d fewer or d times as many
+  things, years or dollars), `algebra_simplify` (1 mark: collect like terms, `3y + 7 - y + 2`),
+  `algebra_terms_story` (2 marks: the cost of two kinds of items, the sum of consecutive whole or
+  even numbers, a box after some are taken out and some put in, a father's age in some years)
+  and `algebra_terms_figure` (2 marks: the perimeter or area of a rectangle, or the perimeter of
+  an isosceles triangle, with sides in terms of the letter, figure drawn). Multiple choice now
+  converts an answer in terms of a letter (`mcq.to_mcq`): a 2 × 2 grid of two letter parts and two
+  numbers from the solver's slips, like the π options, so the option sharing the most parts with
+  the others is right only by chance, and the seed picks which side of the answer each wrong part
+  lies, so "the smallest of both" is no rule either; listed in a seeded order. The option wrong
+  in both parts has the solver's own reason for it, or two reasons that each name only their own
+  part's change (`mcq_slips_per_part`), never two that contradict each other. The invariant
+  test replays each printed story at several values of the letter. Goldens await the owner's
+  check.
 - **Single-part money questions** (EXA-218). Four blueprints on a new Money ladder, so a
   generated exam set has about as many money questions as a real one (P6 set: 1.0 → 3.2 a set,
   real 3.0): `money_coins` (P5, 1 mark: coins making an amount, or how many 20-cent coins make

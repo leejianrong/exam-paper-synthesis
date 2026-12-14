@@ -44,12 +44,32 @@ def _pi_terms(text: str) -> tuple[Fraction, Fraction] | None:
     return (Fraction(m[1]), Fraction(m[2] or 0)) if m else None
 
 
+_LETTER_TERM = re.compile(
+    r"^\\\((?:\\\$\(?|\\left\()?(\d*)([a-z])(?: ([+-]) (\d+))?(?:\)|\\right\))?"
+    r"(?:\\ \\text\{[^}]*\}(?:\^\{2\})?)?\\\)$"
+)
+
+
+def _letter_terms(text: str) -> tuple[Fraction, Fraction] | None:
+    """An option in terms of a letter ("\\(2y + 9\\)", "\\(\\$(7p - 15)\\)", EXA-197) read back
+    as (letter part, number); None for any other option."""
+    m = _LETTER_TERM.match(text)
+    if not m or m[2] in ("frac", "text"):
+        return None
+    number = Fraction(m[4] or 0) * (-1 if m[3] == "-" else 1)
+    return Fraction(m[1] or 1), number
+
+
 def _value(text: str) -> Fraction | None:
     """The number an option shows ("$344", "53 kg", "\\(\\frac{2}{11}\\)", "12.50"); an option
-    in terms of π is worth its value with π as a float (no two printed options tie)."""
+    in terms of π is worth its value with π as a float (no two printed options tie), one in
+    terms of a letter its value at 100π (positive, and no two printed options tie)."""
     terms = _pi_terms(text)
     if terms is not None:
         return terms[0] * Fraction(math.pi) + terms[1]
+    letter = _letter_terms(text)
+    if letter is not None:
+        return letter[0] * 100 * Fraction(math.pi) + letter[1]
     if "frac" in text:
         num, den = text.split("{")[1].split("}")[0], text.split("{")[2].split("}")[0]
         return Fraction(int(num), int(den))
@@ -324,6 +344,8 @@ def test_numeric_options_are_in_ascending_order(code):
         if all(terms):  # in terms of π: by coefficient, the π part then the number (EXA-155)
             assert terms == sorted(terms), (code, seed, texts)  # type: ignore[type-var]
             continue
+        if all(_letter_terms(t) for t in texts):  # in terms of a letter: a seeded order
+            continue  # (EXA-197: sorted, an n + 5 answer would nearly always come first)
         values = [_value(t) for t in texts]
         assert values == sorted(values), (code, seed, texts)  # type: ignore[type-var]
 
