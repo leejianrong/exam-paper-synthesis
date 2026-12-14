@@ -62,6 +62,16 @@ def test_generate_is_valid_tagged_and_load_gated(code, seed):
 
 
 @pytest.mark.parametrize("code", CASES)
+def test_every_answer_unit_is_declared(code):
+    declared = load_blueprint(code).answer
+    units = declared.get("units") or [declared["unit"]]
+    got = {generate(code, s)["question"]["parts"][0]["answer"]["unit"] for s in range(1, 61)}
+    assert got <= set(units), (code, got, units)
+    if code == "algebra_terms_figure":
+        assert got == {"cm", "cm^2"}
+
+
+@pytest.mark.parametrize("code", CASES)
 def test_deterministic_and_varied(code):
     assert generate(code, 5) == generate(code, 5)
     texts = {generate(code, s)["question"]["parts"][0]["text"] for s in SEEDS}

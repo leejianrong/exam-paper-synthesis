@@ -49,3 +49,5 @@ marking_scheme:
 answer:
   type: expression
   unit: ""
+  # every unit an answer can have: a count (or age), or an amount of money
+  units: ["", "$"]

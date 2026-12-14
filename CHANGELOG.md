@@ -41,8 +41,9 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
   even numbers, a box after some are taken out and some put in, a father's age in some years)
   and `algebra_terms_figure` (2 marks: the perimeter or area of a rectangle, or the perimeter of
   an isosceles triangle, with sides in terms of the letter, figure drawn). Multiple choice now
-  converts an answer in terms of a letter (`mcq.to_mcq`): the answer and the solver's three best
-  slips, in a seeded order, never with the answer exactly between two options. The invariant
+  converts an answer in terms of a letter (`mcq.to_mcq`): a 2 × 2 grid of two letter parts and two
+  numbers from the solver's slips, like the π options, so the option sharing the most parts with
+  the others is right only by chance; listed in a seeded order. The invariant
   test replays each printed story at several values of the letter. Goldens await the owner's
   check.
 - **Upload text for every short.** `make_short.py` writes a `.txt` beside each video with a

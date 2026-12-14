@@ -45,4 +45,6 @@ marking_scheme:
 answer:
   type: expression
   unit: "cm"
+  # every unit an answer can have: a perimeter in cm, the rectangle's area in cm²
+  units: ["cm", "cm^2"]
 diagram: geometry_figure

@@ -38,9 +38,14 @@ def _m(latex: str) -> str:
     return rf"\({latex}\)"
 
 
-def _show(answer: dict) -> str:
-    """An answer as the key prints it, inside ``\\(…\\)``."""
-    return _m(to_latex(answer))
+def _result(worked: str, answer: dict, what: str) -> str:
+    """The last step of a figure question: ``\\(2n + 2n + 10 = 4n + 10\\), so the perimeter is
+    \\((4n + 10)\\) cm.``"""
+    terms = answer["terms"]
+    body = to_latex({**answer, "unit": ""})
+    shown = f"({body})" if len(terms) > 1 else body
+    unit = "cm²" if answer["unit"] == "cm^2" else "cm"
+    return f"{_m(f'{worked} = {body}')}, so the {what} is {_m(shown)} {unit}."
 
 
 def _plain(letter: str, a: int, b: int) -> str:
@@ -415,6 +420,7 @@ class AlgebraTermsStorySolver:
             else:
                 sign = 1 if kind == "more" else -1
                 pairs = [
+                    (a + 1, sign * b * c, f"multiplied only the ${c} by {b}, not the {x}"),
                     (a + b, sign * c, f"added the ${c} only once, not {b} times"),
                     (a + b, -sign * b * c, f"read ${c} {kind} the other way"),
                     (a + b, sign * a * c, "swapped the numbers of items"),
@@ -423,6 +429,7 @@ class AlgebraTermsStorySolver:
         elif form == "consecutive":
             sign = 1 if kind == "smallest" else -1
             pairs = [
+                (a - 1, const, f"left out the {kind} number, {x}"),
                 (a, sign * b * (a - 1), f"added only the last {b}"),
                 (a, -const, "the steps the wrong way"),
                 (a, sign * b * a * (a + 1) // 2, f"counted {a} steps, not {a - 1}"),
@@ -525,7 +532,7 @@ class AlgebraTermsFigureSolver:
             )
             steps = [
                 f"Perimeter = {_m(f'{side} + {other} + {side} + {other}')} cm.",
-                f"{_m(f'= {_term(2 * a, x)} + {_term(2 * c, x)} + {2 * b}')} = {_show(answer)}.",
+                _result(f"{_term(2 * a, x)} + {_term(2 * c, x)} + {2 * b}", answer, "perimeter"),
             ]
         elif shape == "rect_area":
             answer = linear(x, coef, const, "cm^2")
@@ -535,7 +542,7 @@ class AlgebraTermsFigureSolver:
             )
             steps = [
                 f"Area = {_m(rf'{side} \times {c}')} cm².",
-                f"{_m(rf'= {_term(a, x)} \times {c} + {b} \times {c}')} = {_show(answer)}.",
+                _result(rf"{_term(a, x)} \times {c} + {b} \times {c}", answer, "area"),
             ]
         else:
             answer = linear(x, coef, const, "cm")
@@ -545,7 +552,7 @@ class AlgebraTermsFigureSolver:
             )
             steps = [
                 f"Perimeter = {_m(f'{side} + {side} + {other}')} cm.",
-                f"{_m(f'= {_term(2 * a, x)} + {other} + {2 * b}')} = {_show(answer)}.",
+                _result(f"{_term(2 * a, x)} + {other} + {2 * b}", answer, "perimeter"),
             ]
         return {
             "answer": answer,

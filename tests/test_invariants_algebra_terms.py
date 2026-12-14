@@ -308,6 +308,52 @@ def check_figure(obj: dict, seed: int = 1) -> None:
     check_mcq(obj, seed, letter, story)
 
 
+# ------------------------------------------------------------------ guessing the option
+
+
+def _option_parts(text: str) -> tuple[Fraction, Fraction]:
+    """An option read back as (letter part, number) by evaluating it at two values."""
+    m = re.fullmatch(r"\\\((.+)\\\)", text)
+    assert m, text
+    printed, _ = read_printed(m[1])
+    letter = letter_of(printed)
+    at0, at1 = evaluate(printed, letter, 0), evaluate(printed, letter, 1)
+    return at1 - at0, at0
+
+
+def shared_parts_guess(parts: list[tuple[Fraction, Fraction]]) -> list[int]:
+    """The trick a pupil uses without the maths: pick the option sharing the most parts (its
+    letter part or its number) with the others. The indices it would pick between."""
+    score = [
+        sum((p[0] == q[0]) + (p[1] == q[1]) for j, q in enumerate(parts) if j != i)
+        for i, p in enumerate(parts)
+    ]
+    return [i for i, v in enumerate(score) if v == max(score)]
+
+
+def _sign(number: Fraction) -> int:
+    return (number > 0) - (number < 0)
+
+
+@pytest.mark.parametrize(
+    "code", ["algebra_in_terms", "algebra_simplify", "algebra_terms_story", "algebra_terms_figure"]
+)
+def test_the_options_do_not_give_the_answer_away(code):
+    """Over 1000 seeds the shared-parts trick scores near chance (at most 35%, chance is 25%),
+    and the answer is never the only option with its sign (a minus, a plus, or no number)."""
+    expected = 0.0
+    for seed in range(1, 1001):
+        obj = generate(code, seed)
+        answer = to_mcq(obj, seed)["question"]["parts"][0]["answer"]
+        parts = [_option_parts(o["text"]) for o in answer["options"]]
+        right = [o["label"] for o in answer["options"]].index(answer["correct"])
+        picks = shared_parts_guess(parts)
+        expected += (right in picks) / len(picks)
+        signs = [_sign(p[1]) for p in parts]
+        assert signs.count(signs[right]) >= 2, (code, seed, answer["options"])
+    assert expected / 1000 <= 0.35, (code, expected / 1000)
+
+
 # ------------------------------------------------------------------ the reader itself
 
 

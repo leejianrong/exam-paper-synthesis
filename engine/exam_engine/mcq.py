@@ -29,12 +29,13 @@ places the answer evenly in the options, printed by the same LaTeX path as the a
 listed by coefficient (the π part, then the number), as real papers list them. A pure-π answer
 whose number cannot be varied gets four π parts instead.
 
-An answer in terms of a letter (``2y + 9``, ``$(6p + 6)``, ``4k``: EXA-197) converts as well: the
-answer and the solver's three best expression slips (adding instead of subtracting, ``n + 5``
-written ``5n``, the bracket multiplied out on one term only), each in the same letter with a
-whole, positive letter part, then generic near misses. They print in a seeded order: sorted by
-the letter part, an ``n + 5`` answer (no smaller letter part exists) would nearly always come
-first.
+An answer in terms of a letter (``2y + 9``, ``$(6p + 6)``, ``4k``: EXA-197) converts as well, as
+the same 2 × 2 grid: the right letter part ``a`` and one wrong ``a'`` (from the solver's slips
+that change only that part: the minus sign ignored, the equal side counted once), times the
+right number ``b`` and one wrong ``b'`` (added instead of subtracting, a step left out). No option
+shares a part with all the others, and no sign is the answer's alone. They print in a seeded
+order, not by coefficient: an ``n + 5`` answer has no smaller letter part, so sorted it would
+always be (1) or (2).
 
 Pure and deterministic: the same ``(obj, seed)`` gives the same options in the same order.
 ``document.verify_snapshot`` re-solves the blueprint and checks the correct option's text
@@ -504,32 +505,71 @@ def _pi_options(obj: dict, answer: dict, rng: random.Random) -> list[tuple[dict,
     ]
 
 
-def _letter_options(obj: dict, answer: dict) -> list[tuple[dict, str]]:
-    """The three wrong options to an answer ``an + b`` with their reasons: the solver's slips,
-    best first, then near misses of either part; never two that print alike, and never two
-    the answer sits exactly between (``3y - 15``, ``3y - 5``, ``3y + 5``)."""
-    letter_ = letter_parts(answer)
-    assert letter_ is not None
-    letter, a, b = letter_
-    unit = answer.get("unit") or ""
-    seen = {answer_text(answer)}
-    out: list[tuple[dict, str]] = []
-    generic = [
-        (linear(letter, a + da, b + db, unit), "a near miss")
-        for da, db in ((0, 1), (1, 0), (0, -1), (-1, 0), (0, 2), (2, 0), (0, -2), (1, 1))
+def letter_grid_sides(
+    obj: dict,
+) -> tuple[list[tuple[Fraction, str]], list[tuple[Fraction, str]]]:
+    """For an answer ``an + b`` in a letter: the wrong letter parts and the wrong numbers, each
+    ``(value, why)``, best first, unique, never the right one. The solver's slips that change one
+    part only come first, then generic ones. A letter part is a whole number of at least 1
+    (within 20 times of ``a``), a number is whole, so every option of the grid prints."""
+    answer = obj["question"]["parts"][0]["answer"]
+    k = letter_parts(answer)
+    assert k is not None
+    letter, a, b = k
+    letters: list[tuple[Fraction, str]] = []
+    numbers: list[tuple[Fraction, str]] = []
+    for e, why in expression_wrong_answers(obj):
+        _, ea, eb = letter_parts(e) or k  # a printing slip is always in the answer's letter
+        if eb == b and ea != a:
+            letters.append((ea, why))
+        elif ea == a and eb != b:
+            numbers.append((eb, why))
+    letters += [
+        (a + 1, f"a near miss in the {letter} term"),
+        (2 * a, f"doubled the {letter} term"),
+        (a - 1, f"a near miss in the {letter} term"),
+        (a + 2, f"a near miss in the {letter} term"),
     ]
-    chosen: list[tuple[Fraction, Fraction]] = []
-    for e, why in [*expression_wrong_answers(obj), *generic]:
-        text, k = answer_text(e), letter_parts(e)
-        if text in seen or k is None or not expression_slip_prints(e, answer):
-            continue
-        mirror = (2 * a - k[1], 2 * b - k[2])  # the option that would put the answer midway
-        if mirror in chosen:
-            continue
-        seen.add(text)
-        chosen.append(k[1:])
-        out.append((e, why))
-    return out[: len(LABELS) - 1]
+    if b:
+        numbers += [
+            (-b, "the sign of the number the wrong way"),
+            (Fraction(0), "left out the number"),
+        ]
+    numbers += [(b + d, "a near miss in the number") for d in (1, -1, 2, -2)]
+
+    def unique(side: list[tuple[Fraction, str]], fair) -> list[tuple[Fraction, str]]:
+        seen: set[Fraction] = set()
+        out = []
+        for v, why in side:
+            if v not in seen and fair(v):
+                seen.add(v)
+                out.append((v, why))
+        return out
+
+    return (
+        unique(letters, lambda v: v != a and _whole_letter((v, b), (a, b))),
+        unique(numbers, lambda v: v != b and v.denominator == 1),
+    )
+
+
+def _letter_options(obj: dict, answer: dict) -> list[tuple[dict, str]]:
+    """The three wrong options to an answer ``an + b`` with their reasons: a 2 × 2 grid like the
+    π one, ``an + b'``, ``a'n + b`` and ``a'n + b'``, the best wrong letter part and the best
+    wrong number (:func:`letter_grid_sides`). Every letter part and every number is in exactly
+    two options, so the answer does not share a part with all the others, and a sign (a minus,
+    or no number at all) is never the answer's alone."""
+    k = letter_parts(answer)
+    assert k is not None
+    letter, a, b = k
+    unit = answer.get("unit") or ""
+    letters, numbers = letter_grid_sides(obj)
+    la, lwhy = letters[0]
+    nb, nwhy = numbers[0]
+    return [
+        (linear(letter, a, nb, unit), nwhy),
+        (linear(letter, la, b, unit), lwhy),
+        (linear(letter, la, nb, unit), f"{lwhy}, and {nwhy}"),
+    ]
 
 
 def to_mcq(obj: dict, seed: int) -> dict:
