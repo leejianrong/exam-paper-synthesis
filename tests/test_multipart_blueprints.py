@@ -43,6 +43,9 @@ CODES = {
     # EXA-194: growing patterns
     "pattern_structured": ("Patterns", [1, 1, 2]),
     "pattern_tiles_structured": ("Patterns", [2, 2]),
+    # EXA-195: excess and shortage, a transfer with a constant total
+    "excess_shortage_structured": ("Whole Numbers", [1, 2]),
+    "transfer_structured": ("Ratio", [1, 2]),
 }
 P5 = {
     "tap_tank_structured",
@@ -50,6 +53,8 @@ P5 = {
     "garden_path_structured",
     "pattern_structured",
     "pattern_tiles_structured",
+    "excess_shortage_structured",
+    "transfer_structured",
 }
 SEEDS = range(1, 151)
 

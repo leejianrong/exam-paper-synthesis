@@ -279,3 +279,158 @@ def test_equal_number_and_equal_amount_bought_one_at_a_time(params):
     n_a = next(x for x in range(1, 1000) if x * pa * 2 == spent)
     n_b = next(x for x in range(1, 1000) if x * pb * 2 == spent)
     assert b["answer"]["value"] == n_a - n_b
+
+
+# --------------------------------------------------------------------------- excess and shortage
+# EXA-195: the stem is read back (shares, and what is left over or short at each), then every
+# class size is tried until both statements hold of one number of items.
+
+# Real names, spaces included, so the parsing cannot lean on the all-caps names above.
+_REAL_NAME = st.sampled_from(["Chloe", "Jia En", "Ben", "Hui Ling", "Ismail", "Kavya", "Siti"])
+
+
+@st.composite
+def excess_params(draw) -> dict:
+    a = draw(st.integers(2, 8))
+    b = draw(st.integers(a + 2, min(12, a + 4)))
+    pupils = draw(st.integers(12, 40))
+    case = draw(st.sampled_from(["excess_shortage", "excess_excess", "shortage_shortage"]))
+    # One number of items, then what each share leaves over or is short of (a left-over is
+    # fewer than the pupils, else each could have had one more).
+    if case == "shortage_shortage":
+        items = a * pupils - draw(st.integers(2, pupils - 1))
+    elif case == "excess_excess":
+        items = b * pupils + draw(st.integers(2, pupils - 1))
+    else:
+        items = a * pupils + draw(st.integers(2, pupils - 1))
+    assume(20 <= items <= 600)
+    return {
+        "name": draw(_REAL_NAME),
+        "item": draw(st.sampled_from(["stickers", "sweets", "pencils", "stamps"])),
+        "case": case,
+        "a": a,
+        "b": b,
+        "first": abs(items - a * pupils),
+        "second": abs(items - b * pupils),
+    }
+
+
+_OUTCOME = (
+    r"If each pupil gets (\d+) (\w+), (.+?) will (have|be short of) (\d+) (\w+)( left over)?\."
+)
+
+
+@given(params=excess_params())
+def test_excess_and_shortage_found_by_trying_every_class_size(params):
+    obj = build_object("excess_shortage_structured", params)
+    a, b = _contract(obj, [1, 2])
+    stem = obj["question"]["stem"]
+    who = re.match(r"(.+?) has some (\w+) to give", stem)
+    assert who, stem
+    found = re.findall(_OUTCOME, stem)
+    assert len(found) == 2, stem
+    for _, item1, name, _, _, item2, _ in found:
+        assert name == who[1] and item1 == item2 == who[2], stem
+    (s1, _, _, v1, n1, _, _), (s2, _, _, v2, n2, _, _) = found
+    share1, share2 = int(s1), int(s2)
+
+    def items_for(pupils: int, share: int, verb: str, n: str) -> int:
+        return share * pupils + int(n) if verb == "have" else share * pupils - int(n)
+
+    fits = [
+        (p, items_for(p, share1, v1, n1))
+        for p in range(1, 300)
+        if items_for(p, share1, v1, n1) == items_for(p, share2, v2, n2)
+    ]
+    assert len(fits) == 1, (stem, fits)
+    pupils, items = fits[0]
+    assert items > 0
+
+    # (a): the extra needed to give everyone the larger share rather than the smaller.
+    asked = re.search(r"give each pupil (\d+) \w+ than to give each pupil (\d+) ", a["text"])
+    assert asked and (int(asked[1]), int(asked[2])) == (share2, share1), a["text"]
+    assert a["answer"]["value"] == share2 * pupils - share1 * pupils > 0
+    # (b): the items there are.
+    assert b["answer"]["value"] == items
+
+
+# --------------------------------------------------------------------------- transfer
+# EXA-195: who leads, who gives whom and the ratio's order are read from the printed text; one
+# is handed over at a time until the printed lead at the end appears; then every number the
+# asked person could have had at first is tried against the ratio at the end.
+
+
+@st.composite
+def transfer_params(draw) -> dict:
+    r = draw(st.integers(1, 8))
+    s = draw(st.integers(r + 1, 9))
+    assume(gcd(r, s) == 1)
+    unit = draw(st.integers(3, 20))
+    a_end, b_end = r * unit, s * unit
+    b_first = draw(st.integers(4, b_end - 1))
+    given = b_end - b_first
+    a_first = a_end + given
+    assume(a_first - b_first >= 2 and a_end >= 3 and a_first + b_first <= 400)
+    return {
+        "names": draw(st.lists(_REAL_NAME, min_size=2, max_size=2, unique=True)),
+        "item": draw(st.sampled_from(["marbles", "stickers", "stamps", "beads"])),
+        "more": a_first - b_first,
+        "more_after": b_end - a_end,
+        "ratio_after": [r, s],
+    }
+
+
+_TRANSFER = (
+    r"(.+?) had (\d+) more (\w+) than (.+?)\. After (.+?) gave (.+?) some \w+, "
+    r"(.+?) had (\d+) more \w+ than (.+?)\."
+)
+
+
+@given(params=transfer_params())
+def test_transfer_handed_over_one_at_a_time(params):
+    obj = build_object("transfer_structured", params)
+    a, b = _contract(obj, [1, 2])
+    stem = obj["question"]["stem"]
+    m = re.fullmatch(_TRANSFER, stem)
+    assert m, stem
+    lead0, more_s, item, behind0, giver, receiver, lead1, more_after_s, behind1 = m.groups()
+    more, more_after = int(more_s), int(more_after_s)
+    assert giver != receiver and {lead0, behind0} == {giver, receiver} == {lead1, behind1}
+    q = re.search(
+        rf"ratio of the number of {item} (.+?) had to the number of {item} (.+?) had was "
+        r"(\d+) : (\d+)\. How many \w+ did (.+?) have at first\?",
+        b["text"],
+    )
+    assert q, b["text"]
+    first_named, second_named, asked = q[1], q[2], q[5]
+    ratio = {first_named: int(q[3]), second_named: int(q[4])}
+    assert set(ratio) == {giver, receiver} and asked in ratio
+
+    # (a): hand over one at a time until the printed lead at the end appears.
+    have = {lead0: more, behind0: 0}  # only the difference matters here
+    given = 0
+    while have[lead1] - have[behind1] != more_after:
+        have[giver], have[receiver], given = have[giver] - 1, have[receiver] + 1, given + 1
+        assert given < 1000, "the printed lead at the end never appears"
+    assert a["answer"]["value"] == given
+
+    # (b): every number the asked person could have had at first, kept when the story then
+    # ends in the printed ratio.
+    def story(x: int) -> tuple[dict[str, int], dict[str, int]]:
+        other = behind0 if asked == lead0 else lead0
+        first = {asked: x, other: x - more if asked == lead0 else x + more}
+        end = dict(first)
+        end[giver] -= given
+        end[receiver] += given
+        return first, end
+
+    firsts = []
+    for x in range(1, 2000):
+        first, end = story(x)
+        if min(*first.values(), *end.values()) > 0 and (
+            end[first_named] * ratio[second_named] == end[second_named] * ratio[first_named]
+        ):
+            firsts.append(x)
+    assert firsts == [b["answer"]["value"]]
+    first, end = story(firsts[0])
+    assert sum(first.values()) == sum(end.values())  # the total never changes
