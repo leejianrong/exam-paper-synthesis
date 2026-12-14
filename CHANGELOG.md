@@ -33,6 +33,19 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
 ### Added
 
+- **Excess and shortage, and a transfer with a constant total** (EXA-195). Two P5 Paper 2
+  Section B heuristics, 3 = 1 + 2 marks each, in `solvers/heuristics.py`:
+  `excess_shortage_structured` (Whole Numbers: items shared at two rates per pupil, left over
+  or too few each time, in three variants; (a) how many more are needed for the larger share
+  than the smaller, (b) how many items) and `transfer_structured` (Ratio: one person's lead turns
+  round after giving some away; (a) how many were given, (b) from the ratio at the end, how many
+  the giver had at first). Distinct from `ratio_structured` (P6: total from a difference, then a
+  transfer to a new ratio). Invariants in `tests/test_invariants_heuristics.py` read the printed
+  stem and try every class size / hand over one at a time; goldens await the hand check. A P5
+  Paper 2's Section B now has 6 multi-part questions and 8 stand-ins (was 4 and 10). A blueprint
+  may list `overlaps` (blueprints asking the same problem, read both ways); generating,
+  swapping and regenerating never put both in one paper, so the new one never shares a paper
+  with `whole_numbers_hard` (`paper.overlapping`, checked in the paper and swap invariants).
 - **Upload text for every short.** `make_short.py` writes a `.txt` beside each video with a
   YouTube Shorts title (never the answer) and a description with the question, the link and
   hashtags (`shorts_plan.upload_text`).
