@@ -270,8 +270,9 @@ Additive (tier-2 slice T5); every 1.10.0 object still validates. For answers "in
   multiple-choice slot only when every declared type converts.
 - Multiple choice in terms of a letter (EXA-197): an answer `an + b` in one letter, with a whole
   letter part of at least 1, converts too, as the same 2 × 2 grid: two letter parts × two numbers
-  taken from the solver's slips that change one part (then near misses), whole numbers only, in a
-  seeded order (by coefficient, an `n + 5` answer could only be (1) or (2)). `expression.linear` / `letter_parts` build and
+  taken from the solver's slips that change one part (then near misses), whole numbers only, the
+  seed picking which side of the answer's each wrong part lies (so the answer is no fixed corner
+  of the grid), in a seeded order (by coefficient, an `n + 5` answer could only be (1) or (2)). `expression.linear` / `letter_parts` build and
   read such an answer.
 
 ## `question.table`, `geometry_figure.grid`/`polygons`, and `answer.type: "construction"` (schema 1.6.0)

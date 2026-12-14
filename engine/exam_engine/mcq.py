@@ -510,8 +510,10 @@ def letter_grid_sides(
 ) -> tuple[list[tuple[Fraction, str]], list[tuple[Fraction, str]]]:
     """For an answer ``an + b`` in a letter: the wrong letter parts and the wrong numbers, each
     ``(value, why)``, best first, unique, never the right one. The solver's slips that change one
-    part only come first, then generic ones. A letter part is a whole number of at least 1
-    (within 20 times of ``a``), a number is whole, so every option of the grid prints."""
+    part only come first, then generic ones: on both sides of ``a`` (when ``a`` is at least 2)
+    and of ``b`` (when it is not 0: an answer ``dn`` takes the solver's slips, such as ``dn + d``).
+    A letter part is a whole number of at least 1 (within 20 times of ``a``), a number is whole,
+    so every option of the grid prints."""
     answer = obj["question"]["parts"][0]["answer"]
     k = letter_parts(answer)
     assert k is not None
@@ -525,17 +527,19 @@ def letter_grid_sides(
         elif ea == a and eb != b:
             numbers.append((eb, why))
     letters += [
-        (a + 1, f"a near miss in the {letter} term"),
-        (2 * a, f"doubled the {letter} term"),
-        (a - 1, f"a near miss in the {letter} term"),
-        (a + 2, f"a near miss in the {letter} term"),
+        (a + 1, "a near miss"),
+        (2 * a, "doubled"),
+        (a - 1, "a near miss"),
+        (a + 2, "a near miss"),
     ]
     if b:
         numbers += [
             (-b, "the sign of the number the wrong way"),
             (Fraction(0), "left out the number"),
         ]
-    numbers += [(b + d, "a near miss in the number") for d in (1, -1, 2, -2)]
+        numbers += [(b + d, "a near miss") for d in (1, -1, 2, -2)]
+    elif not numbers:  # dn: no pupil writes dn - 1; only the solver's own slips, else dn + 1
+        numbers += [(b + d, "a near miss") for d in (1, 2)]
 
     def unique(side: list[tuple[Fraction, str]], fair) -> list[tuple[Fraction, str]]:
         seen: set[Fraction] = set()
@@ -552,23 +556,32 @@ def letter_grid_sides(
     )
 
 
-def _letter_options(obj: dict, answer: dict) -> list[tuple[dict, str]]:
+def _letter_options(obj: dict, answer: dict, rng: random.Random) -> list[tuple[dict, str]]:
     """The three wrong options to an answer ``an + b`` with their reasons: a 2 × 2 grid like the
-    π one, ``an + b'``, ``a'n + b`` and ``a'n + b'``, the best wrong letter part and the best
-    wrong number (:func:`letter_grid_sides`). Every letter part and every number is in exactly
-    two options, so the answer does not share a part with all the others, and a sign (a minus,
-    or no number at all) is never the answer's alone."""
+    π one, ``an + b'``, ``a'n + b`` and ``a'n + b'`` (:func:`letter_grid_sides`). Every letter
+    part and every number is in exactly two options, so the answer does not share a part with
+    all the others, and a sign (a minus, or no number at all) is never the answer's alone. The
+    seed picks the side of ``a`` and of ``b`` each wrong part lies on (any side the candidates
+    allow), so the answer is no fixed corner of the grid ("the smallest of both"), then the best
+    candidate there. The corner wrong in both parts takes the solver's own reason when it names
+    that expression, else both reasons, each tied to its part."""
     k = letter_parts(answer)
     assert k is not None
     letter, a, b = k
     unit = answer.get("unit") or ""
     letters, numbers = letter_grid_sides(obj)
-    la, lwhy = letters[0]
-    nb, nwhy = numbers[0]
+    below_a = rng.choice(sorted({v < a for v, _ in letters}))
+    below_b = rng.choice(sorted({v < b for v, _ in numbers}))
+    la, lwhy = next(x for x in letters if (x[0] < a) == below_a)
+    nb, nwhy = next(x for x in numbers if (x[0] < b) == below_b)
+    named = {letter_parts(e): why for e, why in expression_wrong_answers(obj)}
+    both = named.get(
+        (letter, la, nb), f"two slips: {lwhy} (the {letter} term) and {nwhy} (the number)"
+    )
     return [
         (linear(letter, a, nb, unit), nwhy),
         (linear(letter, la, b, unit), lwhy),
-        (linear(letter, la, nb, unit), f"{lwhy}, and {nwhy}"),
+        (linear(letter, la, nb, unit), both),
     ]
 
 
@@ -587,7 +600,7 @@ def to_mcq(obj: dict, seed: int) -> dict:
     correct_text = answer_text(answer)
     rng = random.Random(f"mcq|{obj['id']}|{seed}")
     if answer["type"] == "expression" and pi_parts(answer) is None:  # in terms of a letter
-        letter_wrong = _letter_options(obj, answer)
+        letter_wrong = _letter_options(obj, answer, rng)
         texts = [correct_text, *(answer_text(e) for e, _ in letter_wrong)]
         rng.shuffle(texts)
         return _with_options(out, texts, correct_text, {answer_text(e): w for e, w in letter_wrong})

@@ -149,6 +149,8 @@ class AlgebraInTermsSolver:
             ],
             "times": [
                 (1, d, f"added {d} instead of multiplying by {d}"),
+                (1, 0, f"did not multiply {x} by {d}"),
+                (d, d, f"wrote {d} times {x} as {d}{x} + {d}"),
                 (d + 1, 0, "gave the total of both"),
                 (2 * d, 0, f"doubled {d}{x}"),
                 (d - 1, 0, f"gave how many more than {x}"),
@@ -412,14 +414,17 @@ class AlgebraTermsStorySolver:
         if form == "prices":
             if kind == "times":
                 pairs = [
+                    (a + b, b * c, f"read {c} times as much as ${c} more"),
+                    (a + b, 0, "used the same price for both"),
+                    (a + b * c, b * c, f"added {b} × {c} as a number as well"),
                     (a + b + c, 0, f"added {c} instead of multiplying by {c}"),
                     (a + c, 0, f"found the cost of only 1 of the {b}"),
-                    (a + b, b * c, f"read {c} times as much as ${c} more"),
                     (b + a * c, 0, "swapped the two prices"),
                 ]
             else:
                 sign = 1 if kind == "more" else -1
                 pairs = [
+                    (a + 1, sign * c, f"multiplied neither the {x} nor the ${c} by {b}"),
                     (a + 1, sign * b * c, f"multiplied only the ${c} by {b}, not the {x}"),
                     (a + b, sign * c, f"added the ${c} only once, not {b} times"),
                     (a + b, -sign * b * c, f"read ${c} {kind} the other way"),

@@ -335,23 +335,69 @@ def _sign(number: Fraction) -> int:
     return (number > 0) - (number < 0)
 
 
-@pytest.mark.parametrize(
-    "code", ["algebra_in_terms", "algebra_simplify", "algebra_terms_story", "algebra_terms_figure"]
-)
+FORMS = {  # what makes two questions of a blueprint the same kind of question
+    "algebra_in_terms": lambda p: p["relation"],
+    "algebra_simplify": lambda p: p["order"],
+    "algebra_terms_story": lambda p: (p["form"], p["kind"]),
+    "algebra_terms_figure": lambda p: p["shape"],
+}
+MARGIN = 0.15  # over the rate a rule gets by chance: at least 2.5 standard deviations per form
+
+
+@pytest.mark.parametrize("code", sorted(FORMS))
 def test_the_options_do_not_give_the_answer_away(code):
-    """Over 1000 seeds the shared-parts trick scores near chance (at most 35%, chance is 25%),
-    and the answer is never the only option with its sign (a minus, a plus, or no number)."""
-    expected = 0.0
+    """Over 1000 seeds, a pupil who never does the maths does no better than chance:
+
+    * picking the option sharing the most parts with the others scores at most 35% (chance 25%);
+    * the answer is never the only option with its sign (a minus, a plus, or no number);
+    * within each form, a corner rule ("the smallest letter part and the largest number", ...)
+      scores at most its chance rate + 15%. Chance is 25% when both wrong parts can lie either
+      side of the answer's, and 50% for a corner on the free side when one cannot: a letter part
+      of 1 has nothing below it, and the solvers' slips for ``dn`` all add a number;
+    * within each form, a single rule ("the smallest letter part") scores 50% ± 15% over the
+      questions where that part can lie either side.
+    """
+    guessed = 0.0
+    corner_hits: dict = {}
+    corner_chance: dict = {}
+    single: dict = {}
+    counts: dict = {}
     for seed in range(1, 1001):
         obj = generate(code, seed)
+        form = FORMS[code](obj["parameters"])
+        counts[form] = counts.get(form, 0) + 1
         answer = to_mcq(obj, seed)["question"]["parts"][0]["answer"]
         parts = [_option_parts(o["text"]) for o in answer["options"]]
         right = [o["label"] for o in answer["options"]].index(answer["correct"])
         picks = shared_parts_guess(parts)
-        expected += (right in picks) / len(picks)
+        guessed += (right in picks) / len(picks)
         signs = [_sign(p[1]) for p in parts]
         assert signs.count(signs[right]) >= 2, (code, seed, answer["options"])
-    assert expected / 1000 <= 0.35, (code, expected / 1000)
+
+        a, b = parts[right]
+        free = (a >= 2, b != 0)  # can a wrong part lie below the answer's (letter, number)?
+        chance = 1 / 2 ** sum(free)
+        for lo_a in (True, False):
+            for lo_b in (True, False):
+                pick_a = (min if lo_a else max)(p[0] for p in parts)
+                pick_b = (min if lo_b else max)(p[1] for p in parts)
+                key = (form, lo_a, lo_b)
+                corner_hits[key] = corner_hits.get(key, 0) + ((a, b) == (pick_a, pick_b))
+                corner_chance[key] = corner_chance.get(key, 0) + chance
+        for side, ok in enumerate(free):
+            if ok:
+                lowest = min(p[side] for p in parts) == parts[right][side]
+                hits, n = single.get((form, side), (0, 0))
+                single[(form, side)] = (hits + lowest, n + 1)
+
+    assert guessed / 1000 <= 0.35, (code, guessed / 1000)
+    for (form, lo_a, lo_b), hits in corner_hits.items():
+        rate = hits / counts[form]
+        bound = corner_chance[(form, lo_a, lo_b)] / counts[form] + MARGIN
+        assert rate <= bound, (code, form, "smallest" if lo_a else "largest", lo_b, rate, bound)
+    for (form, side), (hits, n) in single.items():
+        if n >= 30:
+            assert abs(hits / n - 0.5) <= MARGIN, (code, form, side, hits / n, n)
 
 
 # ------------------------------------------------------------------ the reader itself
