@@ -77,6 +77,8 @@ def in_terms_answer(relation: str, d: int) -> tuple[int, int]:
 
 
 class AlgebraInTermsSolver:
+    mcq_slips_per_part = True  # each one-part slip names only its own part's change (mcq)
+
     def sample(self, schema: dict, rng: random.Random) -> dict:
         relation = rng.choice(RELATIONS)
         d = rng.randint(2, 9) if relation == "times" else rng.randint(2, 20)
@@ -137,14 +139,23 @@ class AlgebraInTermsSolver:
         unit = solution["answer"].get("unit") or ""
         pairs = {
             "more": [
-                (d, 0, f"wrote {d} more than {x} as {d}{x}"),
                 (1, -d, "subtracted instead of adding"),
                 (2, d, "gave the total of both"),
-                (d + 1, 0, f"added {d} to the {x} term"),
+                (1, 2 * d, f"added {d} twice"),
+                (1, 0, f"left out the {d}"),
+                (2, -d, f"gave the total of both, subtracting {d} instead of adding"),
+                (2, 2 * d, f"added {d} to both amounts"),
+                (2, 0, f"gave {x} + {x}, leaving out the {d}"),
+                (d, 0, f"wrote {d} more than {x} as {d}{x}"),
             ],
             "fewer": [
                 (1, d, "added instead of subtracting"),
                 (2, -d, "gave the total of both"),
+                (1, -2 * d, f"took away {d} twice"),
+                (1, 0, f"left out the {d}"),
+                (2, d, f"gave the total of both, adding {d} instead of subtracting"),
+                (2, -2 * d, f"took {d} from both amounts"),
+                (2, 0, f"gave {x} + {x}, leaving out the {d}"),
                 (d, 0, f"wrote {d} fewer than {x} as {d}{x}"),
             ],
             "times": [
@@ -152,6 +163,7 @@ class AlgebraInTermsSolver:
                 (1, 0, f"did not multiply {x} by {d}"),
                 (d, d, f"wrote {d} times {x} as {d}{x} + {d}"),
                 (d + 1, 0, "gave the total of both"),
+                (d + 1, d, f"gave the total of both, writing {d} times {x} as {d}{x} + {d}"),
                 (2 * d, 0, f"doubled {d}{x}"),
                 (d - 1, 0, f"gave how many more than {x}"),
             ],
@@ -195,6 +207,8 @@ def printed(terms: list[tuple[int, bool]], letter: str) -> str:
 
 
 class AlgebraSimplifySolver:
+    mcq_slips_per_part = True  # each one-part slip names only its own part's change (mcq)
+
     def sample(self, schema: dict, rng: random.Random) -> dict:
         order = rng.choice(ORDERS)
         while True:
@@ -238,6 +252,12 @@ class AlgebraSimplifySolver:
         if a + b > 0:
             pairs.append((a + b, 0, "added the numbers to the letter terms"))
         pairs.append((a, -b, "the sign of the number the wrong way"))
+        numbers = [v for v, is_l in terms if not is_l]
+        for kept, dropped in ((numbers[0], numbers[1]), (numbers[1], numbers[0])):
+            pairs.append((a, kept, f"left out the {abs(dropped)}"))
+        letters = [v for v, is_l in terms if is_l]
+        for kept, dropped in ((letters[0], letters[1]), (letters[1], letters[0])):
+            pairs.append((kept, b, f"left out the {_term(abs(dropped), x)}"))
         if all_l != a and all_n != b:
             pairs.append((all_l, all_n, "ignored every minus sign"))
         return _slips(x, "", pairs)
@@ -285,6 +305,8 @@ def story_answer(form: str, kind: str, a: int, b: int, c: int) -> tuple[int, int
 
 
 class AlgebraTermsStorySolver:
+    mcq_slips_per_part = True  # each one-part slip names only its own part's change (mcq)
+
     def sample(self, schema: dict, rng: random.Random) -> dict:
         form = rng.choice(STORY_FORMS)
         kind = rng.choice(STORY_KINDS[form])
@@ -412,29 +434,32 @@ class AlgebraTermsStorySolver:
         coef, const = story_answer(form, kind, a, b, c)
         unit = solution["answer"].get("unit") or ""
         if form == "prices":
+            _, _, two, twos = ITEM_PAIRS[params["items"]]
             if kind == "times":
                 pairs = [
                     (a + b, b * c, f"read {c} times as much as ${c} more"),
-                    (a + b, 0, "used the same price for both"),
+                    (a + b, 0, f"did not multiply the {two}'s price by {c}"),
                     (a + b * c, b * c, f"added {b} × {c} as a number as well"),
                     (a + b + c, 0, f"added {c} instead of multiplying by {c}"),
-                    (a + c, 0, f"found the cost of only 1 of the {b}"),
+                    (a + c, 0, f"found the cost of only 1 of the {b} {twos}"),
                     (b + a * c, 0, "swapped the two prices"),
                 ]
             else:
                 sign = 1 if kind == "more" else -1
                 pairs = [
                     (a + 1, sign * c, f"multiplied neither the {x} nor the ${c} by {b}"),
-                    (a + 1, sign * b * c, f"multiplied only the ${c} by {b}, not the {x}"),
+                    (a + 1, sign * b * c, f"added only one {x} for the {b} {twos}"),
                     (a + b, sign * c, f"added the ${c} only once, not {b} times"),
                     (a + b, -sign * b * c, f"read ${c} {kind} the other way"),
-                    (a + b, sign * a * c, "swapped the numbers of items"),
-                    (a + b, 0, "used the same price for both"),
+                    (a + b, sign * a * c, f"multiplied the ${c} by {a}, not {b}"),
+                    (a + b, 0, f"left out the ${c}"),
+                    (a + b, sign * (a + b) * c, f"added the ${c} to every item"),
                 ]
         elif form == "consecutive":
             sign = 1 if kind == "smallest" else -1
             pairs = [
                 (a - 1, const, f"left out the {kind} number, {x}"),
+                (a + 1, const, f"counted {x} twice"),
                 (a, sign * b * (a - 1), f"added only the last {b}"),
                 (a, -const, "the steps the wrong way"),
                 (a, sign * b * a * (a + 1) // 2, f"counted {a} steps, not {a - 1}"),
@@ -449,19 +474,26 @@ class AlgebraTermsStorySolver:
                 (a - b, -sign * c, f"the {c} the wrong way"),
                 (a - b + sign * c, 0, "added the number to the letter terms"),
                 (a, sign * c, f"forgot the {_term(b, x)} taken out"),
+                (a - b, 0, f"left out the {c}"),
+                (a - b, 2 * sign * c, f"counted the {c} twice"),
+                (a + b, -sign * c, "added and took away the wrong way round"),
             ]
+            if a - 2 * b >= 1:
+                pairs.append((a - 2 * b, sign * c, f"took away {_term(b, x)} twice"))
         else:
             if kind == "father_later":
                 pairs = [
                     (a, a * b, f"added {b} before multiplying by {a}"),
                     (a, -b, "went back instead of forward"),
-                    (a + 1, b, "gave the sum of their ages"),
+                    (a + 1, b, f"added the boy's {x} as well"),
+                    (a, 0, f"left out the {b} years"),
                 ]
             elif kind == "father_ago":
                 pairs = [
                     (a, -a * b, f"took {b} away before multiplying by {a}"),
                     (a, b, "went forward instead of back"),
-                    (a + 1, -b, "gave the sum of their ages"),
+                    (a + 1, -b, f"added the boy's {x} as well"),
+                    (a, 0, f"left out the {b} years"),
                 ]
             else:
                 pairs = [
@@ -469,6 +501,8 @@ class AlgebraTermsStorySolver:
                     (a, b, "gave the father's age only"),
                     (a + 1, (a + 1) * b, f"multiplied the {b} years by {a + 1}"),
                     (a + 1, 0, f"forgot the {b} years"),
+                    (a, 2 * b, "left out the boy's age now"),
+                    (a + 2, 2 * b, f"counted the boy's {x} twice"),
                 ]
         return _slips(x, unit, [(p, q, w) for p, q, w in pairs if (p, q) != (coef, const)])
 
@@ -505,6 +539,8 @@ def figure_answer(shape: str, a: int, b: int, c: int) -> tuple[int, int]:
 
 
 class AlgebraTermsFigureSolver:
+    mcq_slips_per_part = True  # each one-part slip names only its own part's change (mcq)
+
     def sample(self, schema: dict, rng: random.Random) -> dict:
         shape = rng.choice(SHAPES)
         if shape == "rect_perimeter":
@@ -572,23 +608,30 @@ class AlgebraTermsFigureSolver:
         if shape == "rect_perimeter":
             pairs = [
                 (a + c, b, "added only the length and the breadth"),
-                (2 * (a + c), b, f"doubled only the {x} terms"),
+                (2 * (a + c), b, f"counted the {b} once"),
                 (2 * a + c, 2 * b, "counted the breadth once"),
                 (a + 2 * c, b, "counted the length once"),
+                (2 * a + 3 * c, 2 * b, "counted the breadth three times"),
+                (2 * (a + c), 4 * b, f"counted the {b} four times"),
             ]
         elif shape == "rect_area":
             pairs = [
-                (a * c, b, f"multiplied only the {x} term by {c}"),
-                (a, b * c, f"multiplied only {b} by {c}"),
+                (a * c, b, f"did not multiply {b} by {c}"),
+                (a, b * c, f"did not multiply {_term(a, x)} by {c}"),
                 (2 * a, 2 * (b + c), "found the perimeter"),
                 (a * c + b * c, 0, "added the number to the letter terms"),
+                (a, b, f"did not multiply by {c}"),
+                (a * c, b + c, f"added {c} to {b} instead of multiplying"),
+                (a + c, b * c, f"added {c} to the {x} term instead of multiplying"),
             ]
         else:
             pairs = [
                 (a + c, b, "counted the equal sides once"),
-                (2 * a + c, b, f"doubled only the {x} term of AB"),
+                (2 * a + c, b, f"counted the {b} once"),
                 (2 * a + 2 * c, 2 * b, "counted BC twice"),
                 (2 * a, 2 * b, "left out BC"),
+                (2 * a + c, 4 * b, f"counted the {b} four times"),
+                (2 * a + c, 0, f"left out the {b}s"),
             ]
         return _slips(x, unit, pairs)
 

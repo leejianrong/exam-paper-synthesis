@@ -44,7 +44,9 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
   converts an answer in terms of a letter (`mcq.to_mcq`): a 2 × 2 grid of two letter parts and two
   numbers from the solver's slips, like the π options, so the option sharing the most parts with
   the others is right only by chance, and the seed picks which side of the answer each wrong part
-  lies, so "the smallest of both" is no rule either; listed in a seeded order. The invariant
+  lies, so "the smallest of both" is no rule either; listed in a seeded order. The option wrong
+  in both parts has the solver's own reason for it, or two reasons that each name only their own
+  part's change (`mcq_slips_per_part`), never two that contradict each other. The invariant
   test replays each printed story at several values of the letter. Goldens await the owner's
   check.
 - **Upload text for every short.** `make_short.py` writes a `.txt` beside each video with a

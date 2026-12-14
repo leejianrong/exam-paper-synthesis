@@ -50,6 +50,9 @@ class Solver(Protocol):
     #   runs it before solving, and `validate` stays the final gate.
     # Optional: mcq_whole = True  (EXA-148) every option is a whole number, even in a unit that
     #   allows 1 dp (rental for whole hours: never "3.5 h").
+    # Optional: mcq_slips_per_part = True  (EXA-197) an answer in terms of a letter: each of the
+    #   hook's slips that changes only the letter part (or only the number) names only that
+    #   part's change, so mcq may join two of them as the reason for the option wrong in both.
 
 
 Slip = tuple[int | Fraction, str]

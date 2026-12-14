@@ -20,14 +20,16 @@ parameter space (not the solver's sampler) and build the object via
 
 from __future__ import annotations
 
+import math
 import re
 from collections.abc import Callable
 from fractions import Fraction
 
 import pytest
-from exam_engine import generate
+from exam_engine import generate, mcq
+from exam_engine.blueprints.registry import get_solver
 from exam_engine.expression import to_latex
-from exam_engine.mcq import to_mcq
+from exam_engine.mcq import answer_text, to_mcq
 from hypothesis import assume, given
 from hypothesis import strategies as st
 from invariants import single_part_answer
@@ -341,63 +343,128 @@ FORMS = {  # what makes two questions of a blueprint the same kind of question
     "algebra_terms_story": lambda p: (p["form"], p["kind"]),
     "algebra_terms_figure": lambda p: p["shape"],
 }
-MARGIN = 0.15  # over the rate a rule gets by chance: at least 2.5 standard deviations per form
+SEEDS = range(1, 1001)
+
+
+def _low_chance(values: list[Fraction], answer: Fraction) -> float:
+    """How likely the answer's part is the smaller of the grid's two, from the sides
+    ``mcq.letter_grid_sides`` offers: 1/2 when a wrong part can lie either side, 1 when it can only
+    lie above (a letter part of 1), 0 when only below."""
+    below, above = any(v < answer for v in values), any(v > answer for v in values)
+    return 0.5 if below and above else float(above)
+
+
+def _stem_numbers(text: str) -> set[Fraction]:
+    return {Fraction(int(v)) for v in re.findall(r"\d+", text)}
+
+
+def _within(rule: str, hits: float, chances: list[float]) -> None:
+    """``hits`` of a rule over a form's questions is at most its chance + 3 standard deviations
+    (+ 0.02 for the rare question whose side the seed could not use, see ``_letter_options``)."""
+    expected = sum(chances)
+    sd = math.sqrt(sum(c * (1 - c) for c in chances))
+    assert hits <= expected + 3 * sd + 0.02 * len(chances), (rule, hits, expected, sd)
 
 
 @pytest.mark.parametrize("code", sorted(FORMS))
 def test_the_options_do_not_give_the_answer_away(code):
-    """Over 1000 seeds, a pupil who never does the maths does no better than chance:
+    """Over 1000 seeds, a pupil who never does the maths does no better than chance.
 
-    * picking the option sharing the most parts with the others scores at most 35% (chance 25%);
-    * the answer is never the only option with its sign (a minus, a plus, or no number);
-    * within each form, a corner rule ("the smallest letter part and the largest number", ...)
-      scores at most its chance rate + 15%. Chance is 25% when both wrong parts can lie either
-      side of the answer's, and 50% for a corner on the free side when one cannot: a letter part
-      of 1 has nothing below it, and the solvers' slips for ``dn`` all add a number;
-    * within each form, a single rule ("the smallest letter part") scores 50% ± 15% over the
-      questions where that part can lie either side.
+    * Picking the option sharing the most parts with the others scores at most 35% (chance 25%).
+    * The answer is never the only option with its sign (a minus, a plus, or no number).
+    * Within each form, each corner rule ("the smallest letter part and the largest number") and
+      each single rule ("the smallest letter part") scores at most its chance + 3 standard
+      deviations. A question's chance comes from the sides the grid allows (``_low_chance``): an
+      impossible corner counts 0, a forced one 1. Forced sides are real: a letter part of 1 has
+      nothing whole and positive below it, and the solvers' wrong numbers for ``dn`` all add one.
+    * "Keep the options whose number is in the question (or is no number), then take the
+      smallest letter part" scores at most its chance + 3 standard deviations. Its chance is half
+      the chance the answer has the smallest letter part, or the whole of it when the number side
+      is forced. When the answer's number is itself a number of the question (``n + 5``, ``8k -
+      28``), only one side of it has numbers of the question (``-5``, no number); the other side's
+      wrong number (``n + 10``, ``8k - 56``) is not in it, so the rule wins every time the seed puts
+      it there: its chance is then 3/4 of the letter chance. Measured on the floor cases:
+      algebra_in_terms more/fewer (letter part 1, so the letter chance is 1) about 75%.
+    * The option wrong in both parts has an honest reason: one the solver names for that very
+      expression, or two reasons of which at most one is the solver's (two of its slips may
+      describe one step two ways, and together contradict each other).
     """
     guessed = 0.0
-    corner_hits: dict = {}
-    corner_chance: dict = {}
-    single: dict = {}
-    counts: dict = {}
-    for seed in range(1, 1001):
+    by_form: dict = {}
+    for seed in SEEDS:
         obj = generate(code, seed)
-        form = FORMS[code](obj["parameters"])
-        counts[form] = counts.get(form, 0) + 1
-        answer = to_mcq(obj, seed)["question"]["parts"][0]["answer"]
-        parts = [_option_parts(o["text"]) for o in answer["options"]]
+        form = by_form.setdefault(FORMS[code](obj["parameters"]), {})
+        m = to_mcq(obj, seed)["question"]["parts"][0]
+        answer = m["answer"]
+        texts = [o["text"] for o in answer["options"]]
+        parts = [_option_parts(t) for t in texts]
         right = [o["label"] for o in answer["options"]].index(answer["correct"])
         picks = shared_parts_guess(parts)
         guessed += (right in picks) / len(picks)
         signs = [_sign(p[1]) for p in parts]
-        assert signs.count(signs[right]) >= 2, (code, seed, answer["options"])
+        assert signs.count(signs[right]) >= 2, (code, seed, texts)
 
         a, b = parts[right]
-        free = (a >= 2, b != 0)  # can a wrong part lie below the answer's (letter, number)?
-        chance = 1 / 2 ** sum(free)
+        letters, numbers = mcq.letter_grid_sides(obj)
+        low_a = _low_chance([v for v, *_ in letters], a)
+        low_b = _low_chance([v for v, *_ in numbers], b)
         for lo_a in (True, False):
             for lo_b in (True, False):
                 pick_a = (min if lo_a else max)(p[0] for p in parts)
                 pick_b = (min if lo_b else max)(p[1] for p in parts)
-                key = (form, lo_a, lo_b)
-                corner_hits[key] = corner_hits.get(key, 0) + ((a, b) == (pick_a, pick_b))
-                corner_chance[key] = corner_chance.get(key, 0) + chance
-        for side, ok in enumerate(free):
-            if ok:
-                lowest = min(p[side] for p in parts) == parts[right][side]
-                hits, n = single.get((form, side), (0, 0))
-                single[(form, side)] = (hits + lowest, n + 1)
+                chance = (low_a if lo_a else 1 - low_a) * (low_b if lo_b else 1 - low_b)
+                rule = form.setdefault(("corner", lo_a, lo_b), [0.0, []])
+                rule[0] += (a, b) == (pick_a, pick_b)
+                rule[1].append(chance)
+        for name, mine, values, low in (
+            ("letter", a, [p[0] for p in parts], low_a),
+            ("number", b, [p[1] for p in parts], low_b),
+        ):
+            for lowest in (True, False):
+                rule = form.setdefault((name, lowest), [0.0, []])
+                rule[0] += mine == (min if lowest else max)(values)
+                rule[1].append(low if lowest else 1 - low)
 
-    assert guessed / 1000 <= 0.35, (code, guessed / 1000)
-    for (form, lo_a, lo_b), hits in corner_hits.items():
-        rate = hits / counts[form]
-        bound = corner_chance[(form, lo_a, lo_b)] / counts[form] + MARGIN
-        assert rate <= bound, (code, form, "smallest" if lo_a else "largest", lo_b, rate, bound)
-    for (form, side), (hits, n) in single.items():
-        if n >= 30:
-            assert abs(hits / n - 0.5) <= MARGIN, (code, form, side, hits / n, n)
+        stem = _stem_numbers(obj["question"]["parts"][0]["text"])
+        keep = [i for i, p in enumerate(parts) if p[1] == 0 or abs(p[1]) in stem] or [0, 1, 2, 3]
+        smallest = min(parts[i][0] for i in keep)
+        chosen = [i for i in keep if parts[i][0] == smallest]
+        number_free = 0 < low_b < 1
+        own = (b == 0 or abs(b) in stem) and number_free
+        rule = form.setdefault(("in the question",), [0.0, []])
+        rule[0] += (right in chosen) / len(chosen)
+        rule[1].append(low_a * (0.75 if own else 0.5 if number_free else 1.0))
+
+        # the option wrong in both parts, and its reason
+        reasons = dict(
+            re.findall(r"\((\d)\) ([^;]+?)(?:;|\.$)", m["marking_scheme"][0]["description"])
+        )
+        named = {answer_text(e): why for e, why in mcq.expression_wrong_answers(obj)}
+        corner = next(i for i, p in enumerate(parts) if p[0] != a and p[1] != b)
+        letter_only = next(i for i, p in enumerate(parts) if p[0] != a and p[1] == b)
+        number_only = next(i for i, p in enumerate(parts) if p[0] == a and p[1] != b)
+        why = reasons[answer["options"][corner]["label"]]
+        halves = (
+            reasons[answer["options"][letter_only]["label"]],
+            reasons[answer["options"][number_only]["label"]],
+        )
+        # the corner is the letter part of one side option with the number of the other
+        assert parts[corner] == (parts[letter_only][0], parts[number_only][1]), (code, seed)
+        hooked = set(named.values())
+        for side, half in ((letter_only, halves[0]), (number_only, halves[1])):
+            # a side option's reason is the solver's reason for that very expression, or generic
+            assert half not in hooked or named.get(texts[side]) == half, (code, seed, half)
+        if named.get(texts[corner]) != why:
+            assert why == f"{halves[0]}, and {halves[1]}", (code, seed, why, halves)
+            # two of the solver's own slips are joined only when it vouches that each names only
+            # its own part's change (mcq_slips_per_part)
+            per_part = getattr(get_solver(code), "mcq_slips_per_part", False)
+            assert per_part or not (halves[0] in hooked and halves[1] in hooked), (code, seed)
+
+    assert guessed / len(SEEDS) <= 0.35, (code, guessed / len(SEEDS))
+    for form, rules in by_form.items():
+        for rule, (hits, chances) in rules.items():
+            _within(f"{code} {form} {rule}", hits, chances)
 
 
 # ------------------------------------------------------------------ the reader itself

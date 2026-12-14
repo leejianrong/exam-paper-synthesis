@@ -505,54 +505,47 @@ def _pi_options(obj: dict, answer: dict, rng: random.Random) -> list[tuple[dict,
     ]
 
 
-def letter_grid_sides(
-    obj: dict,
-) -> tuple[list[tuple[Fraction, str]], list[tuple[Fraction, str]]]:
+# A grid candidate: (value, why, whether the solver's hook named it).
+_Side = tuple[Fraction, str, bool]
+
+
+def letter_grid_sides(obj: dict) -> tuple[list[_Side], list[_Side]]:
     """For an answer ``an + b`` in a letter: the wrong letter parts and the wrong numbers, each
-    ``(value, why)``, best first, unique, never the right one. The solver's slips that change one
-    part only come first, then generic ones: on both sides of ``a`` (when ``a`` is at least 2)
-    and of ``b`` (when it is not 0: an answer ``dn`` takes the solver's slips, such as ``dn + d``).
-    A letter part is a whole number of at least 1 (within 20 times of ``a``), a number is whole,
-    so every option of the grid prints."""
+    ``(value, why, hooked)``, best first, unique, never the right one. The solver's slips that
+    change one part only come first, then generic near misses: on both sides of ``a`` (when ``a``
+    is at least 2) and of ``b`` (when it is not 0: an answer ``dn`` takes the solver's slips, such
+    as ``dn + d``, and ``dn + 1`` only when it has none). A letter part is a whole number of at
+    least 1 (within 20 times of ``a``), a number is whole, so every option of the grid prints."""
     answer = obj["question"]["parts"][0]["answer"]
     k = letter_parts(answer)
     assert k is not None
     letter, a, b = k
-    letters: list[tuple[Fraction, str]] = []
-    numbers: list[tuple[Fraction, str]] = []
+    letters: list[_Side] = []
+    numbers: list[_Side] = []
     for e, why in expression_wrong_answers(obj):
         _, ea, eb = letter_parts(e) or k  # a printing slip is always in the answer's letter
         if eb == b and ea != a:
-            letters.append((ea, why))
+            letters.append((ea, why, True))
         elif ea == a and eb != b:
-            numbers.append((eb, why))
-    letters += [
-        (a + 1, "a near miss"),
-        (2 * a, "doubled"),
-        (a - 1, "a near miss"),
-        (a + 2, "a near miss"),
-    ]
-    if b:
-        numbers += [
-            (-b, "the sign of the number the wrong way"),
-            (Fraction(0), "left out the number"),
-        ]
-        numbers += [(b + d, "a near miss") for d in (1, -1, 2, -2)]
-    elif not numbers:  # dn: no pupil writes dn - 1; only the solver's own slips, else dn + 1
-        numbers += [(b + d, "a near miss") for d in (1, 2)]
+            numbers.append((eb, why, True))
+    near_letter = f"a near miss in the {letter} term"
+    letters += [(a + d, near_letter, False) for d in (1, -1, 2, -2)]
+    if b or not numbers:  # dn: no pupil writes dn - 1, so only above when the hook has none
+        steps = (1, -1, 2, -2) if b else (1, 2)
+        numbers += [(b + d, "a near miss in the number", False) for d in steps]
 
-    def unique(side: list[tuple[Fraction, str]], fair) -> list[tuple[Fraction, str]]:
+    def unique(side: list[_Side], fair) -> list[_Side]:
         seen: set[Fraction] = set()
         out = []
-        for v, why in side:
+        for v, why, hooked in side:
             if v not in seen and fair(v):
                 seen.add(v)
-                out.append((v, why))
+                out.append((Fraction(v), why, hooked))
         return out
 
     return (
-        unique(letters, lambda v: v != a and _whole_letter((v, b), (a, b))),
-        unique(numbers, lambda v: v != b and v.denominator == 1),
+        unique(letters, lambda v: v != a and _whole_letter((Fraction(v), b), (a, b))),
+        unique(numbers, lambda v: v != b and Fraction(v).denominator == 1),
     )
 
 
@@ -560,29 +553,42 @@ def _letter_options(obj: dict, answer: dict, rng: random.Random) -> list[tuple[d
     """The three wrong options to an answer ``an + b`` with their reasons: a 2 × 2 grid like the
     π one, ``an + b'``, ``a'n + b`` and ``a'n + b'`` (:func:`letter_grid_sides`). Every letter
     part and every number is in exactly two options, so the answer does not share a part with
-    all the others, and a sign (a minus, or no number at all) is never the answer's alone. The
-    seed picks the side of ``a`` and of ``b`` each wrong part lies on (any side the candidates
-    allow), so the answer is no fixed corner of the grid ("the smallest of both"), then the best
-    candidate there. The corner wrong in both parts takes the solver's own reason when it names
-    that expression, else both reasons, each tied to its part."""
+    all the others, and a sign (a minus, or no number at all) is never the answer's alone.
+
+    The seed picks the side of ``a`` and of ``b`` each wrong part lies on (any side the
+    candidates allow), so the answer is no fixed corner of the grid ("the smallest of both").
+    On those sides it takes the best pair whose corner ``a'n + b'`` has an honest reason: one the
+    solver names for that very expression; else the two reasons joined, when at most one is the
+    solver's or the solver declares ``mcq_slips_per_part`` (each of its one-part slips names only
+    its own part's change: "did not multiply 7 by 2", never "multiplied only the n term by 2",
+    which also describes the 7). So the corner never contradicts itself."""
     k = letter_parts(answer)
     assert k is not None
     letter, a, b = k
     unit = answer.get("unit") or ""
     letters, numbers = letter_grid_sides(obj)
-    below_a = rng.choice(sorted({v < a for v, _ in letters}))
-    below_b = rng.choice(sorted({v < b for v, _ in numbers}))
-    la, lwhy = next(x for x in letters if (x[0] < a) == below_a)
-    nb, nwhy = next(x for x in numbers if (x[0] < b) == below_b)
+    below_a = rng.choice(sorted({v < a for v, _, _ in letters}))
+    below_b = rng.choice(sorted({v < b for v, _, _ in numbers}))
     named = {letter_parts(e): why for e, why in expression_wrong_answers(obj)}
-    both = named.get(
-        (letter, la, nb), f"two slips: {lwhy} (the {letter} term) and {nwhy} (the number)"
-    )
-    return [
-        (linear(letter, a, nb, unit), nwhy),
-        (linear(letter, la, b, unit), lwhy),
-        (linear(letter, la, nb, unit), both),
-    ]
+    per_part = _solver_flag(obj, "mcq_slips_per_part", False)
+    sides = [(below_a, below_b), (below_a, not below_b), (not below_a, below_b)]
+    for strict in (True, False):  # not strict: only if no side has an honest corner at all
+        for side_a, side_b in sides:
+            ls = [x for x in letters if (x[0] < a) == side_a]
+            ns = [x for x in numbers if (x[0] < b) == side_b]
+            pairs = ((i, j) for i in range(len(ls)) for j in range(len(ns)))
+            for i, j in sorted(pairs, key=lambda p: (sum(p), p)):
+                (la, lwhy, lhook), (nb, nwhy, nhook) = ls[i], ns[j]
+                both = named.get((letter, la, nb))
+                if both is None and (not (lhook and nhook) or per_part or not strict):
+                    both = f"{lwhy}, and {nwhy}"
+                if both is not None:
+                    return [
+                        (linear(letter, a, nb, unit), nwhy),
+                        (linear(letter, la, b, unit), lwhy),
+                        (linear(letter, la, nb, unit), both),
+                    ]
+    raise AssertionError("every side has a candidate")  # a near miss on each side of a
 
 
 def to_mcq(obj: dict, seed: int) -> dict:
