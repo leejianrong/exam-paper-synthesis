@@ -44,6 +44,7 @@ def _meta() -> dict[str, dict]:
             "parts": len(d.get("parts") or []) or 1,  # P8c multi-part blueprints
             "rung": d["cognitive"]["difficulty"],
             "overlaps": set(d.get("overlaps") or []),  # EXA-195
+            "paper_levels": set(d.get("paper_levels") or []),  # EXA-217
             # every type its answers can have (EXA-155: a list when some are in terms of π)
             "answer_types": set(
                 (d.get("answer") or {}).get("types") or [(d.get("answer") or {}).get("type")]
@@ -373,10 +374,12 @@ def test_regenerating_a_paper_2_keeps_two_questions_a_topic_at_most(level):
 @pytest.mark.parametrize("paper_seed", range(1, 11))
 def test_regenerate_with_everything_unlocked_gives_a_new_paper(paper_seed):
     doc, _ = generate_paper("p2", "P6", paper_seed)
+    questions = sum(1 for n in _blocks(doc) if _is_q(n))
+    # 5 short, 10 multi-part, and 1 or 2 stand-ins for the 3-6 marks they leave (EXA-217)
+    assert questions in (16, 17), (paper_seed, questions)
     for seed in (1, 2, 99):
         new, report = regenerate_unlocked(doc, "P6", seed)
-        # 5 short, 9 multi-part, 3 stand-ins
-        assert report["kept"] == 0 and report["replaced"] == 17
+        assert report["kept"] == 0 and report["replaced"] == questions
         assert json.dumps(new) != json.dumps(doc)
         _check_rules(new, "P6", f"p2 {paper_seed} regenerate {seed}")
         # P8c: like the generator, Section B takes a multi-part question of every topic again,
@@ -384,8 +387,13 @@ def test_regenerate_with_everything_unlocked_gives_a_new_paper(paper_seed):
         assert _one_multipart_a_topic(new), (paper_seed, seed)
 
 
-# a P6 paper takes P6 multi-part questions only (EXA-117)
-MULTIPART = sorted(c for c, m in META.items() if m["parts"] > 1 and m["level"] == "P6")
+# a P6 paper takes P6 multi-part questions only (EXA-117), and those whose YAML lets a P6 paper
+# have them (EXA-217: pattern_structured)
+MULTIPART = sorted(
+    c
+    for c, m in META.items()
+    if m["parts"] > 1 and (m["level"] == "P6" or "P6" in m["paper_levels"])
+)
 
 
 def _multipart_in(doc) -> list[str]:
@@ -711,7 +719,7 @@ def test_an_overlapping_blueprint_never_joins_the_paper_through_a_swap_or_regene
     by regenerating (EXA-195, EXA-218, EXA-196)."""
     assert other in META[kept]["overlaps"] and kept in META[other]["overlaps"]
     checked = 0
-    for seed in range(1, 21):
+    for seed in range(1, 61):  # money_change is a rare stand-in: one P5 Paper 2 in 60 has it
         doc, _ = generate_paper(template, "P5", seed)
         blocks = _blocks(doc)
         i = next((i for i, n in enumerate(blocks) if _code(n) == kept), None)

@@ -27,7 +27,8 @@ test('swap, lock and regenerate a generated P6 Paper 2', async ({ page }) => {
   await expect(sectionA).toHaveText('Questions 1–5 · 10 / 10 marks')
 
   const blocks = page.getByTestId('question-block')
-  // 17 questions: Section B is 9 multi-part questions, one a topic (EXA-200), and 3 stand-ins
+  // 17 questions: Section B is 10 multi-part questions, one a topic (EXA-200), and 2 stand-ins
+  // (EXA-217)
   await expect(blocks.nth(16)).toBeVisible()
   expect(await blocks.count()).toBe(17)
 

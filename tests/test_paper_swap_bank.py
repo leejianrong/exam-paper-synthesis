@@ -101,7 +101,7 @@ def test_a_generated_bank_question_never_repeats_a_blueprint_of_the_paper(paper)
     ("template", "seed", "kept", "other"),
     [
         ("p2", 1, "excess_shortage_structured", "whole_numbers_hard"),
-        ("p2", 13, "money_change", "decimals_hard"),
+        ("p2", 51, "money_change", "decimals_hard"),  # a seed whose Paper 2 has it
     ],
 )
 def test_a_bank_question_never_overlaps_a_blueprint_of_the_paper(template, seed, kept, other):

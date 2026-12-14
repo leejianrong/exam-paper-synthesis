@@ -10,6 +10,9 @@ cognitive:
   cognitive_level: complex_familiar
   difficulty_levers: ["Representation", "Hidden structure", "Reasoning depth"]
 marks: 4                                # the question total; each part's marks are below
+# EXA-217: a P6 Paper 2 may take it too (a multi-part question otherwise goes only in papers of
+# its own level): real P6 Section Bs ask growing patterns, and P6 has no pattern multi-part
+paper_levels: [P5, P6]
 parameter_schema:                       # ADR-0014: sampled params validate against this
   type: object
   additionalProperties: false

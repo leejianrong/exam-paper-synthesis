@@ -578,7 +578,9 @@ def regenerate_unlocked(doc: dict, level: str | None, seed: int) -> tuple[dict, 
     # stand-in slot can't use up a multi-part blueprint an earlier slot could have had. The
     # slots are fixed here, so which slot gets which topic is a matching: as many structured
     # slots as possible, each a topic of its own (EXA-200). Slot by slot, in any order, a slot
-    # took a topic another slot needed, which then repeated a topic or lost one.
+    # took a topic another slot needed, which then repeated a topic or lost one. Every slot
+    # keeps its marks, so the section's total is exact whatever the matching; the generator's
+    # exact-fill choice (EXA-217, paper._exact_choice) is what sets those marks.
     def fresh(i: int) -> list[Candidate]:
         slot = _slot_of(blocks[i], modes[i])
         return [c for c in _tiers(paper.options(slot))[0] if c.topic not in paper.multipart_topics]

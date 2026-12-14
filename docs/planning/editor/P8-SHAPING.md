@@ -240,7 +240,7 @@ in generation (the engine stays deterministic).
 - **What it fills now.** P6 Paper 2 Section B: 12 questions, 45 / 45 marks = the three
   multi-part (4 + 5 + 5) and nine single-part stand-ins (five 3-mark, four 4-mark). A P5 paper
   is unchanged (all three are P6). Since EXA-143 (five more multi-part) and EXA-154 (the topic
-  cap, below) a P6 Section B has 8 multi-part questions and 4 stand-ins; 9 and 3 since the angles one (EXA-150).
+  cap, below) a P6 Section B has 8 multi-part questions and 4 stand-ins; 9 and 3 since the angles one (EXA-150); 10 and 2 since EXA-217 (below).
 
 ## P8c polish (EXA-123, 2026-11-15)
 
@@ -494,7 +494,7 @@ in generation (the engine stays deterministic).
   (`paper.set_topic_cap`), and ranked *below* the rung rule, so a light topic's small cap never
   costs a slot its rung. Lone papers are weighted too, and a paper takes one multi-part
   question a topic while a stand-in or another topic fits (a P6 Section B: 9 multi-part and 3
-  stand-ins). See REAL-PAPER-COMPARISON.md 2c.
+  stand-ins; 10 and 2 since EXA-217). See REAL-PAPER-COMPARISON.md 2c.
 - **Fill order** (`paper.set_fill_order`). The set is filled biggest slots first: Paper 2,
   Booklet B, then Booklet A (printed order unchanged). Paper 2's 3–5-mark slots need the scarce
   hard and medium blueprints, so they choose while every topic is free; Booklet A's 1-mark slots
@@ -591,3 +591,35 @@ in generation (the engine stays deterministic).
   that needed a generated P5 placeholder now make one by replacing a question.
 - **Goldens** `tests/golden/{tap_tank,savings,garden_path}_structured.jsonl`, 3 each, picked
   from seeds; a person checks them.
+
+## Section B fills exactly (EXA-217)
+
+- **Why.** The P6 multi-part pool came to exactly one Section B (45 marks), so a P6 copy of
+  `pattern_structured` was held back: picking multi-part questions greedily, topic by topic
+  while they fit, could leave a 1-mark hole no stand-in fills (stand-ins are 2 marks or more),
+  or, when nothing but multi-part questions is left, a placeholder.
+- **Choice** (`paper._Filler.pick_multiparts`, `paper._exact_choice`). The topics are ranked as
+  before (a full topic last, then `topic_priority`, seeded ties), each topic's blueprints in
+  seeded order, at most one a topic, and the overlaps rule still holds. A dynamic programme
+  over the topics (reachable marks and question counts, at most 46 x 13 pairs) finds the best
+  outcome: first, marks left that the unused stand-ins can make up exactly
+  (`paper._stand_in_sums`, a subset-sum over the pool); then the most multi-part questions; then
+  a section whose question count is nearest the real paper's slots (12); with no such choice,
+  the fewest marks left. Walking the ranked topics, each takes its first blueprint that still
+  allows that best outcome, else none, so the order of preference decides among equals, as the
+  greedy pick did. The "second multi-part question of a topic before a placeholder" fallback
+  chooses the same way, so with no stand-ins left the multi-part questions make up the marks
+  exactly where they can.
+- **Level rule.** A blueprint's YAML may list `paper_levels` (the levels of paper that may use
+  it; it must include its own). `pattern_structured` has `[P5, P6]`; every other multi-part
+  blueprint still goes only in papers of its own level. The question keeps `syllabus.level` P5.
+- **Regenerate unlocked** keeps its Kuhn matching: there every slot keeps its marks, so the
+  section's total is exact whatever the matching, and the maximum matching already gives as
+  many structured slots as possible a multi-part question, one a topic.
+- **Effect** (seeds 1–60, P6 sets): Paper 2 Section B has 10 multi-part questions and 2 stand-ins
+  on every seed (was 9 and 3), 17 questions as before; the 5 + 5 pair (`ratio_structured` with
+  `supposition_structured`) is never taken together, since it leaves 3 marks for one stand-in
+  and an 11-question section. P5 is unchanged in counts (6 multi-part, 8 stand-ins, 19
+  questions), though seeds give different papers (the random stream changed). Topic balance
+  is unchanged (Patterns 1.47 a set either way: the Paper 2 question takes the place of a
+  single-part one). 60 P6 sets take the same time as before (about 6 s).

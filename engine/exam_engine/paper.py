@@ -17,17 +17,21 @@ Rules (owner's decisions, 2026-11-15):
   body for the teacher to write). The paper is never padded with repeats or off-topic questions.
 - Each section's marks equal its target, counting placeholders.
 - A ``structured`` section first takes real **multi-part** questions (P8c blueprints with
-  ``parts``), each at most once and one a topic (EXA-200), as many as fit its marks target and
-  slot count. The rest of the target is filled with single-part **stand-ins** of 2 marks or
-  more whose marks add up to it; the slot count may then differ from the real paper's. When no
-  stand-in fits, a second multi-part question of a topic comes before any placeholder; any
+  ``parts``), each at most once and one a topic (EXA-200), chosen together so the stand-ins
+  can make up the rest of its marks target exactly, then as many as possible, then the
+  section nearest the real paper's slot count (EXA-217, :func:`_exact_choice`). The rest of
+  the target is filled with single-part **stand-ins** of 2 marks or more whose marks add up to
+  it; the slot count may then differ from the real paper's. When no stand-in fits, second
+  multi-part questions of topics come before any placeholder, chosen the same way; any
   shortfall left becomes placeholders of 3–5 marks. Multi-part blueprints are never used in
   ``short`` or ``mcq`` sections.
 - ``mcq`` slots take a blueprint whose answer is numeric or a fraction and turn its question
   into four-option multiple choice (P8b, ``mcq.to_mcq``); the marks stay the blueprint's. A
   blueprint that asks multiple choice itself (picture options, EXA-147) goes in as it is, and
   only in ``mcq`` slots.
-- A paper of level P6 may use P5 and P6 blueprints; a P5 paper only P5 ones.
+- A paper of level P6 may use P5 and P6 blueprints; a P5 paper only P5 ones. Multi-part
+  blueprints go only in papers of their own level, unless their YAML ``paper_levels`` names
+  more (EXA-217: ``pattern_structured`` in P5 and P6 papers).
 - Difficulty follows marks (EXA-146): a slot prefers blueprints whose ladder rung is at least
   :func:`min_rung` of its marks (2 marks: medium; 3 or more: hard). When none is left it takes
   the closest rung below, so the rule never adds a placeholder.
@@ -272,6 +276,9 @@ class Candidate:
     # every answer type the blueprint can give (EXA-155: BlueprintSpec.answer_types)
     answer_types: tuple[str, ...] = ()
     rung: str = "easy"  # the blueprint's cognitive.difficulty: easy / medium / hard
+    # levels of paper that may use it (EXA-217: the YAML ``paper_levels``, else
+    # :func:`default_paper_levels`)
+    levels: tuple[str, ...] = LEVELS
 
 
 RUNGS = ("easy", "medium", "hard")
@@ -289,20 +296,29 @@ def rung_shortfall(rung: str, marks: int) -> int:
     return max(0, RUNGS.index(min_rung(marks)) - RUNGS.index(rung))
 
 
+def default_paper_levels(level: str, multipart: bool) -> tuple[str, ...]:
+    """Papers that may use a blueprint of ``level`` unless its YAML says otherwise: its level
+    and above, but a multi-part one only its own (EXA-117: a P6 Section B keeps its P6
+    multi-part questions, as real papers do)."""
+    return (level,) if multipart else LEVELS[LEVELS.index(level) :]
+
+
 @cache
 def _pool() -> tuple[Candidate, ...]:
     out = []
     for path in sorted((content_dir() / "blueprints").glob("*.yaml")):
         spec = load_blueprint(path.stem)
+        level = spec.syllabus.get("level", "P6")
         out.append(
             Candidate(
                 code=spec.code,
                 topic=spec.syllabus.get("topic", spec.code),
-                level=spec.syllabus.get("level", "P6"),
+                level=level,
                 marks=spec.marks,
                 kind="multipart" if spec.is_multipart else "constructed",
                 answer_types=spec.answer_types,
                 rung=str(spec.cognitive.get("difficulty", "easy")),
+                levels=tuple(spec.paper_levels) or default_paper_levels(level, spec.is_multipart),
             )
         )
     return tuple(out)
@@ -331,14 +347,14 @@ def uses(code: str) -> set[str]:
 
 def candidates(level: str) -> list[Candidate]:
     """Blueprints a paper of ``level`` may use: its level and below, but multi-part ones only at
-    its own level (EXA-117: a P6 Section B keeps its P6 multi-part questions, as real papers
-    do). A P5 single-part blueprint may still fill a P6 paper's slots, stand-ins included."""
+    its own level (:func:`default_paper_levels`), unless a blueprint's ``paper_levels`` names
+    more (EXA-217: ``pattern_structured`` also goes in a P6 Paper 2). A P5 single-part
+    blueprint may still fill a P6 paper's slots, stand-ins included."""
     return [c for c in _pool() if _allowed(c, level)]
 
 
 def _allowed(c: Candidate, level: str) -> bool:
-    allowed = LEVELS[: LEVELS.index(level) + 1]
-    return c.level in allowed and (c.kind != "multipart" or c.level == level)
+    return level in c.levels
 
 
 def _fits(c: Candidate, kind: str) -> bool:
@@ -487,28 +503,42 @@ class _Filler:
         self.topics[best.topic] = self.topics.get(best.topic, 0) + 1
         return best
 
-    def pick_multipart(self, max_marks: int, repeat: bool = False) -> Candidate | None:
-        """An unused multi-part blueprint of at most ``max_marks``, the topic most under its
-        share first (seeded ties), the same way :meth:`pick` chooses. Only from a topic the
-        paper has no multi-part question of yet (EXA-200), unless ``repeat``: a second one of a
-        topic is the last resort before a placeholder (:func:`_fill_structured`)."""
+    def pick_multiparts(self, target: int, slots: int, repeat: bool = False) -> list[Candidate]:
+        """Unused multi-part blueprints for a structured section of ``target`` marks and
+        ``slots`` questions, at most one a topic, chosen so the section fills exactly (EXA-217):
+        the marks they leave must be a sum the unused stand-ins can make (:func:`_stand_in_sums`),
+        then as many multi-part questions as possible, then a section nearest ``slots``
+        questions. Among the choices that do that best,
+        the one :meth:`pick` would make topic by topic: the topic most under its share first
+        (seeded ties), each topic's blueprints in seeded order (:func:`_exact_choice`).
+
+        Only from topics the paper has no multi-part question of yet (EXA-200), unless
+        ``repeat``: a second one of a topic is the last resort before a placeholder
+        (:func:`_fill_structured`)."""
         options = [
             c
             for c in self.pool
             if c.code not in self.used
-            and c.marks <= max_marks
             and _fits(c, "multipart")
             and self.topics.get(c.topic, 0) < TOPIC_CAP
             and (repeat or c.topic not in self.multipart_topics)
         ]
-        if not options:
-            return None
+        if not options or slots <= 0:
+            return []
         self.rng.shuffle(options)
-        best = min(options, key=lambda c: (self.topic_full(c), self.priority(c)))
-        self.used |= uses(best.code)
-        self.topics[best.topic] = self.topics.get(best.topic, 0) + 1
-        self.multipart_topics.add(best.topic)
-        return best
+        options.sort(key=lambda c: (self.topic_full(c), self.priority(c)))
+        groups: dict[str, list[Candidate]] = {}
+        for c in options:
+            groups.setdefault(c.topic, []).append(c)
+        chosen = []
+        for c in _exact_choice(list(groups.values()), target, slots, _stand_in_sums(self, target)):
+            if c.code in self.used:  # two multi-part blueprints that overlap (none today)
+                continue
+            self.used |= uses(c.code)
+            self.topics[c.topic] = self.topics.get(c.topic, 0) + 1
+            self.multipart_topics.add(c.topic)
+            chosen.append(c)
+        return chosen
 
     def question(self, c: Candidate, slot: dict) -> dict:
         obj = generate(c.code, self.rng.randrange(1, 2**31))
@@ -529,6 +559,71 @@ class _Filler:
             },
             "content": [{"type": "paragraph"}],
         }
+
+
+def _stand_in_sums(f: _Filler, target: int) -> dict[int, set[int]]:
+    """Marks up to ``target`` that unused single-part stand-ins (2 marks or more, of a topic
+    under :data:`TOPIC_CAP`) add up to exactly, each blueprint once, with how many questions
+    can make each; 0 marks always (with none). A subset-sum over the pool, so the work is
+    bounded by pool size x target x questions."""
+    states = {(0, 0)}
+    for c in f.pool:
+        if (
+            c.code not in f.used
+            and c.marks >= _STAND_IN_MIN_MARKS
+            and _fits(c, "structured")
+            and f.topics.get(c.topic, 0) < TOPIC_CAP
+        ):
+            states |= {(s + c.marks, k + 1) for s, k in states if s + c.marks <= target}
+    out: dict[int, set[int]] = {}
+    for s, k in states:
+        out.setdefault(s, set()).add(k)
+    return out
+
+
+def _exact_choice(
+    groups: list[list[Candidate]], target: int, slots: int, fillable: dict[int, set[int]]
+) -> list[Candidate]:
+    """At most one candidate from each group (a topic), groups and their candidates in order of
+    preference, at most ``slots`` of them and ``target`` marks (EXA-217). The best choices
+    leave marks the stand-ins can make up (``fillable``: marks -> how many stand-ins can make
+    them), then have the most candidates, then leave the section closest to ``slots``
+    questions in all, as the real paper has; with no choice the stand-ins can complete, the
+    fewest marks left. Of the best, the first in order of preference: walking the groups, the
+    first candidate that still lets a best choice be completed, else none from that group.
+
+    A dynamic programme over the groups: ``reach[i]`` is every (marks, count) the groups from
+    ``i`` on can add, at most (target + 1) x (slots + 1) pairs, so the work is groups x
+    candidates x pairs, never exponential."""
+    reach: list[set[tuple[int, int]]] = [set() for _ in groups] + [{(0, 0)}]
+    for i in range(len(groups) - 1, -1, -1):
+        reach[i] = set(reach[i + 1])
+        for c in groups[i]:
+            reach[i] |= {
+                (m + c.marks, n + 1) for m, n in reach[i + 1] if m + c.marks <= target and n < slots
+            }
+
+    def quality(m: int, n: int) -> tuple[int, ...]:
+        rest = target - m
+        if rest in fillable:
+            return (0, -n, min(abs(n + k - slots) for k in fillable[rest]))
+        return (1, rest, -n)
+
+    def best_from(i: int, m: int, n: int) -> tuple[int, ...]:
+        return min(
+            quality(m + m2, n + n2) for m2, n2 in reach[i] if m + m2 <= target and n + n2 <= slots
+        )
+
+    best = best_from(0, 0, 0)
+    out: list[Candidate] = []
+    m = n = 0
+    for i, group in enumerate(groups):
+        for c in group:
+            if m + c.marks <= target and n < slots and best_from(i + 1, m + c.marks, n + 1) == best:
+                out.append(c)
+                m, n = m + c.marks, n + 1
+                break
+    return out
 
 
 def _stand_in_plan(f: _Filler, target: int, slots: int) -> list[int]:
@@ -608,18 +703,15 @@ def _fill_fixed(f: _Filler, section: dict, report: dict) -> list[dict]:
 
 def _pick_multiparts(f: _Filler, section: dict) -> list[dict]:
     """A structured section's real multi-part questions (P8c), one a topic (EXA-200: a second
-    of a topic gives way to a stand-in). :func:`generate_paper` picks these before any other
-    question of the paper (EXA-154): they are scarce, so they claim their topics before a
-    short question can fill one to :data:`TOPIC_CAP`."""
-    target = section["marks_target"]
+    of a topic gives way to a stand-in), chosen so the stand-ins can make up the rest of its
+    marks exactly (EXA-217, :meth:`_Filler.pick_multiparts`). :func:`generate_paper` picks
+    these before any other question of the paper (EXA-154): they are scarce, so they claim
+    their topics before a short question can fill one to :data:`TOPIC_CAP`."""
     n_slots = sum(s["count"] for s in section["slots"])
-    blocks: list[dict] = []
-    while len(blocks) < n_slots:
-        mp = f.pick_multipart(target - sum(b["attrs"]["slot"]["marks"] for b in blocks))
-        if mp is None:
-            break
-        blocks.append(f.question(mp, {"marks": mp.marks, "kind": "structured"}))
-    return blocks
+    return [
+        f.question(mp, {"marks": mp.marks, "kind": "structured"})
+        for mp in f.pick_multiparts(section["marks_target"], n_slots)
+    ]
 
 
 def _fill_structured(f: _Filler, section: dict, report: dict, multiparts: list[dict]) -> list[dict]:
@@ -639,15 +731,17 @@ def _fill_structured(f: _Filler, section: dict, report: dict, multiparts: list[d
     while rest > 0:
         plan = _stand_in_plan(f, rest, n_slots - len(blocks))
         if not plan:
-            # EXA-200: a second multi-part question of a topic, before a placeholder
-            mp = f.pick_multipart(rest, repeat=True) if len(blocks) < n_slots else None
-            if mp is None:
+            # EXA-200: second multi-part questions of topics, before a placeholder, chosen to
+            # make up the rest exactly if they can (EXA-217)
+            mps = f.pick_multiparts(rest, n_slots - len(blocks), repeat=True)
+            if not mps:
                 break
-            blocks.append(f.question(mp, {"marks": mp.marks, "kind": "structured"}))
-            report["filled"] += 1
-            report["multipart"] += 1
-            report["blueprints"].append(mp.code)
-            rest -= mp.marks
+            for mp in mps:
+                blocks.append(f.question(mp, {"marks": mp.marks, "kind": "structured"}))
+                report["filled"] += 1
+                report["multipart"] += 1
+                report["blueprints"].append(mp.code)
+                rest -= mp.marks
             continue
         marks = max(plan)
         c = f.pick(marks, "structured", cap=TOPIC_CAP)

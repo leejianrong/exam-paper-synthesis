@@ -8,6 +8,7 @@ stand-ins add up, and the same seed gives the same paper.
 
 from __future__ import annotations
 
+import copy
 import json
 from collections import Counter
 from functools import cache
@@ -47,6 +48,8 @@ def _blueprint_meta() -> dict[str, dict]:
             ),
             "rung": data["cognitive"]["difficulty"],
             "overlaps": set(data.get("overlaps") or []),  # EXA-195
+            # papers that may use it, when the YAML widens the default (EXA-217)
+            "paper_levels": set(data.get("paper_levels") or []),
         }
     return out
 
@@ -98,8 +101,13 @@ def _set_topics(papers) -> Counter[str]:
 
 
 MULTIPART = {
-    # a paper takes multi-part questions of its own level only (EXA-117)
-    level: [c for c, m in META.items() if m["parts"] > 1 and m["level"] == level]
+    # a paper takes multi-part questions of its own level only (EXA-117), and those whose YAML
+    # names its level in paper_levels (EXA-217: pattern_structured in a P6 paper too)
+    level: [
+        c
+        for c, m in META.items()
+        if m["parts"] > 1 and (m["level"] == level or level in m["paper_levels"])
+    ]
     for level in LEVELS
 }
 
@@ -527,11 +535,12 @@ def test_what_todays_content_fills():
     assert fill("p1_booklet_a", "P5") == (15, 0)  # 13 one-mark at P5 (cubes_count, EXA-147)
     assert fill("p1_booklet_b", "P6") == (15, 0)
     assert fill("p1_booklet_b", "P5") == (15, 0)  # all 10 P5 two-mark mediums (EXA-147, 148, 154)
-    # Section B: 9 multi-part, one a topic (11 blueprints, but Ratio and Money have two each:
-    # EXA-200), and 3 stand-ins
+    # Section B: 10 multi-part, one a topic (12 blueprints, pattern_structured among them since
+    # EXA-217, but Ratio and Money have two each: EXA-200), 39-42 marks, and 1 or 2 stand-ins
+    # for the rest (seed 1: 2)
     assert fill("p2", "P6") == (17, 0)
     _, r = generate_paper("p2", "P6", 1)
-    assert [(s["multipart"], s["stand_ins"]) for s in r["sections"]] == [(0, 0), (9, 3)]
+    assert [(s["multipart"], s["stand_ins"]) for s in r["sections"]] == [(0, 0), (10, 2)]
     # Section B: 6 P5 multi-part questions, one a topic (the 3 of EXA-117, one of the two
     # Patterns ones, EXA-194, and the Whole Numbers and Ratio ones of EXA-195) + 8 stand-ins,
     # no placeholder
@@ -584,7 +593,8 @@ def _multipart_topics(doc) -> list[str]:
 def test_one_multipart_question_a_topic_while_anything_else_fits(level):
     """EXA-200: a paper never has two multi-part questions of one topic while a stand-in or a
     multi-part question of another topic could take the place. P6 has two Ratio and two Money
-    multi-part blueprints (and EXA-194 adds two Patterns ones at P5); stand-ins always fit
+    multi-part blueprints (and EXA-194 adds two Patterns ones at P5, one of them at P6 too,
+    EXA-217); stand-ins always fit
     today's Section B, so no Paper 2, alone or in a set, repeats a topic."""
     papers = [generate_paper("p2", level, s)[0] for s in SEEDS]
     papers += [ps[TEMPLATES.index("p2")][0] for ps in _sets(level).values()]
@@ -611,11 +621,53 @@ def test_a_second_multipart_question_of_a_topic_beats_a_placeholder(monkeypatch)
         topics = _multipart_topics(doc)
         assert len(topics) > len(set(topics)), (seed, topics)  # a topic repeats ...
         section_b = report["sections"][1]
-        # ... and every multi-part blueprint that fits is used before any placeholder
-        assert section_b["multipart"] == len(MULTIPART["P6"]), (seed, section_b)
-        assert section_b["stand_ins"] == 0, seed
+        # ... and the multi-part questions make up the 45 marks exactly, with no placeholder
+        # (EXA-217: the 12 P6 ones come to 49, so which ones are taken matters)
+        assert section_b["stand_ins"] == section_b["placeholders"] == 0, (seed, section_b)
+        assert sum(META[c]["marks"] for c in section_b["blueprints"]) == 45, seed
         for info in paper_outline(doc):
             assert info["marks"] == info["marks_target"], (seed, info)
+
+
+def test_multipart_questions_are_chosen_to_fill_the_section_exactly():
+    """EXA-217: taking the topics in order of preference while they fit can leave a 1-mark hole
+    no stand-in fills (3, then 4 does not fit 6, then 2: 5 of 6). The choice looks ahead and
+    skips the first topic for 4 + 2. Among choices the stand-ins can complete: the most
+    multi-part questions, then a section nearest its slot count, then the order of preference.
+    """
+    from exam_engine.paper import Candidate, _exact_choice
+
+    def mp(code, marks):
+        return Candidate(code, code, "P6", marks, "multipart")
+
+    def pick(groups, target, slots, fillable):
+        return [c.code for c in _exact_choice(groups, target, slots, fillable)]
+
+    three = [[mp("a", 3)], [mp("b", 4)], [mp("c", 2)]]
+    assert pick(three, 6, 3, {0: {0}}) == ["b", "c"]  # no stand-ins: exactly 6
+    # a 1-mark stand-in: 3 + 2 + 1 fills the 3 slots, 4 + 2 leaves one empty
+    assert pick(three, 6, 3, {0: {0}, 1: {1}}) == ["a", "c"]
+    # one multi-part question either way: the one whose stand-ins make 3 questions
+    two = [[mp("a", 3)], [mp("b", 4)]]
+    assert pick(two, 6, 3, {0: {0}, 3: {2}, 2: {1}}) == ["a"]
+    assert pick(two, 6, 3, {0: {0}, 3: {1}, 2: {2}}) == ["b"]
+    # nothing completes the section: the fewest marks left
+    assert pick([[mp("a", 5)], [mp("b", 4)]], 6, 3, {0: {0}}) == ["a"]
+    # one a topic: a topic's second blueprint is never taken alongside its first
+    assert pick([[mp("a", 3), mp("a2", 3)]], 6, 3, {0: {0}}) == ["a"]
+
+
+def test_paper_levels_must_name_known_levels_including_its_own():
+    """EXA-217: ``paper_levels`` widens which papers may use a blueprint, never drops its own."""
+    from exam_engine.blueprints.base import check_paper_levels
+    from exam_engine.blueprints.registry import load_blueprint
+    from exam_engine.paper import candidates
+
+    assert "pattern_structured" in {c.code for c in candidates("P6")}
+    assert "pattern_tiles_structured" not in {c.code for c in candidates("P6")}
+    spec = copy.deepcopy(load_blueprint("pattern_structured"))
+    spec.paper_levels = ["P6", "P7"]
+    assert len(check_paper_levels("pattern_structured", spec)) == 2
 
 
 def test_unknown_template_and_level_are_refused():
