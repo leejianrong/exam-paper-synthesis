@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import random
 from fractions import Fraction
-from math import gcd
+from math import gcd, lcm
 
 from ..registry import register
 
@@ -42,10 +42,6 @@ _UNIT_VALUE_MAX = 40
 _B_AMOUNT_MAX = 2000
 
 
-def _lcm(x: int, y: int) -> int:
-    return x * y // gcd(x, y)
-
-
 class RatioHardSolver:
     # ctx keys (params + intermediates) that carry money — scaled by change-to-decimals (V3).
     MONEY_KEYS = {"spent", "unit_value", "b_amount"}
@@ -65,7 +61,7 @@ class RatioHardSolver:
                 continue
             if a * d <= c * b:  # require a/b > c/d (A strictly shrinks)
                 continue
-            L = _lcm(b, d)
+            L = lcm(b, d)
             a_before_units = a * L // b
             a_after_units = c * L // d
             delta_units = a_before_units - a_after_units
@@ -87,7 +83,7 @@ class RatioHardSolver:
         a, b = params["ratio_before"]
         c, d = params["ratio_after"]
         spent = params["spent"]
-        L = _lcm(b, d)
+        L = lcm(b, d)
         a_before_units = a * L // b
         a_after_units = c * L // d
         delta_units = a_before_units - a_after_units

@@ -33,9 +33,8 @@ from typing import Any
 from ...expression import in_terms_of_pi
 from ..base import Slip, spread
 from ..registry import register
-from .geometry_area_common import AREA_UNIT, LEN_UNIT, _labels, _pt, format_measure
+from .geometry_area_common import AREA_UNIT, LEN_UNIT, _labels, _pt, format_measure, pi_value
 
-PIS = ("3.14", "22/7")
 TERMS = "terms"  # the answer is left in terms of π
 # medium templates that are sometimes asked in terms of π (EXA-155), and how often
 MEDIUM_TERMS = ("quarter_circle_perimeter", "square_semicircle_perimeter")
@@ -55,10 +54,6 @@ def _pi_text(pi_coef: Fraction | int, const: Fraction | int) -> str:
 
 def _pi_slips(slips: list[tuple[Fraction | int, Fraction | int, str]]) -> list:
     return [(_pi_len(a, b), why) for a, b, why in slips]
-
-
-def pi_of(pi: str) -> Fraction:
-    return Fraction(22, 7) if pi == "22/7" else Fraction(314, 100)
 
 
 def _n(x: Fraction | int) -> str:
@@ -103,7 +98,7 @@ def _easy_dimension(given_as: str, r: int, *, full: bool) -> tuple[list, dict, s
 
 def _easy_circle(g: dict, pi: str, given_as: str, *, area: bool) -> dict:
     r = g["r"]
-    p = pi_of(pi)
+    p = pi_value(pi)
     segs, lengths, dim = _easy_dimension(given_as, r, full=True)
     arcs = [
         {"center": "O", "radius": r, "start_deg": 0, "end_deg": 180, "label": None},
@@ -181,7 +176,7 @@ def _easy_circle(g: dict, pi: str, given_as: str, *, area: bool) -> dict:
 
 def _easy_semicircle(g: dict, pi: str, given_as: str) -> dict:
     r = g["r"]
-    p = pi_of(pi)
+    p = pi_value(pi)
     d = 2 * r
     segs, lengths, dim = _easy_dimension(given_as, r, full=False)
     edge = {"from": "P", "to": "Q"}
@@ -240,7 +235,7 @@ def _quarter_figure(r: int, *, shaded: bool) -> dict:
 
 def _easy_quarter(g: dict, pi: str, given_as: str) -> dict:
     r = g["r"]
-    p = pi_of(pi)
+    p = pi_value(pi)
     exact = p * r * r / 4
     return {
         **_quarter_figure(r, shaded=False),
@@ -349,7 +344,7 @@ def _medium_square_semicircle(g: dict, pi: str, *, area: bool) -> dict:
     s = g["s"]
     if pi == TERMS:
         return _medium_square_semicircle_terms(s)
-    p = pi_of(pi)
+    p = pi_value(pi)
     lead = (
         f"The figure is made up of a square of side {s} cm and a semicircle. "
         f"The side of the square is the diameter of the semicircle. {_take(pi)} "
@@ -430,7 +425,7 @@ def _medium_quarter_perimeter(g: dict, pi: str) -> dict:
     r = g["r"]
     if pi == TERMS:
         return _medium_quarter_perimeter_terms(r)
-    p = pi_of(pi)
+    p = pi_value(pi)
     arc = p * r / 2
     exact = 2 * r + arc
     return {
@@ -486,7 +481,7 @@ def _rect_cutout(L: int, W: int) -> dict:
 
 def _medium_rect_cutout(g: dict, pi: str, *, area: bool) -> dict:
     L, W = g["L"], g["W"]
-    p = pi_of(pi)
+    p = pi_value(pi)
     lead = (
         f"A semicircle is cut out of a rectangle measuring {L} cm by {W} cm, as shown. "
         f"The diameter of the semicircle is the {W}-cm side of the rectangle. {_take(pi)} "
@@ -579,7 +574,7 @@ def _square(s: int, extra: list[dict]) -> tuple[list[dict], list[dict]]:
 def _hard_leaf(g: dict, pi: str) -> dict:
     """Square ABCD; quarter circles centred A and C (radius s) overlap in a leaf B–D."""
     s = g["s"]
-    p = pi_of(pi)
+    p = pi_value(pi)
     # E, the middle of arc BD (centre A), only splits the leaf's outline into three points.
     e = s * math.sqrt(0.5)
     pts, segs = _square(s, [{"id": "E", "x": e, "y": e}])
@@ -683,7 +678,7 @@ _QS_LEAD = (
 
 def _hard_quarter_semi_area(g: dict, pi: str) -> dict:
     s = g["s"]
-    p = pi_of(pi)
+    p = pi_value(pi)
     h = Fraction(s, 2)
     quarter = p * s * s / 4
     corner = s * s - quarter
@@ -784,7 +779,7 @@ _RQ_LEAD = (
 
 def _hard_rect_two_quarters(g: dict, pi: str, *, area: bool) -> dict:
     s = g["s"]
-    p = pi_of(pi)
+    p = pi_value(pi)
     lead = _RQ_LEAD.format(d=2 * s, s=s, take=_take(pi))
     if area:
         quarter = p * s * s / 4
@@ -938,7 +933,7 @@ def _expected(params: dict) -> dict:
             ],
             "unit": LEN_UNIT,
         }
-    p = pi_of(pi)
+    p = pi_value(pi)
     r = g.get("r", 0)
     s = g.get("s", 0)
     L, W = g.get("L", 0), g.get("W", 0)

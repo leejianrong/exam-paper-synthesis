@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import random
 from fractions import Fraction
-from math import gcd
+from math import gcd, lcm
 
 from ..registry import register
 from .ratio_hard import NAME_POOL
@@ -30,10 +30,6 @@ from .volume import litre_step
 # Plural countable items (cosmetic ``item`` role). ``a``-article rule is irrelevant for
 # plurals, but the pool still avoids leading vowels like the other item pools.
 ITEM_POOL = ["stickers", "marbles", "stamps", "beads", "cards", "pencils"]
-
-
-def _lcm(x: int, y: int) -> int:
-    return x * y // gcd(x, y)
 
 
 # --------------------------------------------------------------------------- ratio
@@ -55,7 +51,7 @@ class RatioStructuredSolver:
                 continue
             if r * (p + q) >= p * (r + s):  # A must end with a smaller share (A gives)
                 continue
-            units = _lcm(p + q, r + s)
+            units = lcm(p + q, r + s)
             w = rng.randint(1, 12)
             total = units * w
             if total > _RATIO_TOTAL_MAX or total < 20:
