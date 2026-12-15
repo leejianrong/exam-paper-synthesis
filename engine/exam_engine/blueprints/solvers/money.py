@@ -29,6 +29,7 @@ from fractions import Fraction
 
 from ..base import carry_slips, spread_sides
 from ..registry import register
+from ._format import money, money_answer, plain, stem_money
 
 # Fictional, Singapore-appropriate given names (PSLE style, R1.6).
 NAME_POOL = [
@@ -45,25 +46,6 @@ NAME_POOL = [
 ]
 
 WORDS = {2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine"}
-
-
-def money(cents: int) -> str:
-    """``$9.60`` — always two decimal places (the working and the answer)."""
-    return f"${cents // 100}.{cents % 100:02d}"
-
-
-def stem_money(cents: int) -> str:
-    """A price as the question states it: ``$50`` for whole dollars, else ``$9.60``."""
-    return f"${cents // 100}" if cents % 100 == 0 else money(cents)
-
-
-def plain(cents: int) -> str:
-    """``9.60`` — a cents amount for a step's ``expr``."""
-    return money(cents)[1:]
-
-
-def money_answer(cents: int) -> dict:
-    return {"type": "decimal", "value": float(plain(cents)), "dp": 2, "unit": "$"}
 
 
 def count(n: int, one: str, many: str) -> str:

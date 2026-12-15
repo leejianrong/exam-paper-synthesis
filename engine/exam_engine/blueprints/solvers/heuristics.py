@@ -30,16 +30,13 @@ already true now).
 
 from __future__ import annotations
 
+import math
 import random
 from fractions import Fraction
 from math import gcd
 
 from ..registry import register
 from .ratio_hard import NAME_POOL
-
-
-def _lcm(x: int, y: int) -> int:
-    return x * y // gcd(x, y)
 
 
 def _money(value: int) -> dict:
@@ -234,7 +231,7 @@ class LcmPacksStructuredSolver:
                 "price": price,
                 "budget": 0,
             }
-            lcm = _lcm(m, n)
+            lcm = math.lcm(m, n)
             set_cost = lcm // m * price[0] + lcm // n * price[1]
             params["budget"] = rng.randint(2, 6) * set_cost + rng.randint(1, set_cost - 1)
             if self.validate(params, self.solve(params))["ok"]:
@@ -244,7 +241,7 @@ class LcmPacksStructuredSolver:
         m, n = params["pack"]
         pm, pn = params["price"]
         budget = params["budget"]
-        lcm = _lcm(m, n)
+        lcm = math.lcm(m, n)
         packs_m, packs_n = lcm // m, lcm // n
         set_cost = packs_m * pm + packs_n * pn
         sets = budget // set_cost
@@ -375,7 +372,7 @@ class EqualNumberAmountStructuredSolver:
             pa = rng.randint(2, 9)
             pb = rng.randint(pa + 1, min(12, 3 * pa))
             pairs = rng.randint(6, 40)
-            half = _lcm(pa, pb) * rng.randint(1, 8)
+            half = math.lcm(pa, pb) * rng.randint(1, 8)
             params = {
                 "names": rng.sample(NAME_POOL, 2),
                 "goods": rng.choice(_SHOP_GOODS),

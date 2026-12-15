@@ -19,7 +19,7 @@ from __future__ import annotations
 import random
 
 from ..registry import register
-from .decimals import money, money_answer, plain, stem_money
+from ._format import money, money_answer, plain, stem_money
 from .ratio_hard import NAME_POOL
 from .volume import cuboid_spec
 
