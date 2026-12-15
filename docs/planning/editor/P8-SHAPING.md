@@ -640,3 +640,43 @@ in generation (the engine stays deterministic).
   seeds give different papers (the random stream changed). Topic balance is unchanged (sum of
   distances from the targets 7.89 a set on main, 7.82 now), and 60 P6 sets take the same time
   (about 6 s).
+
+## A set avoids repeating a blueprint (EXA-219)
+
+- **Why.** Only topic counts carried across a set (EXA-153), so a blueprint often came back in
+  another paper of the same set: over 60 P5 sets `statistics_chart_easy`, `grid_area`,
+  `geometry_angle_opposite`, `percentage_remainder` and `whole_numbers_medium` were in two
+  papers of every set.
+- **Rule** (`paper.generate_paper(..., set_blueprints)`, `paper._Filler.set_repeat`). One paper
+  of a set is told the blueprints of the set's papers made before it (their reports'
+  `blueprints`, which overlap like they do in a paper, EXA-195). It is a preference, ranked
+  last: `_Filler.pick` keys on rung, full topic, topic cap, topic priority, then unused in the
+  set; `pick_multiparts` orders each topic's blueprints unused first, so `_exact_choice` takes
+  an unused one wherever an equal choice exists. The rung, the topic order and every paper rule
+  come first, so it never adds a placeholder; when the chosen topic has no unused blueprint
+  for the slot, the set repeats one. `_stand_in_sums` and `_stand_in_plan` count marks, not
+  blueprints, and are unchanged. Absent (`()`, the API's `null`) = no preference: a paper on
+  its own and a set's Paper 2 (filled first) are exactly as before.
+- **Carried** like `set_topics`: `generate_set` keeps a running set; the API's
+  `POST /documents/generate` takes `set_blueprints` (at most 200 codes; an unknown one is no
+  preference); the New wizard (`NewWizard.svelte` `setBlueprintsSoFar`, `docsApi.generatePaper`)
+  sends the blueprints of the papers made so far, as it sends their topics.
+- **Swap and regenerate** (`paper_swap`) don't use it. They act on one stored paper and don't
+  know its folder's other papers (nor their topics: EXA-153 isn't applied there either); a
+  teacher swapping asks for "another like this" in this paper, and reading the folder's papers
+  on every swap would tie the engine's pure transform to the folder store. A set-aware swap
+  would need both the topics and the blueprints, so it is a card of its own if wanted.
+- **Effect** (60 sets each, before → after). Blueprints in more than one paper of a set: P5
+  8.58 → 8.37 (max 12 → 11), P6 6.08 → 5.22 (max 9 → 9). Topic distances from the targets
+  (10.57 P5, 7.82 P6), placeholders (0) and time (about 5.5 s for 60 sets) unchanged. Same seed:
+  Paper 2 identical, Booklet B differs in 10 of 60 sets, Booklet A in 22 (P5) and 36 (P6).
+  Every repeat left is forced by the topic choice (`tests/test_invariants_paper.py`: no
+  repeated question had an unused blueprint of its topic and marks at as good a rung). Most
+  repeated (sets of 60): P5 `statistics_chart_easy`, `geometry_angle_opposite`,
+  `whole_numbers_medium`, `grid_area`, `percentage_remainder` 60 each (the only blueprint of
+  the topic at that marks and rung: Charts has one P5 blueprint, the others are the only 2-mark
+  medium rung), `fractions_easy` 44; P6 `grid_area` 60, `geometry_area_perimeter` 48. Ranking
+  "unused" above topic priority (but below full topics) was measured too: P5 7.32, P6 4.63,
+  topic distance P5 10.65, P6 7.48; it would change the topic order, which the card keeps, and
+  still leaves the same five P5 blueprints in every set. Fewer repeats need more blueprints at
+  those rungs.

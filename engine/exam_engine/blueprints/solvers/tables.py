@@ -22,22 +22,10 @@ import zlib
 from fractions import Fraction
 
 from ..registry import register
-from .rate import NAME_POOL, money, money2
+from ._format import money, money_answer, plain, stem_money
+from .rate import NAME_POOL
 
 GST_PERCENT = 9
-
-
-def _num2(cents: int) -> str:
-    """A cents amount as a 2-dp number for an ``expr`` (``6.00``)."""
-    return f"{cents // 100}.{cents % 100:02d}"
-
-
-def _dollars(cents: int) -> float:
-    return cents / 100
-
-
-def _money_answer(cents: int) -> dict:
-    return {"type": "decimal", "value": _dollars(cents), "dp": 2, "unit": "$"}
 
 
 def _increasing(xs: list[int]) -> bool:
@@ -54,8 +42,7 @@ def _spread(slips: list[Slip], answer: Fraction, params: dict) -> list[Slip]:
     A multiple-choice copy prints its options in ascending order and takes the first wrong
     options from the hook in order (``mcq._last_pick`` moves only the last), so without this
     the answer would sit in the same place every time. Values a copy cannot use (not
-    positive, the answer, more than 20 times off) or that repeat count for neither side.
-    (Open PR #233, EXA-156, adds a shared ``spread_sides`` doing the same for every hook.)"""
+    positive, the answer, more than 20 times off) or that repeat count for neither side."""
     seen: set[Fraction] = set()
     below: list[Slip] = []
     above: list[Slip] = []
@@ -84,9 +71,9 @@ def mass_band(limits: list[int], mass: int) -> int:
 
 
 def postage_rows(limits: list[int], prices: list[int]) -> list[list[str]]:
-    rows = [[f"Up to {limits[0]} g", money2(prices[0])]]
+    rows = [[f"Up to {limits[0]} g", money(prices[0])]]
     for lo, hi, p in zip(limits, limits[1:], prices[1:], strict=False):
-        rows.append([f"Above {lo} g, up to {hi} g", money2(p)])
+        rows.append([f"Above {lo} g, up to {hi} g", money(p)])
     return rows
 
 
@@ -121,15 +108,15 @@ class PostageTableSolver:
         p1, p2 = (prices[mass_band(limits, m)] for m in (m1, m2))
         total = p1 + p2
         return {
-            "answer": _money_answer(total),
+            "answer": money_answer(total),
             "intermediates": {
                 "m1": m1,
                 "m2": m2,
-                "p1": money2(p1),
-                "p2": money2(p2),
-                "e1": _num2(p1),
-                "e2": _num2(p2),
-                "total": money2(total),
+                "p1": money(p1),
+                "p2": money(p2),
+                "e1": plain(p1),
+                "e2": plain(p2),
+                "total": money(total),
             },
         }
 
@@ -228,7 +215,7 @@ class RentalTableSolver:
             "caption": "Rental charges",
             "headers": ["Item", _first_label(params["first_hours"]), "Each additional hour"],
             "rows": [
-                [item, money2(f), money2(e)]
+                [item, money(f), money(e)]
                 for item, f, e in zip(
                     params["items"], params["first"], params["extra"], strict=True
                 )
@@ -245,19 +232,19 @@ class RentalTableSolver:
             "answer": {"type": "integer", "value": hours, "unit": "h"},
             "intermediates": {
                 "item": params["items"][k].lower(),
-                "budget": money(budget),
-                "budget2": money2(budget),
+                "budget": stem_money(budget),
+                "budget2": money(budget),
                 "first_text": "the first hour" if fh == 1 else f"the first {fh} hours",
-                "first": money2(first),
-                "left": money2(left),
-                "extra": money2(extra),
+                "first": money(first),
+                "left": money(left),
+                "extra": money(extra),
                 "more": more,
                 "more_hours": f"{more} more {'hour' if more == 1 else 'hours'}",
-                "rem": money2(rem),
+                "rem": money(rem),
                 "fh": fh,
                 "hours": hours,
-                "e_left": f"{_num2(budget)}-{_num2(first)}",
-                "e_more": f"({_num2(left)}-{_num2(rem)})/{_num2(extra)}",
+                "e_left": f"{plain(budget)}-{plain(first)}",
+                "e_more": f"({plain(left)}-{plain(rem)})/{plain(extra)}",
                 "e_hours": f"{fh}+{more}",
             },
         }
@@ -340,9 +327,9 @@ def _amount(template: str, n: int) -> str:
 def tariff_rows(template: str, limits: list[int], prices: list[int]) -> list[list[str]]:
     l1, l2 = limits
     return [
-        [f"First {_amount(template, l1)}", money2(prices[0])],
-        [f"Next {_amount(template, l2 - l1)}", money2(prices[1])],
-        [f"Above {_amount(template, l2)}", money2(prices[2])],
+        [f"First {_amount(template, l1)}", money(prices[0])],
+        [f"Next {_amount(template, l2 - l1)}", money(prices[1])],
+        [f"Above {_amount(template, l2)}", money(prices[2])],
     ]
 
 
@@ -396,28 +383,28 @@ class TariffGstSolver:
             return _amount(template, n)
 
         return {
-            "answers": [_money_answer(before), _money_answer(total)],
+            "answers": [money_answer(before), money_answer(total)],
             "intermediates": {
                 "what": TARIFFS[template]["what"],
                 "used": amt(usage),
                 "gst_percent": GST_PERCENT,
-                "step1": f"Charge for the first {amt(l1)} = {l1} × {money2(prices[0])} "
-                f"= {money2(c1)}.",
-                "expr1": f"{l1}*{_num2(prices[0])}",
+                "step1": f"Charge for the first {amt(l1)} = {l1} × {money(prices[0])} "
+                f"= {money(c1)}.",
+                "expr1": f"{l1}*{plain(prices[0])}",
                 "step2": f"Charge for the next {amt(l2 - l1)} = {l2 - l1} × "
-                f"{money2(prices[1])} = {money2(c2)}.",
-                "expr2": f"{l2 - l1}*{_num2(prices[1])}",
+                f"{money(prices[1])} = {money(c2)}.",
+                "expr2": f"{l2 - l1}*{plain(prices[1])}",
                 "step3": f"Amount above {amt(l2)} = {usage} − {l2} = {amt(usage - l2)}. "
-                f"Charge for it = {usage - l2} × {money2(prices[2])} = {money2(c3)}.",
-                "expr3": f"{usage - l2}*{_num2(prices[2])}",
-                "step4": f"Charge before GST = {money2(c1)} + {money2(c2)} + {money2(c3)} "
-                f"= {money2(before)}.",
-                "expr4": f"{_num2(c1)}+{_num2(c2)}+{_num2(c3)}",
-                "step5": f"GST = {GST_PERCENT}% × {money2(before)} = {money2(gst)}.",
-                "expr5": f"{GST_PERCENT}/100*{_num2(before)}",
-                "step6": f"Amount paid altogether = {money2(before)} + {money2(gst)} "
-                f"= {money2(total)}.",
-                "expr6": f"{_num2(before)}+{_num2(gst)}",
+                f"Charge for it = {usage - l2} × {money(prices[2])} = {money(c3)}.",
+                "expr3": f"{usage - l2}*{plain(prices[2])}",
+                "step4": f"Charge before GST = {money(c1)} + {money(c2)} + {money(c3)} "
+                f"= {money(before)}.",
+                "expr4": f"{plain(c1)}+{plain(c2)}+{plain(c3)}",
+                "step5": f"GST = {GST_PERCENT}% × {money(before)} = {money(gst)}.",
+                "expr5": f"{GST_PERCENT}/100*{plain(before)}",
+                "step6": f"Amount paid altogether = {money(before)} + {money(gst)} "
+                f"= {money(total)}.",
+                "expr6": f"{plain(before)}+{plain(gst)}",
             },
         }
 
