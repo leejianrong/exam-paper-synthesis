@@ -162,10 +162,6 @@ def paper_template(code: str) -> dict:
         raise UnknownPaperTemplate(code) from None
 
 
-def slot_marks(section: dict) -> int:
-    return sum(s["marks"] * s["count"] for s in section["slots"])
-
-
 def _section_node(section: dict) -> dict:
     return {
         "type": "section",

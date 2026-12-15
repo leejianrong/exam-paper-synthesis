@@ -23,6 +23,7 @@ from fractions import Fraction
 
 from ..base import carry_slips, spread_sides
 from ..registry import register
+from ._format import money, plain, stem_money
 
 # Singapore-appropriate given names (PSLE style, R1.6).
 NAME_POOL = [
@@ -103,21 +104,6 @@ CHARGES: dict[str, tuple[int, tuple[int, int], tuple[int, int], int, tuple[int, 
 
 def _plural(word: str, n: int) -> str:
     return word if n == 1 else word + "s"
-
-
-def money(cents: int) -> str:
-    """Prices in the question: ``$6`` for whole dollars, else ``$2.50``."""
-    return f"${cents // 100}" if cents % 100 == 0 else f"${cents // 100}.{cents % 100:02d}"
-
-
-def money2(cents: int) -> str:
-    """Amounts in the working: always 2 dp (``$6.00``)."""
-    return f"${cents // 100}.{cents % 100:02d}"
-
-
-def _num2(cents: int) -> str:
-    """A cents amount as a 2-dp number for an ``expr`` (``6.00``)."""
-    return f"{cents // 100}.{cents % 100:02d}"
 
 
 def duration_text(minutes: int, template: str) -> str:
@@ -324,8 +310,8 @@ class RateHardSolver:
         stay = duration_text(duration, template)
         if template == "carpark":
             s1 = (
-                f"A car park charges {money(first)} for the first hour and {money(extra)} "
-                "for each additional half hour. "
+                f"A car park charges {stem_money(first)} for the first hour and "
+                f"{stem_money(extra)} for each additional half hour. "
             )
             s2 = f" parked there for {stay}. How much did "
             after = duration_text(duration - 60, template)
@@ -337,8 +323,8 @@ class RateHardSolver:
             what = _plural("half hour", blocks)
         else:
             s1 = (
-                f"A shop rents out bicycles at {money(first)} for the first hour and "
-                f"{money(extra)} for each additional hour. "
+                f"A shop rents out bicycles at {stem_money(first)} for the first hour and "
+                f"{stem_money(extra)} for each additional hour. "
             )
             s2 = f" rented a bicycle for {stay}. How much did "
             hours = duration // 60
@@ -354,12 +340,12 @@ class RateHardSolver:
                 "step1": step1,
                 "expr1": expr1,
                 "step2": f"Charge for the {blocks} additional {what} = {blocks} × "
-                f"{money2(extra)} = {money2(extra_total)}.",
-                "expr2": f"{blocks}*{_num2(extra)}",
-                "step3": f"Total amount paid = {money2(first)} + {money2(extra_total)} "
-                f"= {money2(total)}.",
-                "expr3": f"{_num2(first)}+{_num2(extra_total)}",
-                "answer_value": money2(total),
+                f"{money(extra)} = {money(extra_total)}.",
+                "expr2": f"{blocks}*{plain(extra)}",
+                "step3": f"Total amount paid = {money(first)} + {money(extra_total)} "
+                f"= {money(total)}.",
+                "expr3": f"{plain(first)}+{plain(extra_total)}",
+                "answer_value": money(total),
             },
         }
 

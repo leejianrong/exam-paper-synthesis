@@ -22,6 +22,7 @@ from fractions import Fraction
 
 from ..base import spread_sides
 from ..registry import register
+from ._format import mixed_tex
 from .decimals import dec
 
 LABELS = ("1", "2", "3", "4")
@@ -34,13 +35,6 @@ DECIMAL_SCALES = ((100, 10), (100, 5), (500, 10), (1000, 10), (1000, 5), (1000, 
 
 def _thousandths(t: int) -> str:
     return dec(Fraction(t, 1000))
-
-
-def _mixed_tex(v: Fraction) -> str:
-    """``7/4`` -> ``\\(1\\frac{3}{4}\\)``; a proper fraction has no whole part."""
-    whole, rest = divmod(v, 1)
-    head = str(int(whole)) if whole else ""
-    return rf"\({head}\frac{{{rest.numerator}}}{{{rest.denominator}}}\)"
 
 
 def _mixed_text(v: Fraction) -> str:
@@ -254,7 +248,7 @@ class FractionsNumberLineSolver:
         return {
             "answer": {"type": "choice", "options": options, "correct": correct},
             "intermediates": {
-                "asked_tex": _mixed_tex(asked),
+                "asked_tex": mixed_tex(asked),
                 "step1": f"Each whole is cut into {per} equal divisions, so each division is "
                 f"1/{per}.",
                 "step2": f"{to_ticks}{_mixed_text(asked)} is "

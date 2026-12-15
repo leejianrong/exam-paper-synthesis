@@ -30,6 +30,7 @@ from fractions import Fraction
 from ...units import printed_unit
 from ..base import spread_sides
 from ..registry import register
+from ._format import mixed_tex
 from .decimals import dec
 
 # ------------------------------------------------------------------ conversion
@@ -268,12 +269,6 @@ ORDER_FORMS = ("decimal", "small", "fraction", "compound")
 LABELS = ("1", "2", "3", "4")
 
 
-def _mixed_tex(v: Fraction) -> str:
-    whole, rest = divmod(v, 1)
-    head = str(int(whole)) if whole else ""
-    return rf"\({head}\frac{{{rest.numerator}}}{{{rest.denominator}}}\)"
-
-
 def order_text(kind: str, form: str, amount: int) -> str:
     """One measurement as the question prints it, ``amount`` in the smaller unit:
     ``1.2 kg``, ``1050 g``, ``1¼ kg`` (KaTeX) or ``1 kg 50 g``."""
@@ -284,7 +279,7 @@ def order_text(kind: str, form: str, amount: int) -> str:
     if form == "small":
         return f"{amount} {small}"
     if form == "fraction":
-        return f"{_mixed_tex(Fraction(amount, 1000))} {big}"
+        return f"{mixed_tex(Fraction(amount, 1000))} {big}"
     return f"{whole} {big} {part} {small}"
 
 
