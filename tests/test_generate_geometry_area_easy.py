@@ -10,8 +10,9 @@ from pathlib import Path
 import pytest
 from exam_engine import generate
 from exam_engine.blueprints.registry import get_solver
-from exam_engine.diagram import check_geometry_figure_consistency, render_svg
+from exam_engine.diagram import render_svg
 from exam_engine.edits import available_ops
+from exam_engine.geometry_figure import check_geometry_figure_consistency
 from exam_engine.schema import validate_object
 
 CODE = "geometry_area_easy"

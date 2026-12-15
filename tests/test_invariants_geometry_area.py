@@ -18,8 +18,8 @@ Exact integer arithmetic on the whole-number paths; a small tolerance on the
 from __future__ import annotations
 
 import pytest
-from exam_engine.diagram import _leading_number
 from exam_engine.edits import available_ops
+from exam_engine.geometry_figure import _leading_number
 from hypothesis import given
 from hypothesis import strategies as st
 from strategies import (
