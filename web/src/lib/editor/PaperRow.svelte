@@ -5,12 +5,12 @@
   // Shift+F10, the Menu key or a right-click on the row (not on the title link, which keeps the
   // browser's own menu) opens the menu too. Rename edits the title in place: Enter saves, Escape
   // backs out, and focus goes back to the ⋯ button.
-  import { tick } from 'svelte'
   import Icon from '../Icon.svelte'
   import Menu, { type MenuItem } from '../Menu.svelte'
   import { editedWhen, fullDate } from '../dates'
   import { navigate } from '../router'
   import type { DocumentSummary } from './doc'
+  import { InlineRename } from './inlineRename.svelte'
 
   let {
     doc,
@@ -33,37 +33,13 @@
   } = $props()
 
   let menu: { openMenu: () => void; focusTrigger: () => void } | undefined = $state()
-  let renaming = $state(false)
-  let busy = $state(false)
-  let name = $state('')
-  let input: HTMLInputElement | undefined = $state()
+  const rename = new InlineRename({
+    current: () => doc.title,
+    onSave: (title) => onRename(title),
+    focusBack: () => menu?.focusTrigger(),
+  })
 
   const title = $derived(doc.title || 'Untitled paper')
-
-  async function startRename() {
-    name = doc.title
-    renaming = true
-    await tick()
-    input?.focus()
-    input?.select()
-  }
-
-  async function endRename() {
-    renaming = false
-    await tick()
-    menu?.focusTrigger()
-  }
-
-  async function saveRename(e: SubmitEvent) {
-    e.preventDefault()
-    const trimmed = name.trim()
-    if (!trimmed || busy) return
-    if (trimmed === doc.title) return endRename()
-    busy = true
-    const ok = await onRename(trimmed)
-    busy = false
-    if (ok) await endRename()
-  }
 
   function onRowKey(e: KeyboardEvent) {
     if ((e.key === 'F10' && e.shiftKey) || e.key === 'ContextMenu') {
@@ -81,7 +57,7 @@
 
   const items: MenuItem[] = $derived([
     { label: 'Open', icon: 'open', onSelect: () => navigate(`/docs/${doc.id}`) },
-    { label: 'Rename', icon: 'pen', onSelect: () => void startRename() },
+    { label: 'Rename', icon: 'pen', onSelect: () => void rename.start() },
     {
       label: 'Move to folder…',
       icon: 'folder',
@@ -94,24 +70,19 @@
   ])
 </script>
 
-<li class="row" data-doc-id={doc.id} oncontextmenu={renaming ? undefined : onContext}>
-  {#if renaming}
-    <form class="rename" aria-label={`Rename “${title}”`} onsubmit={saveRename}>
+<li class="row" data-doc-id={doc.id} oncontextmenu={rename.renaming ? undefined : onContext}>
+  {#if rename.renaming}
+    <form class="rename" aria-label={`Rename “${title}”`} onsubmit={rename.save}>
       <input
-        bind:this={input}
-        bind:value={name}
+        bind:this={rename.input}
+        bind:value={rename.name}
         aria-label="Paper title"
         maxlength="200"
         required
-        onkeydown={(e) => {
-          if (e.key === 'Escape') {
-            e.preventDefault()
-            void endRename()
-          }
-        }}
+        onkeydown={rename.onKey}
       />
-      <button class="btn primary" type="submit" disabled={busy || !name.trim()}>Save</button>
-      <button class="btn" type="button" disabled={busy} onclick={endRename}>Cancel</button>
+      <button class="btn primary" type="submit" disabled={rename.busy || !rename.name.trim()}>Save</button>
+      <button class="btn" type="button" disabled={rename.busy} onclick={rename.end}>Cancel</button>
     </form>
   {:else}
     <a class="open" href={`#/docs/${doc.id}`} onkeydown={onRowKey}>

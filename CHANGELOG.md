@@ -166,6 +166,7 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
 - **`geometry_figure` in its own module** (EXA-222, internal). Its check and renderer moved from
   `diagram.py` to `geometry_figure.py`; every rendered figure, worksheet and key is byte-identical.
+- **Internal: one inline-rename helper (EXA-223).** A paper row and a folder heading on "Your papers" share `web/src/lib/editor/inlineRename.svelte.ts`; no change in behaviour.
 - **Shared solver formatting helpers** (EXA-221, internal). Money and mixed-number helpers live in
   `blueprints/solvers/_format.py`, `math.lcm` and `pi_value` replace local copies, and dead code
   is gone; every generated question is byte-identical.
