@@ -37,6 +37,12 @@ shares a part with all the others, and no sign is the answer's alone. They print
 order, not by coefficient: an ``n + 5`` answer has no smaller letter part, so sorted it would
 always be (1) or (2).
 
+An answer in two units (``compound``, ``2 h 35 min``: EXA-198) converts by the numeric path on
+its total in the smaller unit (155 min): the options are totals, each printed back in the two
+units, in ascending order. A wrong total prints only as a well-formed pair (the larger part at
+least 1, the smaller part not 0), and the generic slips are an hour (or a kilogram, ...) out and
+near misses in the smaller unit, never ×10 or halving.
+
 Pure and deterministic: the same ``(obj, seed)`` gives the same options in the same order.
 ``document.verify_snapshot`` re-solves the blueprint and checks the correct option's text
 equals the proven answer, so a converted question stays engine-proven.
@@ -51,6 +57,7 @@ import random
 from fractions import Fraction
 from typing import Any
 
+from . import compound
 from .blueprints.registry import get_solver
 from .errors import EditNotApplicable
 from .expression import (
@@ -65,7 +72,8 @@ from .units import printed_unit
 
 LABELS = ("1", "2", "3", "4")  # PSLE Booklet A numbers its options (1)–(4)
 NUMERIC = ("integer", "decimal", "quantity")
-CONVERTIBLE = (*NUMERIC, "fraction", "expression")  # an expression: aπ + b, or an + b
+# an expression: aπ + b, or an + b; a compound: 2 h 35 min (EXA-198)
+CONVERTIBLE = (*NUMERIC, "fraction", "expression", "compound")
 
 _OPS = {
     ast.Add: operator.add,
@@ -123,6 +131,8 @@ def answer_text(answer: dict) -> str:
     re-solved answer, so an option and the proof can never disagree on format."""
     if answer["type"] == "expression":  # as the answer key prints it, unit included
         return rf"\({to_latex(answer)}\)"
+    if answer["type"] == "compound":  # 2 h 35 min
+        return compound.text(answer)
     unit = answer.get("unit") or ""
     if answer["type"] == "fraction":
         body = rf"\(\frac{{{answer['numerator']}}}{{{answer['denominator']}}}\)"
@@ -138,6 +148,8 @@ def answer_text(answer: dict) -> str:
 
 
 def _value(answer: dict) -> Fraction:
+    if answer["type"] == "compound":  # its total in the smaller unit
+        return Fraction(compound.total(answer))
     if answer["type"] == "fraction":
         return Fraction(answer["numerator"], answer["denominator"])
     return Fraction(str(answer["value"]))
@@ -146,6 +158,8 @@ def _value(answer: dict) -> Fraction:
 def _with_value(answer: dict, value: Fraction) -> dict:
     """``answer`` carrying another value, kept in the same representation."""
     out = dict(answer)
+    if answer["type"] == "compound":  # a whole total; :func:`_compound_prints` filters the rest
+        return compound.from_total(int(value), *compound.units(answer))
     if answer["type"] == "fraction":
         out["numerator"], out["denominator"] = value.numerator, value.denominator
         return out
@@ -196,6 +210,13 @@ def _plausible(v: Fraction, answer: Fraction, *, fraction: bool = False, kind: s
             return (v * 10).denominator == 1
         return False
     return (v * 100).denominator == 1
+
+
+def _compound_prints(v: Fraction, answer: dict) -> bool:
+    """A wrong total prints as a well-formed pair: whole, at least one of the larger unit and
+    not a whole number of it (``3 h 0 min`` reads oddly; the answer never has one)."""
+    b = compound.base(answer)
+    return v.denominator == 1 and v >= b and v % b != 0
 
 
 def _kind(answer: dict) -> str:
@@ -335,6 +356,8 @@ def hook_value_prints(v: Fraction, answer_obj: dict) -> bool:
     # real slip far off the answer is a giveaway (24000 ℓ for 24 ℓ), 20x still keeps "the
     # distance in 1 hour" for a 12-hour journey
     near = is_fraction or answer / 20 <= v <= answer * 20
+    if answer_obj["type"] == "compound":
+        return near and v != answer and _compound_prints(v, answer_obj)
     return near and _plausible(v, answer, fraction=is_fraction, kind=kind or "vouched")
 
 
@@ -370,6 +393,9 @@ def distractor_candidates(obj: dict) -> list[tuple[Fraction, str]]:
         if hook_value_prints(v, answer_obj) and all(v != have for have, _ in out):
             out.append((v, why))
 
+    if answer_obj["type"] == "compound":
+        return out + _compound_fallback(answer, answer_obj, out)
+
     if is_fraction:
         n, d = answer.numerator, answer.denominator
         add(Fraction(d - n, d) if d > n else None, "the other part of the whole")
@@ -403,6 +429,37 @@ def distractor_candidates(obj: dict) -> list[tuple[Fraction, str]]:
     for k in range(2, 50):  # never short of options, on both sides
         add(answer + k * step, "a near miss")
         add(answer - k * step, "a near miss")
+        if len(out) >= 10:
+            break
+    return out
+
+
+_UNIT_WORDS = {"min": "minutes", "g": "grams", "mℓ": "millilitres", "m": "metres"}
+_UNIT_WORDS["cm"] = "centimetres"
+
+
+def _compound_fallback(
+    answer: Fraction, answer_obj: dict, have: list[tuple[Fraction, str]]
+) -> list[tuple[Fraction, str]]:
+    """Generic wrong totals for a two-unit answer, after the solver's own: one of the larger
+    unit out each way, then near misses in the smaller unit (5 or 10 min, 50 or 100 g, ...)."""
+    b = compound.base(answer_obj)
+    big, small = (printed_unit(u) for u in compound.units(answer_obj))
+    step = {60: 5, 100: 5, 1000: 50}[b] * (2 if answer > 4 * b else 1)
+    out: list[tuple[Fraction, str]] = []
+    seen = {v for v, _ in have}
+
+    def add(v: Fraction, why: str) -> None:
+        if v not in seen and v != answer and _compound_prints(v, answer_obj):
+            seen.add(v)
+            out.append((v, why))
+
+    add(answer + b, f"1 {big} too many")
+    add(answer - b, f"1 {big} too few")
+    near = f"a near miss in the {_UNIT_WORDS.get(small, small)}"
+    for k in range(1, 30):
+        add(answer + k * step, near)
+        add(answer - k * step, near)
         if len(out) >= 10:
             break
     return out

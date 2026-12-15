@@ -27,7 +27,8 @@ export interface Answer {
   unit?: string
   numerator?: number
   denominator?: number
-  parts?: Array<number | string>
+  /** `ratio` answers: the numbers; `compound` (EXA-198): the larger unit's part, then the smaller's. */
+  parts?: Array<number | string | CompoundPart>
   values?: Array<number | string>
   text?: string
   /** `choice` answers: every option is question content; only `correct` is the key. */
@@ -38,6 +39,12 @@ export interface Answer {
   /** `tick_table` answers (EXA-158): statements are question content; each `tick` is the key. */
   columns?: string[]
   rows?: TickRow[]
+}
+
+/** One unit of a `compound` answer: `{ value: 2, unit: 'h' }` of "2 h 35 min". */
+export interface CompoundPart {
+  value: number
+  unit: string
 }
 
 export interface TickRow {

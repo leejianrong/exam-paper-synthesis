@@ -1,0 +1,3 @@
+{"params": {"name": "Ravi", "activity": "reading", "kind": "add", "first": 105, "second": 155}, "expected": {"answer": {"type": "compound", "parts": [{"value": 4, "unit": "h"}, {"value": 20, "unit": "min"}]}, "total_marks": 2}}
+{"params": {"name": "Priya", "activity": "practising the piano", "kind": "subtract", "first": 100, "second": 215}, "expected": {"answer": {"type": "compound", "parts": [{"value": 1, "unit": "h"}, {"value": 55, "unit": "min"}]}, "total_marks": 2}}
+{"params": {"name": "Hakim", "activity": "cycling", "kind": "minutes", "first": 95, "second": 80}, "expected": {"answer": {"type": "compound", "parts": [{"value": 2, "unit": "h"}, {"value": 55, "unit": "min"}]}, "total_marks": 2}}

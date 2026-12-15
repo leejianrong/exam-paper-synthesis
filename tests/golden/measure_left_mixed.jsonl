@@ -1,0 +1,3 @@
+{"params": {"name": "Mei Ling", "context": "rice", "whole": 5, "first": 1350, "second": 875}, "expected": {"answer": {"type": "compound", "parts": [{"value": 2, "unit": "kg"}, {"value": 775, "unit": "g"}]}, "total_marks": 2}}
+{"params": {"name": "Daniel", "context": "juice", "whole": 3, "first": 1250, "second": 600}, "expected": {"answer": {"type": "compound", "parts": [{"value": 1, "unit": "l"}, {"value": 150, "unit": "ml"}]}, "total_marks": 2}}
+{"params": {"name": "Siti", "context": "route", "whole": 8, "first": 3400, "second": 950}, "expected": {"answer": {"type": "compound", "parts": [{"value": 3, "unit": "km"}, {"value": 650, "unit": "m"}]}, "total_marks": 2}}

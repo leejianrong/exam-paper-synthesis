@@ -179,7 +179,8 @@
         { "$ref": "#/$defs/answer_choice" },
         { "$ref": "#/$defs/answer_construction" },
         { "$ref": "#/$defs/answer_expression" },
-        { "$ref": "#/$defs/answer_tick_table" }
+        { "$ref": "#/$defs/answer_tick_table" },
+        { "$ref": "#/$defs/answer_compound" }
       ]
     },
     "table": {
@@ -252,6 +253,25 @@
             "properties": {
               "statement": { "type": "string", "minLength": 1 },
               "tick": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    "answer_compound": {
+      "type": "object", "additionalProperties": false,
+      "required": ["type", "parts"],
+      "$comment": "A measurement in two units, larger first (added schema 1.19.0, EXA-198): \"Give your answer in h and min\" -> [{value: 2, unit: h}, {value: 35, unit: min}], printed 2 h 35 min. The pair (h/min, kg/g, km/m, l/ml, m/cm), the smaller part below its base (60, 1000 or 100) and the larger part at least 1 (45 min is a quantity, never 0 h 45 min) are enforced at load by exam_engine.compound.check_compound_consistency.",
+      "properties": {
+        "type": { "const": "compound" },
+        "parts": {
+          "type": "array", "minItems": 2, "maxItems": 2,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["value", "unit"],
+            "properties": {
+              "value": { "type": "integer", "minimum": 0 },
+              "unit": { "type": "string", "enum": ["h", "min", "kg", "g", "km", "m", "l", "ml", "cm"] }
             }
           }
         }

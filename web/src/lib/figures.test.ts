@@ -147,6 +147,14 @@ describe("fmtAnswer for choice and expression", () => {
     expect(fmtAnswer({ type: "quantity", value: 8, unit: "m^3" })).toBe("8 m³");
     expect(fmtAnswer({ type: "integer", value: 51, unit: "degrees" })).toBe("51°");
   });
+  it("prints an answer in two units as the key does (EXA-198)", () => {
+    expect(
+      fmtAnswer({ type: "compound", parts: [{ value: 2, unit: "h" }, { value: 35, unit: "min" }] }),
+    ).toBe("2 h 35 min");
+    expect(
+      fmtAnswer({ type: "compound", parts: [{ value: 3, unit: "l" }, { value: 250, unit: "ml" }] }),
+    ).toBe("3 ℓ 250 mℓ");
+  });
   it("prints expression terms plainly", () => {
     expect(
       fmtAnswer({

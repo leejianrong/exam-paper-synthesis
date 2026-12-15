@@ -1,0 +1,51 @@
+code: measure_left_mixed
+# EXA-198: what is left of a whole number of kg, litres or km after two amounts are taken
+# away, answered in kg and g, ℓ and mℓ, or km and m (a compound answer, schema 1.19.0). On no
+# ladder.
+syllabus:
+  level: P5
+  strand: "Measurement"
+  topic: "Measurement"
+  subtopic: "Subtracting measurements in compound units (kg and g, litres and ml, km and m)"
+  skill_codes: ["MEAS.LEFT.MIXED"]      # PROVISIONAL — remap to MOE outcomes (Q-M1)
+# Not overlapping measurement_conversion (one measurement changed to the smaller unit, 1 mark)
+# nor money_change (change from a note, in dollars and cents): this one takes two amounts from
+# a whole in compound units, a two-step problem a paper may ask beside either.
+cognitive:
+  difficulty: medium
+  cognitive_level: routine_procedural
+  difficulty_levers: ["Unit conversion", "Reasoning depth", "Answer form"]
+marks: 2
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [name, context, whole, first, second]
+  properties:
+    name:
+      type: string
+    context: { type: string, enum: [flour, juice, rice, route, water] }
+    whole: { type: integer, minimum: 3, maximum: 12 }       # the larger unit
+    first: { type: integer, minimum: 1100, maximum: 6995 }  # the smaller unit
+    second: { type: integer, minimum: 100, maximum: 995 }   # the smaller unit
+# Every parameter_schema property needs a role (W1a). name|item = cosmetic (teacher-editable,
+# never enters solve()); number|choice drive the maths and are not cosmetically editable.
+param_roles:
+  name:    { role: name }
+  context: { role: choice }
+  whole:   { role: number }
+  first:   { role: number }
+  second:  { role: number }
+story_templates:
+  - stem: null
+    text: "{s0}{name}{s1}{name}{s2}"
+solution_template:
+  steps:
+    - text: "{step1}"
+      expr: "{expr1}"
+    - text: "{step2}"
+      expr: "{expr2}"
+marking_scheme:
+  - { mark: 1, type: M, description: "Add the two amounts in the smaller unit and take them from the whole amount." }
+  - { mark: 1, type: A, description: "Correct amount left in the two units." }
+answer:
+  type: compound

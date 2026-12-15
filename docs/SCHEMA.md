@@ -63,7 +63,7 @@ and the worksheet's answer-space blank falls back to a sensible default size.
 that variant's strict sub-schema.
 
 - **answer.type** ∈ `integer | decimal | fraction | ratio | quantity | set | text | choice |
-  construction | expression | tick_table`
+  construction | expression | tick_table | compound`
 - **diagram.type** ∈ `bar_model | bar_model_before_after | geometry_figure | shaded_fraction | raster`
   (`raster` = an image reference, used by sourced/scanned diagrams). The generated
   families render to inline `<svg>`; `raster` renders to an `<img src="{asset_ref}"
@@ -596,3 +596,31 @@ Additive (EXA-194); every 1.17.0 object still validates. The first figures of a 
   refuses a snapshot whose figure differs (as for `cube_stack`, `net` and `grid`).
 - Blueprints: `pattern_figure`, `pattern_general`, `pattern_reverse`, `pattern_structured`,
   `pattern_tiles_structured` (`blueprints/solvers/patterns.py`).
+
+## `answer.type: "compound"` (schema 1.19.0)
+
+Additive (EXA-198); every 1.18.0 object still validates. A measurement answered in two units, as
+real papers ask for it: "Give your answer in h and min", "in kg and g".
+
+- `{ type: "compound", parts: [{value, unit}, {value, unit}] }`, larger unit first:
+  `[{value: 2, unit: "h"}, {value: 35, unit: "min"}]` prints `2 h 35 min`. The pairs are
+  `h`/`min` (60), `kg`/`g`, `km`/`m`, `l`/`ml` (1000; printed `ℓ`/`mℓ` via `units.printed_unit`)
+  and `m`/`cm` (100). Values are whole numbers, not negative (schema).
+- Load gate (`exam_engine.compound.check_compound_consistency`): the pair is one of those, the
+  smaller part is below its base, and the larger part is at least 1. A 45-minute answer is a
+  `quantity` in `min`, as PSLE writes it, never `0 h 45 min`. A smaller part of 0
+  (`3 h 0 min`) is still a value and loads, but no blueprint asks for one, and a multiple-choice
+  option never shows one.
+- Printing: the key, the school key, the Word export, the free-form copy (`convert`) and the
+  web's `fmtAnswer` print `2 h 35 min`. On a paper the Ans: line has two shorter blanks,
+  `Ans: ____ h ____ min [2]` (`render.answer_pair`; the editor's `AnswerArea` mirrors it); a
+  block that sets its own `ans_unit` gets the one blank, as before.
+- Multiple choice (`mcq.to_mcq`): converted by the numeric path on the total in the smaller unit
+  (155 min). A solver's `distractors` hook gives wrong totals in that unit; the options are
+  printed back in the two units, in ascending order, each well formed (at least 1 of the larger
+  unit, the smaller part not 0). Generic slips are one of the larger unit out and near misses in
+  the smaller unit, never ×10 or halving. `document.verify_snapshot` checks the correct option's
+  text against the re-solved answer (`mcq.answer_text`) and compares a written answer part by
+  part.
+- Blueprints (`blueprints/solvers/two_units.py`, on no ladder): `speed_hmin` (P6 Speed),
+  `time_add_hmin` (P5 Time), `measure_left_mixed` (P5 Measurement), 2 marks each.

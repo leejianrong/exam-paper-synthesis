@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/svelte'
 import AnswerArea from './AnswerArea.svelte'
 import { buildDocument, type DocJSON } from './doc'
-import { PX_PER_MM, clampSpaceMm, defaultSpaceMm, unitParts } from './layout'
+import { PX_PER_MM, answerPair, clampSpaceMm, defaultSpaceMm, unitParts } from './layout'
 
 describe('layout helpers', () => {
   it('mirrors the engine default: 20 mm plus 15 mm a mark, bigger than the old box', () => {
@@ -49,6 +49,28 @@ describe('AnswerArea', () => {
     await rerender({ marks: 3, unit: '$', placement: 'both', editable: false })
     expect(line()).toHaveTextContent('$')
     expect(line()).toHaveTextContent('[3]')
+  })
+
+  it('gives an answer in two units two blanks until the block sets its own unit (EXA-198)', async () => {
+    expect(answerPair({ type: 'compound', parts: [{ value: 2, unit: 'l' }, { value: 5, unit: 'ml' }] })).toEqual([
+      'l',
+      'ml',
+    ])
+    expect(answerPair({ type: 'quantity' })).toBeNull()
+    const onUnit = vi.fn()
+    const { rerender } = render(AnswerArea, {
+      props: { marks: 2, unit: null, pair: ['h', 'min'], editable: false },
+    })
+    const line = () => screen.getByTestId('answer-area').querySelector('.line') as HTMLElement
+    expect(line().querySelectorAll('.blank')).toHaveLength(2)
+    expect(line()).toHaveTextContent(/Ans:\s*h\s*min\s*\[2\]/)
+    await rerender({ marks: 2, unit: 'min', pair: ['h', 'min'], editable: false })
+    expect(line().querySelectorAll('.blank')).toHaveLength(1)
+    await rerender({ marks: 2, unit: 'min', pair: ['h', 'min'], editable: true, onUnit })
+    const select = screen.getByRole('combobox', { name: 'Answer unit' }) as HTMLSelectElement
+    expect(select.options[0]).toHaveTextContent('h and min')
+    await fireEvent.change(select, { target: { value: select.options[0].value } })
+    expect(onUnit).toHaveBeenCalledWith(null)
   })
 
   it('labels a part: Ans: (a)', () => {

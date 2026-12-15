@@ -1,6 +1,7 @@
 <script lang="ts">
   // What sits under a question on the paper: the blank working space (drawn to its real size,
-  // with a drag handle and S/M/L/XL presets) and the "Ans: ____ unit [marks]" line. The engine
+  // with a drag handle and S/M/L/XL presets) and the "Ans: ____ unit [marks]" line (two blanks,
+  // "Ans: ____ h ____ min", for an answer in two units, EXA-198). The engine
   // prints the same two things into the PDF (render.py), so the page is what the student gets.
   import {
     MAX_SPACE_MM,
@@ -19,14 +20,20 @@
   export let spaceMm: number | null = null
   /** The unit to print: the block's override, else the answer's own. */
   export let unit: string | null = null
+  /** A two-unit answer's units; printed with two blanks while the block sets no unit. */
+  export let pair: [string, string] | null = null
   export let label = ''
   export let placement: SectionPlacement = 'answer'
   export let editable = true
   export let onSpace: (mm: number | null) => void = () => {}
-  export let onUnit: (unit: string) => void = () => {}
+  /** null = back to the answer's own (a two-unit answer's pair). */
+  export let onUnit: (unit: string | null) => void = () => {}
 
   $: mm = spaceMm ?? defaultSpaceMm(marks)
   $: parts = unitParts(unit)
+  $: twoBlanks = pair !== null && unit === null
+  const PAIR = '__pair__'
+  $: pairLabel = pair ? pair.map((u) => unitParts(u).after).join(' and ') : ''
   $: showMarks = marks !== null && marksOnLine(placement)
   $: presetValue = spaceMm === null ? 'default' : (SPACE_PRESETS.find((p) => p.mm === spaceMm)?.label ?? 'custom')
 
@@ -92,13 +99,25 @@
   <div class="line">
     <span class="ans">Ans:</span>
     {#if label}<span class="ans">({label})</span>{/if}
-    {#if parts.before}<span>{parts.before}</span>{/if}
-    <span class="blank"></span>
+    {#if twoBlanks && pair}
+      <span class="blank short"></span><span>{unitParts(pair[0]).after}</span>
+      <span class="blank short"></span>
+      {#if !editable}<span>{unitParts(pair[1]).after}</span>{/if}
+    {:else}
+      {#if parts.before}<span>{parts.before}</span>{/if}
+      <span class="blank"></span>
+    {/if}
     {#if editable}
-      <select class="unit" aria-label="Answer unit" value={unit ?? ''} on:change={(e) => onUnit(e.currentTarget.value)}>
+      <select
+        class="unit"
+        aria-label="Answer unit"
+        value={twoBlanks ? PAIR : (unit ?? '')}
+        on:change={(e) => onUnit(e.currentTarget.value === PAIR ? null : e.currentTarget.value)}
+      >
+        {#if pair}<option value={PAIR}>{pairLabel}</option>{/if}
         {#each UNIT_CHOICES as u (u.value)}<option value={u.value}>{u.value === '' ? 'no unit' : u.label}</option>{/each}
       </select>
-    {:else if parts.after}
+    {:else if parts.after && !twoBlanks}
       <span>{parts.after}</span>
     {/if}
     {#if showMarks}<span class="marks">[{marks}]</span>{/if}
@@ -177,6 +196,9 @@
     flex: 0 1 calc(55 * 96px / 25.4);
     min-width: 4rem;
     border-bottom: 1px solid var(--ink);
+  }
+  .blank.short {
+    flex-basis: calc(28 * 96px / 25.4);
   }
   .marks {
     margin-left: 0.3rem;

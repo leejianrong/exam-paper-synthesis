@@ -1,0 +1,50 @@
+code: time_add_hmin
+# EXA-198: durations in hours and minutes added or subtracted, carrying or borrowing 60 min,
+# answered in h and min (a compound answer, schema 1.19.0). On no ladder.
+syllabus:
+  level: P5                             # taught before P5; PSLE still asks it (see time.yaml)
+  strand: "Measurement"
+  topic: "Time"
+  subtopic: "Adding and subtracting durations in hours and minutes"
+  skill_codes: ["TIME.ADD.HMIN"]        # PROVISIONAL — remap to MOE outcomes (Q-M1)
+# Not overlapping time_duration: that one finds the minutes between two clock times; this one
+# adds or subtracts two durations. bus_timetable reads clock times too and overlaps neither.
+cognitive:
+  difficulty: medium
+  cognitive_level: routine_procedural
+  difficulty_levers: ["Unit conversion", "Answer form"]
+marks: 2
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [name, activity, kind, first, second]
+  properties:
+    name:
+      type: string
+    activity:
+      type: string
+    kind: { type: string, enum: [add, subtract, minutes] }
+    first: { type: integer, minimum: 30, maximum: 239 }     # Saturday, in minutes
+    second: { type: integer, minimum: 30, maximum: 239 }    # Sunday, in minutes
+# Every parameter_schema property needs a role (W1a). name|item = cosmetic (teacher-editable,
+# never enters solve()); number|choice drive the maths and are not cosmetically editable.
+param_roles:
+  name:     { role: name }
+  activity: { role: item }
+  kind:     { role: choice }
+  first:    { role: number }
+  second:   { role: number }
+story_templates:
+  - stem: null
+    text: "{name} spent {first_text} {activity} on Saturday and {second_text} {activity} on Sunday.{q1}{name}{q2}{activity}{q3}"
+solution_template:
+  steps:
+    - text: "{step1}"
+      expr: "{expr1}"
+    - text: "{step2}"
+      expr: "{expr2}"
+marking_scheme:
+  - { mark: 1, type: M, description: "Add (or subtract) the hours and the minutes, changing 60 min to 1 h." }
+  - { mark: 1, type: A, description: "Correct time in h and min." }
+answer:
+  type: compound
