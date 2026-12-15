@@ -164,6 +164,7 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
 ### Changed
 
+- **Internal: one inline-rename helper (EXA-223).** A paper row and a folder heading on "Your papers" share `web/src/lib/editor/inlineRename.svelte.ts`; no change in behaviour.
 - **Shared solver formatting helpers** (EXA-221, internal). Money and mixed-number helpers live in
   `blueprints/solvers/_format.py`, `math.lcm` and `pi_value` replace local copies, and dead code
   is gone; every generated question is byte-identical.
