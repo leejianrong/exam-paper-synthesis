@@ -319,6 +319,9 @@ def test_a_fraction_option_never_has_denominator_one(code):
 # EXA-141: real papers list numeric options in ascending order, except "which is the greatest /
 # smallest?", where that order would make the answer always (1) or (4).
 EXTREME = ("decimals_compare", "fractions_compare")
+# a seeded order too: rounding's real slips lie mostly on one side of the answer, so ascending
+# options would need a generic near miss to move it (EXA-198)
+SEEDED = (*EXTREME, "decimals_rounding")
 
 
 def _correct_positions(code: str, seeds: range) -> list[int]:
@@ -332,7 +335,7 @@ def _correct_positions(code: str, seeds: range) -> list[int]:
     return out
 
 
-@pytest.mark.parametrize("code", [c for c in BLUEPRINTS if c not in EXTREME])
+@pytest.mark.parametrize("code", [c for c in BLUEPRINTS if c not in SEEDED])
 def test_numeric_options_are_in_ascending_order(code):
     """Numbers ascending; options in terms of π by coefficient, as real papers list them."""
     for seed in range(1, 41):

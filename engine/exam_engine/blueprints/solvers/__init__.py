@@ -37,6 +37,7 @@ from . import (
     ratio_easy,  # noqa: F401
     ratio_hard,  # noqa: F401
     ratio_medium,  # noqa: F401
+    realism,  # noqa: F401
     solids,  # noqa: F401
     speed_easy,  # noqa: F401
     speed_hard,  # noqa: F401
@@ -88,6 +89,7 @@ __all__ = [
     "ratio_easy",
     "ratio_hard",
     "ratio_medium",
+    "realism",
     "solids",
     "speed_easy",
     "speed_hard",

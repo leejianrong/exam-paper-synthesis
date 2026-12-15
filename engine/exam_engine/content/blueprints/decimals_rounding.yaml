@@ -1,0 +1,46 @@
+code: decimals_rounding
+# EXA-198: a 1-mark Booklet A question, not on the decimals ladder. The answer prints with
+# exactly the places asked for (12.0, 3.50): the answer's dp.
+syllabus:
+  level: P5
+  strand: "Number and Algebra"
+  topic: "Decimals"
+  subtopic: "Rounding a decimal to the nearest whole number, 1 or 2 decimal places"
+  skill_codes: ["DEC.ROUND"]            # PROVISIONAL — remap to MOE outcomes (Q-M1)
+# whole_numbers_rounding asks the same skill (round to a place), so a paper never has both
+# (EXA-198; read both ways by paper.overlapping).
+overlaps: [whole_numbers_rounding]
+cognitive:
+  difficulty: easy
+  cognitive_level: routine_procedural
+  difficulty_levers: ["Answer form"]
+marks: 1
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [number, places, dp]
+  properties:
+    # the decimal as a whole number of 10^-places (18462 with places 3 is 18.462)
+    number: { type: integer, minimum: 1, maximum: 99999 }
+    places: { type: integer, enum: [1, 2, 3] }
+    dp: { type: integer, enum: [0, 1, 2] }   # the places asked for (0: the nearest whole number)
+# Every parameter_schema property needs a role (W1a). name|item = cosmetic (teacher-editable,
+# never enters solve()); number|choice drive the maths and are not cosmetically editable.
+param_roles:
+  number: { role: number }
+  places: { role: choice }
+  dp:     { role: choice }
+story_templates:
+  - stem: null
+    text: "Round {number_text} to {place_text}."
+solution_template:
+  steps:
+    - text: "{step1}"
+      expr: null
+    - text: "{step2}"
+      expr: null
+marking_scheme:
+  - { mark: 1, type: A, description: "Correct number, rounded to the places asked for (a final 0 kept: 12.0)." }
+answer:
+  type: decimal
+  unit: ""
