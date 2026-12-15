@@ -164,6 +164,8 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
 ### Changed
 
+- **Internal: one inline-rename helper (EXA-223).** A paper row and a folder heading on "Your papers" share `web/src/lib/editor/inlineRename.svelte.ts`; no change in behaviour.
+
 - **Generated papers follow the real papers' topic mix (EXA-200, #297).** Topics used to be spread
   evenly, so a P6 set gave Speed, Rate and Average about 2.4 questions each and Fractions and
   Angles only 2–2.5. Each topic now has a weight, its mean in four real P6 sets
