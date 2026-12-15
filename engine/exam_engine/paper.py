@@ -53,6 +53,11 @@ Rules (owner's decisions, 2026-11-15):
   best-fitting rung a slot takes a full topic only when every other one is full too (EXA-200:
   the rung comes first, so a light topic's small cap never costs a slot its rung). Without
   ``set_topics`` (a paper on its own) no topic is ever full.
+- In an exam set a slot also prefers a blueprint the set's papers already made haven't used
+  (EXA-219, ``set_blueprints``, passed on like ``set_topics``): once the rung and topic are
+  chosen, an unused blueprint of them comes before one used elsewhere in the set. It is only a
+  preference: when every blueprint of that rung and topic is used, the set repeats one, so it
+  never costs a placeholder, a rung or the topic order.
 """
 
 from __future__ import annotations
@@ -61,6 +66,7 @@ import copy
 import itertools
 import math
 import random
+from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import cache
 
@@ -446,7 +452,12 @@ class _Filler:
     """Shared state while filling one paper: what's used, topic counts, the seeded RNG."""
 
     def __init__(
-        self, template: dict, level: str, seed: int, set_topics: dict[str, int] | None = None
+        self,
+        template: dict,
+        level: str,
+        seed: int,
+        set_topics: dict[str, int] | None = None,
+        set_blueprints: Iterable[str] = (),
     ):
         self.rng = random.Random(f"paper|{template['code']}|{level}|{seed}")
         self.pool = candidates(level)
@@ -454,6 +465,8 @@ class _Filler:
         self.topics: dict[str, int] = {}  # this paper's (the report's)
         # EXA-153: None = a paper on its own; a dict (even empty) = one paper of an exam set.
         self.set_topics = None if set_topics is None else dict(set_topics)
+        # EXA-219: what the set's papers already made have used (overlaps included)
+        self.set_used: frozenset[str] = frozenset().union(*(uses(b) for b in set_blueprints))
         self.level = level
         self.multipart_topics: set[str] = set()  # EXA-200: one multi-part question a topic
         self.n = 0
@@ -477,6 +490,10 @@ class _Filler:
         """How far ``c``'s topic is under its share so far (lower first, :func:`topic_priority`)."""
         return topic_priority(c.topic, self.topic_load(c), self.starts[c.topic])
 
+    def set_repeat(self, c: Candidate) -> bool:
+        """``c`` (or one it overlaps) is already in another paper of the set (EXA-219)."""
+        return c.code in self.set_used
+
     def block_id(self) -> str:
         self.n += 1
         return f"gq{self.n:03d}{self.rng.getrandbits(24):06x}"
@@ -485,8 +502,8 @@ class _Filler:
         """An unused blueprint with these marks: the best-fitting rung (:func:`rung_shortfall`),
         then a topic the set has not filled (EXA-153, EXA-200), then a topic under
         :data:`TOPIC_CAP` in this paper, then the topic most under its share (:meth:`priority`),
-        seeded ties. With ``cap`` (EXA-154), only from a topic this paper has fewer than ``cap``
-        questions of."""
+        then a blueprint the set hasn't used (EXA-219, :meth:`set_repeat`), seeded ties. With
+        ``cap`` (EXA-154), only from a topic this paper has fewer than ``cap`` questions of."""
         options = [
             c
             for c in self.pool
@@ -505,6 +522,7 @@ class _Filler:
                 self.topic_full(c),
                 self.topics.get(c.topic, 0) >= TOPIC_CAP,
                 self.priority(c),
+                self.set_repeat(c),
             ),
         )
         self.used |= uses(best.code)
@@ -521,7 +539,8 @@ class _Filler:
         then at least ``floor`` multi-part questions (:data:`MULTIPART_FLOOR` for a section's
         first choice). Among the choices that do that best,
         the one :meth:`pick` would make topic by topic: the topic most under its share first
-        (seeded ties), each topic's blueprints in seeded order (:func:`_exact_choice`).
+        (seeded ties), each topic's blueprints the set hasn't used first (EXA-219), then in
+        seeded order (:func:`_exact_choice`).
 
         Only from topics the paper has no multi-part question of yet (EXA-200), unless
         ``repeat``: a second one of a topic is the last resort before a placeholder
@@ -537,7 +556,7 @@ class _Filler:
         if not options or slots <= 0:
             return []
         self.rng.shuffle(options)
-        options.sort(key=lambda c: (self.topic_full(c), self.priority(c)))
+        options.sort(key=lambda c: (self.topic_full(c), self.priority(c), self.set_repeat(c)))
         groups: dict[str, list[Candidate]] = {}
         for c in options:
             groups.setdefault(c.topic, []).append(c)
@@ -815,7 +834,11 @@ def _fill_structured(f: _Filler, section: dict, report: dict, multiparts: list[d
 
 
 def generate_paper(
-    template_code: str, level: str, seed: int, set_topics: dict[str, int] | None = None
+    template_code: str,
+    level: str,
+    seed: int,
+    set_topics: dict[str, int] | None = None,
+    set_blueprints: Iterable[str] = (),
 ) -> tuple[dict, dict]:
     """Fill a paper template's slots for ``level`` (``P5``/``P6``). Returns ``(document,
     report)``; the document validates (``document.validate_document``) and every generated
@@ -825,11 +848,15 @@ def generate_paper(
     ``set_topics`` (EXA-153) is the topic count of the exam set's papers already made (the sum
     of their reports' ``topics``): topics are then spread over the whole set, not just this
     paper, and a topic past :func:`set_topic_cap` gives way. Without it the paper is weighted
-    on its own (EXA-200) and no topic is ever full."""
+    on its own (EXA-200) and no topic is ever full.
+
+    ``set_blueprints`` (EXA-219) are the blueprints of the set's papers already made (their
+    reports' ``blueprints``): among the blueprints of the rung and topic a slot chooses, one
+    the set hasn't used comes first. Empty (the default) = no preference."""
     if level not in LEVELS:
         raise ValueError(f"level must be one of {LEVELS}, not {level!r}")
     t = paper_template(template_code)
-    f = _Filler(t, level, seed, set_topics)
+    f = _Filler(t, level, seed, set_topics, set_blueprints)
 
     multiparts = {
         i: _pick_multiparts(f, sec)
@@ -870,6 +897,8 @@ def generate_paper(
         "placeholders": sum(s["placeholders"] for s in sections_report),
         "placeholder_marks": sum(s["placeholder_marks"] for s in sections_report),
         "topics": dict(sorted(f.topics.items())),
+        # EXA-219: every blueprint in the paper, for the next paper of a set
+        "blueprints": sorted(b for s in sections_report for b in s["blueprints"]),
     }
     return doc, report
 
@@ -891,14 +920,17 @@ def set_fill_order(template_codes: list[str]) -> list[str]:
 def generate_set(template_codes: list[str], level: str, seed: int) -> list[tuple[dict, dict]]:
     """An exam set (EXA-153), returned in the given (printed) order. The papers are filled in
     :func:`set_fill_order`, each told the topics of those filled before it, so the set spreads
-    its topics as one paper does. The web's "+ New" wizard does the same one paper per request,
-    in the same order, passing the running count as ``set_topics``."""
+    its topics as one paper does, and the blueprints they used, so a later paper prefers others
+    (EXA-219). The web's "+ New" wizard does the same one paper per request, in the same order,
+    passing the running count as ``set_topics`` and the blueprints as ``set_blueprints``."""
     made: dict[str, tuple[dict, dict]] = {}
     running: dict[str, int] = {}
+    used: set[str] = set()
     for code in set_fill_order(template_codes):
-        doc, report = generate_paper(code, level, seed, running)
+        doc, report = generate_paper(code, level, seed, running, sorted(used))
         for topic, n in report["topics"].items():
             running[topic] = running.get(topic, 0) + n
+        used.update(report["blueprints"])
         made[code] = (doc, report)
     return [made[code] for code in template_codes]
 

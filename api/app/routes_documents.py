@@ -157,7 +157,9 @@ def generate_paper(
     # the level asked for, else the account's default (EXA-169), else P6 as before
     level = req.level or str(prefs["default_level"]) or "P6"
     try:
-        document, report = paper.generate_paper(req.template, level, seed, req.set_topics)
+        document, report = paper.generate_paper(
+            req.template, level, seed, req.set_topics, req.set_blueprints or ()
+        )
     except paper.UnknownPaperTemplate:
         raise HTTPException(status_code=404, detail="unknown paper template") from None
     document = _with_defaults(document, prefs)

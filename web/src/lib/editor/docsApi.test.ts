@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const apiFetch = vi.fn()
 vi.mock('../http', () => ({ apiFetch: (...a: unknown[]) => apiFetch(...a) }))
 
-import { copyDocument, copyTitle, exportDocument, renameDocument, TITLE_MAX } from './docsApi'
+import { copyDocument, copyTitle, exportDocument, generatePaper, renameDocument, TITLE_MAX } from './docsApi'
 import type { PaperDocument } from './doc'
 
 const record = (id: string, title: string, version = 3) => ({
@@ -101,5 +101,22 @@ describe('exportDocument (EXA-90)', () => {
     expect(sent(1).url).toMatch(/\/documents\/d1\/export\/docx\?mode=key$/)
     expect(sent(2).url).toMatch(/\/export\/docx\?mode=student&allow_placeholders=true$/)
     expect(sent(2).method).toBe('POST')
+  })
+})
+
+describe('generatePaper (EXA-153, EXA-219)', () => {
+  it("sends the set's topics and blueprints so far, and neither for a paper on its own", async () => {
+    apiFetch.mockImplementation(async () => ok({ ...record('g1', 'P5 Paper 2'), report: { topics: {}, blueprints: [] } }))
+    await generatePaper('p1_booklet_a', 'P5', 'f1', { Ratio: 2 }, ['ratio_easy', 'speed_structured'])
+    expect(sent(0).url).toMatch(/\/documents\/generate$/)
+    expect(sent(0).body).toEqual({
+      template: 'p1_booklet_a',
+      level: 'P5',
+      folder_id: 'f1',
+      set_topics: { Ratio: 2 },
+      set_blueprints: ['ratio_easy', 'speed_structured'],
+    })
+    await generatePaper('p2', 'P6')
+    expect(sent(1).body).toEqual({ template: 'p2', level: 'P6', folder_id: null })
   })
 })
