@@ -118,6 +118,55 @@ def test_generate_one_paper_of_a_set_passes_the_sets_topics_to_the_engine():
         ), bad
 
 
+def test_generate_one_paper_of_a_set_passes_the_sets_blueprints_to_the_engine():
+    """EXA-219: the wizard also sends the blueprints of the set's papers made so far; the report
+    lists this paper's, for the next one."""
+    topics = {"Volume": 3, "Rate": 2}
+    first = generate_paper("p1_booklet_b", "P5", 1, topics)[1]
+    used = first["blueprints"]
+    resp = client.post(
+        "/documents/generate",
+        json={
+            "template": "p1_booklet_b",
+            "level": "P5",
+            "seed": 1,
+            "set_topics": topics,
+            "set_blueprints": used,
+        },
+        headers=ALICE,
+    )
+    assert resp.status_code == 201
+    report = resp.json()["report"]
+    assert report == generate_paper("p1_booklet_b", "P5", 1, topics, used)[1]
+    assert report["blueprints"] != used  # told its own blueprints, it takes others where it can
+    assert len(set(report["blueprints"]) & set(used)) < len(used)
+    # absent (or null) means no preference: the paper the topics alone give
+    for extra in ({}, {"set_blueprints": None}):
+        plain = client.post(
+            "/documents/generate",
+            json={"template": "p1_booklet_b", "level": "P5", "seed": 1, "set_topics": topics}
+            | extra,
+            headers=ALICE,
+        ).json()["report"]
+        assert plain == first
+    # an unknown code is no preference, not an error
+    odd = client.post(
+        "/documents/generate",
+        json={"template": "p2", "level": "P6", "seed": 1, "set_blueprints": ["no_such_bp"]},
+        headers=ALICE,
+    )
+    assert odd.status_code == 201 and odd.json()["report"] == generate_paper("p2", "P6", 1)[1]
+    for bad in (["x" * 101], [f"b{i}" for i in range(201)], "ratio_easy", [1]):
+        assert (
+            client.post(
+                "/documents/generate",
+                json={"template": "p2", "seed": 5, "set_blueprints": bad},
+                headers=ALICE,
+            ).status_code
+            == 422
+        ), bad
+
+
 def test_generate_without_a_seed_picks_one_and_rejects_bad_input():
     a = client.post("/documents/generate", json={"template": "p1_booklet_b"}, headers=ALICE)
     assert a.status_code == 201 and a.json()["report"]["level"] == "P6"

@@ -57,6 +57,11 @@ class GeneratePaperRequest(BaseModel):
     set_topics: (
         dict[Annotated[str, Field(max_length=100)], Annotated[int, Field(ge=0, le=500)]] | None
     ) = Field(default=None, max_length=100)
+    # EXA-219: the blueprints of the set's papers made so far (their reports' ``blueprints``), so
+    # this one prefers others of the same topic. Absent = no preference.
+    set_blueprints: list[Annotated[str, Field(max_length=100)]] | None = Field(
+        default=None, max_length=200
+    )
 
 
 class SwapQuestionRequest(BaseModel):

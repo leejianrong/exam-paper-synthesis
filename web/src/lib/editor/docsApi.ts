@@ -155,6 +155,8 @@ export interface PaperReport {
     placeholder_marks: number
   }[]
   topics: Record<string, number>
+  /** EXA-219: every blueprint in the paper (absent on older reports). */
+  blueprints?: string[]
 }
 
 export async function generatePaper(
@@ -163,6 +165,8 @@ export async function generatePaper(
   folderId?: string | null,
   /** EXA-153: for one paper of an exam set, the topics of the set's papers made so far. */
   setTopics?: Record<string, number>,
+  /** EXA-219: and the blueprints they used, so this one prefers others of the same topic. */
+  setBlueprints?: string[],
 ): Promise<DocumentRecord & { report: PaperReport }> {
   const res = await apiFetch(`${BASE}/documents/generate`, {
     method: 'POST',
@@ -172,6 +176,7 @@ export async function generatePaper(
       level,
       folder_id: folderId ?? null,
       ...(setTopics ? { set_topics: setTopics } : {}),
+      ...(setBlueprints ? { set_blueprints: setBlueprints } : {}),
     }),
   })
   if (!res.ok) return fail(res)
