@@ -5,10 +5,11 @@
   // searched the name is plain text and the folder stays open. EXA-168: a folder that holds an
   // exam set offers "Download the set's answer key" (disabled, with the reason, while the set is
   // incomplete or holds a paper twice).
-  import { tick, type Snippet } from 'svelte'
+  import type { Snippet } from 'svelte'
   import Icon from '../Icon.svelte'
   import Menu, { type MenuItem } from '../Menu.svelte'
   import type { FolderGroup, SetKeyStatus } from './folders'
+  import { InlineRename } from './inlineRename.svelte'
 
   let {
     group,
@@ -40,10 +41,6 @@
     children: Snippet
   } = $props()
 
-  let renaming = $state(false)
-  let name = $state('')
-  let busy = $state(false)
-  let nameInput: HTMLInputElement | undefined = $state()
   let menu: { focusTrigger: () => void } | undefined = $state()
 
   const f = $derived(group.folder)
@@ -52,30 +49,11 @@
   const bodyId = $derived(`folder-body-${f.id}`)
   const papers = (n: number): string => `${n} ${n === 1 ? 'paper' : 'papers'}`
 
-  async function startRename() {
-    name = f.name
-    renaming = true
-    await tick()
-    nameInput?.focus()
-    nameInput?.select()
-  }
-
-  async function endRename() {
-    renaming = false
-    await tick()
-    menu?.focusTrigger()
-  }
-
-  async function saveRename(e: SubmitEvent) {
-    e.preventDefault()
-    const trimmed = name.trim()
-    if (!trimmed || busy) return
-    if (trimmed === f.name) return endRename()
-    busy = true
-    const ok = await onRename(trimmed)
-    busy = false
-    if (ok) await endRename()
-  }
+  const rename = new InlineRename({
+    current: () => f.name,
+    onSave: (name) => onRename(name),
+    focusBack: () => menu?.focusTrigger(),
+  })
 
   const keyItem: MenuItem[] = $derived(
     setKey
@@ -94,7 +72,7 @@
   const items: MenuItem[] = $derived([
     { label: 'New paper in folder…', icon: 'plus', onSelect: onNew },
     ...keyItem,
-    { label: 'Rename folder', icon: 'pen', separator: keyItem.length > 0, onSelect: () => void startRename() },
+    { label: 'Rename folder', icon: 'pen', separator: keyItem.length > 0, onSelect: () => void rename.start() },
     { label: 'Delete folder…', icon: 'trash', danger: true, separator: true, onSelect: onDelete },
   ])
   const open = $derived(!collapsible || !collapsed)
@@ -102,24 +80,19 @@
 
 <section class="folder" aria-labelledby={headingId}>
   <div class="fhead">
-    {#if renaming}
+    {#if rename.renaming}
       <Icon name="folder" />
-      <form class="rename" aria-label={`Rename folder “${f.name}”`} onsubmit={saveRename}>
+      <form class="rename" aria-label={`Rename folder “${f.name}”`} onsubmit={rename.save}>
         <input
-          bind:this={nameInput}
-          bind:value={name}
+          bind:this={rename.input}
+          bind:value={rename.name}
           aria-label="Folder name"
           maxlength="80"
           required
-          onkeydown={(e) => {
-            if (e.key === 'Escape') {
-              e.preventDefault()
-              void endRename()
-            }
-          }}
+          onkeydown={rename.onKey}
         />
-        <button class="btn primary" type="submit" disabled={busy || !name.trim()}>Save</button>
-        <button class="btn" type="button" disabled={busy} onclick={endRename}>Cancel</button>
+        <button class="btn primary" type="submit" disabled={rename.busy || !rename.name.trim()}>Save</button>
+        <button class="btn" type="button" disabled={rename.busy} onclick={rename.end}>Cancel</button>
       </form>
       <h2 id={headingId} class="sr">{f.name}</h2>
     {:else}

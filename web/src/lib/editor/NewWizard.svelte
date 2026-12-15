@@ -3,7 +3,8 @@
   // single paper, blank paper, new folder), then a step or two each. (A separate Template choice made the same papers as
   // Single paper → Start it empty, so it was dropped.) A single paper opens in the editor; an exam
   // set makes its three papers one after the other into one folder (each told the topics of those
-  // already made, Paper 2 first, EXA-153, so the set spreads its topics), says which failed (and keeps
+  // already made, Paper 2 first, EXA-153, so the set spreads its topics, and the blueprints they
+  // used, EXA-219, so it prefers others), says which failed (and keeps
   // what was made), then shows the folder. Escape goes back a step, or closes on the first;
   // focus stays in the dialog, and the list puts it back on the button that opened it.
   import { createFailedText, errorText } from '../errors'
@@ -75,6 +76,8 @@
     error?: string
     /** A generated paper's questions per topic (its report), for the set's later papers. */
     topics?: Record<string, number>
+    /** EXA-219: and its blueprints, so the set's later papers prefer others. */
+    blueprints?: string[]
   }
   let rows: Row[] = []
   // Single paper
@@ -265,8 +268,9 @@
       try {
         let rec: DocumentRecord
         if (setLevel) {
-          const made = await generatePaper(code, setLevel, folderId, setTopicsSoFar())
+          const made = await generatePaper(code, setLevel, folderId, setTopicsSoFar(), setBlueprintsSoFar())
           row.topics = made.report?.topics
+          row.blueprints = made.report?.blueprints
           rec = made
         } else rec = await createDocument(undefined, code, folderId)
         row.state = 'done'
@@ -289,6 +293,12 @@
     const out: Record<string, number> = {}
     for (const r of rows) for (const [t, n] of Object.entries(r.topics ?? {})) out[t] = (out[t] ?? 0) + n
     return out
+  }
+
+  /** EXA-219: the blueprints of the set's papers made so far, so a new paper prefers others of the
+   *  topics it chooses (an older server sends none: no preference). */
+  function setBlueprintsSoFar(): string[] {
+    return [...new Set(rows.flatMap((r) => r.blueprints ?? []))].sort()
   }
 
   async function retryFailed() {

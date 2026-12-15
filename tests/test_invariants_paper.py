@@ -430,6 +430,93 @@ def test_an_exam_set_spreads_its_topics(level):
     assert over_together <= 0.9 * over_apart, (level, over_together, over_apart)
 
 
+def _codes(doc) -> set[str]:
+    return {
+        n["attrs"]["question"]["blueprint_code"]
+        for n in _questions(doc)
+        if n["type"] == "templatedQuestion"
+    }
+
+
+def _set_repeats(papers) -> int:
+    """Blueprints that appear in more than one paper of a set."""
+    seen = Counter(code for doc, _ in papers for code in _codes(doc))
+    return sum(n > 1 for n in seen.values())
+
+
+@pytest.mark.parametrize("level", LEVELS)
+def test_a_set_repeats_a_blueprint_only_when_its_topic_and_rung_have_no_other(level):
+    """EXA-219: a question whose blueprint is already in a paper of the set filled before it
+    (set_fill_order) is there only because no other blueprint could have taken its slot with
+    the same topic and marks at as good a rung: every such blueprint is in an earlier paper or
+    in this one (overlaps included, EXA-195). The topic is chosen first, so this says nothing
+    about other topics."""
+    for seed, papers in _sets(level).items():
+        earlier: set[str] = set()
+        for code in _FILL_ORDER:
+            doc, report = papers[TEMPLATES.index(code)]
+            here = _codes(doc)
+            assert sorted(report["blueprints"]) == sorted(here), (level, seed, code)
+            for node in _questions(doc):
+                if node["type"] != "templatedQuestion":
+                    continue
+                b = node["attrs"]["question"]["blueprint_code"]
+                if b not in _taken(earlier):
+                    continue
+                marks, kind = _marks(node), node["attrs"]["slot"]["kind"]
+                multipart = META[b]["parts"] > 1
+                others = [
+                    c
+                    for c, m in META.items()
+                    if m["topic"] == META[b]["topic"]
+                    and m["marks"] == marks
+                    and (
+                        c in MULTIPART[level]
+                        if multipart
+                        else _takes(c, kind, level) and _shortfall(c, marks) <= _shortfall(b, marks)
+                    )
+                ]
+                unused = [c for c in others if c not in _taken(earlier) | _taken(here)]
+                assert not unused, (level, seed, code, b, unused)
+            earlier |= here
+
+
+# EXA-219: blueprints in more than one paper of a set, on average over SET_SEEDS. Measured
+# 8.53 (P5) and 5.40 (P6); 8.93 and 6.27 with topic counts alone. Most repeats left are forced:
+# a topic the set weights heavily has one blueprint at the rung its slot needs (P5 Statistics
+# (Charts): only statistics_chart_easy). Content changes may need these retuned.
+_SET_REPEATS = {"P5": 9.0, "P6": 6.0}
+
+
+@pytest.mark.parametrize("level", LEVELS)
+def test_a_set_prefers_blueprints_its_other_papers_have_not_used(level):
+    """EXA-219: made as a set, the papers repeat fewer blueprints than when each is told only
+    the set's topics so far (EXA-153), and no repeat costs a placeholder."""
+    together = apart = 0
+    for seed, papers in _sets(level).items():
+        together += _set_repeats(papers)
+        assert all(r["placeholders"] == 0 for _, r in papers), (level, seed)
+        running: Counter[str] = Counter()
+        alone = {}
+        for code in _FILL_ORDER:
+            alone[code] = generate_paper(code, level, seed, dict(running))
+            running.update(alone[code][1]["topics"])
+        apart += _set_repeats(alone.values())
+    assert together < apart, (level, together, apart)
+    assert together / len(SET_SEEDS) <= _SET_REPEATS[level], (level, together / len(SET_SEEDS))
+
+
+def test_set_blueprints_change_only_which_blueprint_of_a_topic():
+    """EXA-219: telling a paper of fixed slots the set's blueprints never changes its topics
+    (each slot takes another blueprint of the same topic), and an empty list is a paper on its
+    own's choice exactly."""
+    for seed in range(1, 6):
+        plain = generate_paper("p1_booklet_b", "P5", seed, {})
+        assert generate_paper("p1_booklet_b", "P5", seed, {}, []) == plain
+        told = generate_paper("p1_booklet_b", "P5", seed, {}, plain[1]["blueprints"])
+        assert told[1]["topics"] == plain[1]["topics"], seed
+
+
 # a number, an answer in terms of π (EXA-155), or in two units (EXA-198): multiple choice
 _CONVERTIBLE = {"integer", "decimal", "quantity", "fraction", "expression", "compound"}
 

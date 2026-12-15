@@ -27,6 +27,7 @@ from fractions import Fraction
 
 from ..base import spread_sides
 from ..registry import register
+from ._format import money, money_answer, plain, stem_money
 
 # Singapore-appropriate shoppers (PSLE style, R1.6). Titles avoid any pronoun in the text.
 NAME_POOL = [
@@ -53,26 +54,6 @@ def dec(x: Fraction) -> str:
             whole, frac = divmod(n, 10**places)
             return f"{sign}{whole}.{frac:0{places}d}"
     raise AssertionError(f"not a short terminating decimal: {x}")
-
-
-def money(cents: int) -> str:
-    """``$9.60`` — always two decimal places."""
-    return f"${cents // 100}.{cents % 100:02d}"
-
-
-def stem_money(cents: int) -> str:
-    """A price as the question states it: ``$42`` for whole dollars (as PSLE writes it),
-    else ``$9.60``."""
-    return f"${cents // 100}" if cents % 100 == 0 else money(cents)
-
-
-def plain(cents: int) -> str:
-    """``9.60`` — a cents amount for a step's ``expr``."""
-    return money(cents)[1:]
-
-
-def money_answer(cents: int) -> dict:
-    return {"type": "decimal", "value": float(plain(cents)), "dp": 2, "unit": "$"}
 
 
 # ------------------------------------------------------------------ easy
