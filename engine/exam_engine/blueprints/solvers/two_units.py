@@ -58,10 +58,18 @@ def _mixed(h: Fraction) -> str:
     return f"{whole} {rest}/{h.denominator}" if rest else str(whole)
 
 
+def _both_sides(solver, params: dict, answer: int) -> bool:
+    """At least two of the solver's slips below the answer and two above, so the multiple-choice
+    copy can put the answer in any place (EXA-156). The samplers draw only such questions; the
+    parameter space (``_ok``) is wider."""
+    slips = [v for v, _ in solver.distractors(params, {})]
+    return sum(v < answer for v in slips) >= 2 and sum(v > answer for v in slips) >= 2
+
+
 # ------------------------------------------------------------------ speed (P6)
 
 SPEEDS = range(40, 97)  # km/h
-TIMES = range(65, 300, 5)  # minutes: over an hour, under 5 h, never a whole number of hours
+TIMES = range(125, 300, 5)  # minutes: over 2 h (so "an hour too few" is a time), under 5 h
 
 
 class SpeedHminSolver:
@@ -70,12 +78,13 @@ class SpeedHminSolver:
 
     def sample(self, schema: dict, rng: random.Random) -> dict:
         while True:
-            params = {
+            params: dict = {
                 "name": rng.choice(ADULTS),
                 "speed": rng.choice(SPEEDS),
                 "minutes": rng.choice(TIMES),
             }
-            if self._ok(params):
+            # about half the journeys have two slips each side of the answer
+            if self._ok(params) and _both_sides(self, params, params["minutes"]):
                 return params
 
     @staticmethod
@@ -131,6 +140,8 @@ class SpeedHminSolver:
         left = d - h * s
         if 0 < left < 60:
             out.append((h * 60 + left, f"took the {left} km left over as {left} min"))
+        # an hour out either way, so the slips lie on both sides of the answer (EXA-156)
+        out += [(m + 60, "counted one hour too many"), (m - 60, "counted one hour too few")]
         return [(v, why) for v, why in out if v != m and _hm_ok(v, 60)]
 
     def validate(self, params: dict, solution: dict) -> dict:
@@ -338,7 +349,7 @@ class MeasureLeftMixedSolver:
                 "first": first,
                 "second": second,
             }
-            if self._ok(params):
+            if self._ok(params) and _both_sides(self, params, 1000 * whole - first - second):
                 return params
 
     @staticmethod
@@ -399,9 +410,10 @@ class MeasureLeftMixedSolver:
             ),
             (1000 * w - a, f"took away only the first amount, not the {b} {ps}"),
             (1000 * w - a + b, f"added the {b} {ps} instead of taking it away"),
-            # below the answer: the borrow done twice, the second amount taken twice
+            # below the answer (EXA-156: slips on both sides, none mirroring one above)
+            (left - (1000 - b), f"took the {b} {ps} as 1 {pb}"),
+            (left - (1000 - am), f"took {ah} {pb} {am} {ps} as {ah + 1} {pb}"),
             (left - 1000, f"took 1 {pb} from the {pb} twice when changing it into {ps}"),
-            (1000 * w - a - 2 * b, f"took away the {b} {ps} twice"),
         ]
         return [(v, why) for v, why in out if v != left and _hm_ok(v, 1000)]
 

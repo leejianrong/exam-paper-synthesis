@@ -235,3 +235,18 @@ def test_golden_fixtures(code):
         assert solution["answer"] == rec["expected"]["answer"]
         assert solver.validate(rec["params"], solution)["ok"] is True
         assert load_blueprint(code).marks == rec["expected"]["total_marks"]
+
+
+@pytest.mark.parametrize("code", CASES)
+def test_the_answer_is_in_every_place_of_the_options(code):
+    """EXA-156 for these three, tighter than the shared 5-40% check: over 1000 seeds the answer
+    is option (1), (2), (3) and (4) each 15-35% of the time, so neither "pick (2)" nor "never
+    pick (4)" beats chance by much. By design the shares are about 1/6, 1/3, 1/3, 1/6 (two
+    slips both below, one each side or both above, then the last option either side): each
+    sampler draws only questions with two slips each side of the answer."""
+    places = [
+        int(to_mcq(generate(code, s), s)["question"]["parts"][0]["answer"]["correct"])
+        for s in range(1, 1001)
+    ]
+    share = {p: places.count(p) / len(places) for p in (1, 2, 3, 4)}
+    assert all(0.15 <= v <= 0.35 for v in share.values()), share

@@ -41,13 +41,18 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
   paper's Ans: line has two blanks, `Ans: ____ h ____ min`, unless the block sets its own unit.
   It converts to multiple choice on its total in the smaller unit, the options printed back in
   the two units in ascending order, with slips such as 1 h taken as 100 min, 2.58 h read as
-  2 h 58 min, the carry or the borrow left out. Three blueprints use it, on no ladder, each 2
+  2 h 58 min, the carry or the borrow left out; each blueprint draws only questions with two
+  slips either side of the answer, so the answer is option (1), (2), (3) or (4) each 15-35% of
+  the time (tested over 1000 seeds). Three blueprints use it, on no ladder, each 2
   marks with an invariant test that reads the numbers off the printed question:
   `speed_hmin` (P6 Speed, the time of a journey; overlaps `speed_minutes`), `time_add_hmin`
   (P5 Time, durations added or subtracted with carrying) and `measure_left_mixed` (P5
   Measurement, what is left in kg and g, ℓ and mℓ, or km and m). Every existing question,
   key, multiple-choice copy and free-form copy is byte-identical. A P5 set now has about 3.9
-  Measurement questions (was 2.0) and a P6 set about 3.0 (was 2.0; the real sets have 2.8).
+  Measurement questions (was 2.0; its P5 target is 3.2) and a P6 set about 3.0 (was 2.0; the
+  real sets have 2.8). The P5 excess is Booklet A's overflow: by the time its 1-mark slots are
+  filled every topic with a 1-mark blueprint left is at its cap, and Measurement is the one a
+  question puts least over its target. Every topic but Measurement moved towards its target.
 
 - **A P6 Paper 2 has the multi-part pattern question, and Section B fills exactly** (EXA-217).
   The generator chose Section B's multi-part questions topic by topic while they fit, which

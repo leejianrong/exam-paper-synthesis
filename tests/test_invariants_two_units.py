@@ -175,7 +175,7 @@ _PUPILS = st.sampled_from(["Ravi", "Siti", "Daniel", "Priya"])
 @st.composite
 def speed_params(draw) -> dict:
     speed = draw(st.integers(40, 96))
-    minutes = 5 * draw(st.integers(13, 59))
+    minutes = 5 * draw(st.integers(25, 59))
     assume(minutes % 60 != 0 and speed * minutes % 60 == 0)
     return {"name": draw(_ADULTS), "speed": speed, "minutes": minutes}
 
