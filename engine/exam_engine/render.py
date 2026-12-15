@@ -260,7 +260,8 @@ def _render_options(answer: dict, *, reveal_correct: bool) -> list[str]:
         if opt.get("text"):
             out.append(f'<span class="option-text">{_mathify(opt["text"])}</span>')
         if opt.get("diagram"):
-            out.append(f'<figure class="diagram">{diagram.render_svg(opt["diagram"])}</figure>')
+            svg = diagram.render_svg(opt["diagram"], option=True)  # small charts (EXA-199)
+            out.append(f'<figure class="diagram">{svg}</figure>')
         out.append("</li>")
     out.append("</ol>")
     return out

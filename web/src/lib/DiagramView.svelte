@@ -11,6 +11,8 @@
   /** A generated question's figure: a bar model there is the worked solution (it carries
    *  "1 unit = …" and can show the answer), so the paper prints it in the key only (EXA-132). */
   export let keyOnly = false
+  /** One of an MCQ's picture options (EXA-199): drawn as the paper's option grid draws it. */
+  export let option = false
   $: isBarModel = spec?.type === 'bar_model' || spec?.type === 'bar_model_before_after'
   $: worked = keyOnly && isBarModel
   // Accessible label reflects the diagram kind.
@@ -29,7 +31,7 @@
     <img src={spec.asset_ref} alt={spec.alt_text ?? ''} />
   </div>
 {:else if spec}
-  <div class="diagram" class:compact aria-label={aria}><ServerDiagram {spec} /></div>
+  <div class="diagram" class:compact aria-label={aria}><ServerDiagram {spec} {option} /></div>
 {/if}
 
 <style>

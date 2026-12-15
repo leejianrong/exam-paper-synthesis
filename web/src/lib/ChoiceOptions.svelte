@@ -18,7 +18,7 @@
       <span class="tag">({o.label})</span>
       <div class="body">
         {#if o.text}<span class="otext"><MathText text={o.text} /></span>{/if}
-        {#if o.diagram}<DiagramView spec={o.diagram} />{/if}
+        {#if o.diagram}<DiagramView spec={o.diagram} option />{/if}
       </div>
     </li>
   {/each}
