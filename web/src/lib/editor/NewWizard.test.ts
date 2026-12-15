@@ -169,12 +169,17 @@ describe('NewWizard: Exam set', () => {
     p1_booklet_b: { Ratio: 1, Volume: 2 },
     p2: { Speed: 4 },
   }
+  const BLUEPRINTS: Record<string, string[]> = {
+    p1_booklet_a: ['ratio_easy', 'rate_easy'],
+    p1_booklet_b: ['volume_easy', 'ratio_easy'],
+    p2: ['speed_structured'],
+  }
 
   it('generates the three papers at a level into a new folder, one at a time, then shows it', async () => {
     createFolder.mockResolvedValue(folder('fs', 'P5 mocks'))
     generatePaper.mockImplementation(async (code: string, _level: string, fid: string) => ({
       ...record(`g-${code}`, fid),
-      report: { topics: TOPICS[code] },
+      report: { topics: TOPICS[code], blueprints: BLUEPRINTS[code] },
     }))
     open()
     await pick('Exam set')
@@ -187,11 +192,12 @@ describe('NewWizard: Exam set', () => {
     await pick('Generate at P5')
     await waitFor(() => expect(props.onShowFolder).toHaveBeenCalledWith('fs'))
     expect(createFolder).toHaveBeenCalledWith('P5 mocks')
-    // EXA-153: filled Paper 2 first, each paper told the topics of the set's papers made before it
+    // EXA-153: filled Paper 2 first, each paper told the topics of the set's papers made before
+    // it, and (EXA-219) their blueprints, each once
     expect(generatePaper.mock.calls).toEqual([
-      ['p2', 'P5', 'fs', {}],
-      ['p1_booklet_b', 'P5', 'fs', { Speed: 4 }],
-      ['p1_booklet_a', 'P5', 'fs', { Speed: 4, Ratio: 1, Volume: 2 }],
+      ['p2', 'P5', 'fs', {}, []],
+      ['p1_booklet_b', 'P5', 'fs', { Speed: 4 }, ['speed_structured']],
+      ['p1_booklet_a', 'P5', 'fs', { Speed: 4, Ratio: 1, Volume: 2 }, ['ratio_easy', 'speed_structured', 'volume_easy']],
     ])
     // the progress list keeps the printed order
     const rows = within(screen.getByRole('list', { name: 'Exam set papers' })).getAllByRole('listitem')
@@ -247,7 +253,7 @@ describe('NewWizard: Exam set', () => {
     await waitFor(() => expect(props.onShowFolder).toHaveBeenCalledWith('fs'))
     expect(generatePaper.mock.calls.filter((c) => c[0] === 'p1_booklet_b')).toHaveLength(2)
     // the retried paper is told the topics of both papers already made
-    expect(generatePaper.mock.calls.at(-1)).toEqual(['p1_booklet_b', 'P6', 'fs', { Ratio: 2, Rate: 1, Speed: 4 }])
+    expect(generatePaper.mock.calls.at(-1)).toEqual(['p1_booklet_b', 'P6', 'fs', { Ratio: 2, Rate: 1, Speed: 4 }, []])
     expect(generatePaper.mock.calls.filter((c) => c[0] === 'p1_booklet_a')).toHaveLength(1)
     expect(createFolder).toHaveBeenCalledTimes(1)
   })

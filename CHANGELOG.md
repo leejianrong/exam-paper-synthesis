@@ -64,6 +64,21 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
   bar heights, sector angles and squares off each option's SVG
   (`tests/test_invariants_chart_match.py`, `check_top_view` in
   `tests/test_invariants_solids.py`). The front page now says 109 kinds of question.
+- **An exam set prefers blueprints its other papers haven't used** (EXA-219). Only topic counts
+  carried across a set (EXA-153), so the same blueprint often came back in another paper of it.
+  Each paper is now also told the blueprints of the set's papers made before it
+  (`generate_paper(..., set_blueprints)`, `generate_set`, the API's `set_blueprints` on
+  `POST /documents/generate`, the New wizard; the report lists the paper's `blueprints`). Once
+  a slot's rung and topic are chosen, a blueprint unused in the set comes first; it is a
+  preference after the topic order, not a rule, so a repeat never costs a placeholder, a rung
+  or a topic, and an absent field changes nothing. Over 60 sets, blueprints in more than one
+  paper: P5 8.58 a set to 8.37, P6 6.08 to 5.22; topic distances (10.57 and 7.82), placeholders
+  (0) and time (about 6 s for 60 sets) are unchanged. Every repeat left is forced by the topic
+  choice: that topic has no other blueprint for the slot's marks at the rung it needs (P5
+  Statistics (Charts) has only `statistics_chart_easy`; `grid_area`, `geometry_angle_opposite`,
+  `percentage_remainder` and `whole_numbers_medium` are each the only 2-mark medium rung of
+  their topic), so fewer repeats need more blueprints. Swap and regenerate are unchanged: they
+  act on one paper. A set's Paper 2 is as before; its Booklets may differ for the same seed.
 - **A P6 Paper 2 has the multi-part pattern question, and Section B fills exactly** (EXA-217).
   The generator chose Section B's multi-part questions topic by topic while they fit, which
   could leave a 1-mark hole no stand-in fills; that is why `pattern_structured` stayed P5. It
@@ -180,6 +195,12 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
 ### Changed
 
+- **`geometry_figure` in its own module** (EXA-222, internal). Its check and renderer moved from
+  `diagram.py` to `geometry_figure.py`; every rendered figure, worksheet and key is byte-identical.
+- **Internal: one inline-rename helper (EXA-223).** A paper row and a folder heading on "Your papers" share `web/src/lib/editor/inlineRename.svelte.ts`; no change in behaviour.
+- **Shared solver formatting helpers** (EXA-221, internal). Money and mixed-number helpers live in
+  `blueprints/solvers/_format.py`, `math.lcm` and `pi_value` replace local copies, and dead code
+  is gone; every generated question is byte-identical.
 - **Generated papers follow the real papers' topic mix (EXA-200, #297).** Topics used to be spread
   evenly, so a P6 set gave Speed, Rate and Average about 2.4 questions each and Fractions and
   Angles only 2–2.5. Each topic now has a weight, its mean in four real P6 sets
