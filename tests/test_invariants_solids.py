@@ -11,6 +11,8 @@ picture options the rendered SVG) and the printed question, never the parameters
 * ``cubes_view``     — the view is cast from the cubes (a square wherever a cube lies along the
   line of sight) and compared with the squares drawn in each option's SVG: exactly one option
   matches, and it is the key's.
+* ``cubes_top_view`` — the same for the view from the top: a square wherever a stack stands,
+  however tall, and every empty place's floor seen in the picture.
 * ``net_opposite``   — the net is folded with 90° rotations about each hinge and the face
   centres compared in space (``solve`` rolls a cube over the net instead).
 """
@@ -141,6 +143,33 @@ def check_view(obj: dict) -> None:
     assert [label for label, sq in drawn.items() if sq == want] == [answer["correct"]]
 
 
+# ---------------------------------------------------------------- cubes_top_view
+
+
+def check_top_view(obj: dict) -> None:
+    """The solid has empty places, so the top view is not a plain rectangle: every place's top
+    (or bare floor) must show in the picture, and the view is cast straight down from the cubes."""
+    stem = _stem(obj)
+    assert stem["view"] == "iso" and stem["show_front"] is True
+    assert ">Front</text>" in render_svg(stem)
+    assert _text(obj).endswith("from the top?")
+    heights = stem["heights"]
+    cubes = _cubes(heights)
+    assert any(h == 0 for row in heights for h in row), "the top view would be a rectangle"
+    for r, row in enumerate(heights):
+        for c, h in enumerate(row):
+            assert not _behind(cubes, (c + 0.5, r + 0.5, h)), f"place {r},{c} is hidden"
+    # looking down: across = column, up the page = towards the back (the front row at the bottom)
+    rows = len(heights)
+    cast = {(c, rows - 1 - r) for c, r, _ in cubes}
+    x0, y0 = min(x for x, _ in cast), min(y for _, y in cast)
+    want = frozenset((x - x0, y - y0) for x, y in cast)
+    answer = obj["question"]["parts"][0]["answer"]
+    drawn = {o["label"]: _drawn_squares(render_svg(o["diagram"])) for o in answer["options"]}
+    assert len(set(drawn.values())) == 4, "two options look the same"
+    assert [label for label, sq in drawn.items() if sq == want] == [answer["correct"]]
+
+
 # ---------------------------------------------------------------- net_opposite
 
 Point = tuple[Fraction, Fraction, Fraction]
@@ -207,6 +236,7 @@ CHECKS = {
     "cubes_count": check_count,
     "cubes_complete": check_complete,
     "cubes_view": check_view,
+    "cubes_top_view": check_top_view,
     "net_opposite": check_net,
 }
 

@@ -51,7 +51,7 @@ def render_diagram(req: RenderDiagramRequest) -> dict:
         spec = canonical.load_diagram(req.diagram)
     except CanonicalValidationError as e:
         raise HTTPException(status_code=422, detail=f"invalid diagram: {e}") from e
-    return {"svg": render_svg(spec)}
+    return {"svg": render_svg(spec, option=req.option)}
 
 
 @router.get("/question.css")

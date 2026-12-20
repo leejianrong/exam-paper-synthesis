@@ -276,7 +276,7 @@ def test_text_options_print_in_one_column_and_picture_options_in_a_grid(monkeypa
             assert '<ol class="options">' in html
             assert '<ol class="options options-grid">' not in html
 
-    monkeypatch.setattr(render.diagram, "render_svg", lambda spec: "<svg></svg>")
+    monkeypatch.setattr(render.diagram, "render_svg", lambda spec, **_: "<svg></svg>")
     pictures = {
         "type": "choice",
         "correct": "1",
