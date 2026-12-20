@@ -1,0 +1,53 @@
+code: speed_1dp
+# EXA-198: the time in hours and minutes, the speed correct to 1 decimal place. Not on the
+# speed ladder.
+syllabus:
+  level: P6
+  strand: "Speed"
+  topic: "Speed"
+  subtopic: "Average speed with the time in hours and minutes, correct to 1 decimal place"
+  skill_codes: ["SPEED.AVG.ROUND"]      # PROVISIONAL — remap to MOE outcomes (Q-M1)
+# speed_minutes asks for a speed from a time in minutes too, so a paper never has both
+# (EXA-198; read both ways by paper.overlapping). speed_medium (two legs) is another skill.
+overlaps: [speed_minutes]
+cognitive:
+  difficulty: medium
+  cognitive_level: complex_familiar
+  difficulty_levers: ["Unit conversion", "Answer form"]
+marks: 2
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [name, mode, distance, hours, minutes]
+  properties:
+    name:
+      type: string
+    mode: { type: string, enum: [cycle, drive, run, walk] }
+    distance: { type: integer, minimum: 2, maximum: 400 }   # km
+    hours: { type: integer, minimum: 1, maximum: 3 }
+    minutes: { type: integer, enum: [10, 15, 20, 25, 35, 40, 45, 50, 55] }
+# Every parameter_schema property needs a role (W1a). name|item = cosmetic (teacher-editable,
+# never enters solve()); number|choice drive the maths and are not cosmetically editable.
+param_roles:
+  name:     { role: name }
+  mode:     { role: choice }
+  distance: { role: number }
+  hours:    { role: number }
+  minutes:  { role: number }
+story_templates:
+  - stem: null
+    text: "{name} {verb} {distance} km in {time_text}. Find {name}'s average speed in km/h, correct to 1 decimal place."
+solution_template:
+  steps:
+    - text: "{step1}"
+      expr: "{expr1}"
+    - text: "{step2}"
+      expr: "{expr2}"
+    - text: "{step3}"
+      expr: null
+marking_scheme:
+  - { mark: 1, type: M, description: "Change the time to minutes (or hours) and divide the distance by it." }
+  - { mark: 1, type: A, description: "Correct speed in km/h, correct to 1 decimal place." }
+answer:
+  type: decimal
+  unit: "km/h"

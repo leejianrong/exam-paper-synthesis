@@ -1,0 +1,3 @@
+{"params": {"context": "library", "part": 2267, "whole": 2965}, "expected": {"answer": {"type": "integer", "value": 76, "unit": "%"}, "total_marks": 2}}
+{"params": {"context": "fun_run", "part": 1979, "whole": 7415}, "expected": {"answer": {"type": "integer", "value": 27, "unit": "%"}, "total_marks": 2}}
+{"params": {"context": "match", "part": 24200, "whole": 35875}, "expected": {"answer": {"type": "integer", "value": 67, "unit": "%"}, "total_marks": 2}}

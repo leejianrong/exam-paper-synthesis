@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import functools
+import math
 import random
 import zlib
 from collections.abc import Callable
@@ -54,6 +55,8 @@ class Solver(Protocol):
     #   re-solving and refuses the edit with that sentence; `validate` should check it too.
     # Optional: mcq_whole = True  (EXA-148) every option is a whole number, even in a unit that
     #   allows 1 dp (rental for whole hours: never "3.5 h").
+    # Optional: mcq_max = 100  (EXA-198) no option above this value (a percentage of a whole:
+    #   a pupil rules out "152%" at once).
     # Optional: mcq_slips_per_part = True  (EXA-197) an answer in terms of a letter: each of the
     #   hook's slips that changes only the letter part (or only the number) names only that
     #   part's change, so mcq may join two of them as the reason for the option wrong in both.
@@ -154,6 +157,14 @@ def sum_slip(answer: int, x: int, y: int, what: str) -> list[Slip]:
     if (x % 10) + (y % 10) < 10:
         return []
     return [(answer - 10, f"added the carried ten twice when adding {what}")]
+
+
+def round_half_up(x: Fraction, dp: int) -> Fraction:
+    """``x`` rounded to ``dp`` decimal places, a half rounding up (away from zero), as primary
+    school rounds: 2.45 to 1 decimal place is 2.5. Exact: no float is involved (EXA-198)."""
+    scale = Fraction(10) ** dp
+    sign = -1 if x < 0 else 1
+    return sign * Fraction(math.floor(abs(x) * scale + Fraction(1, 2))) / scale
 
 
 @dataclass

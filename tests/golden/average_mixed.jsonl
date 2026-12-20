@@ -1,0 +1,3 @@
+{"params": {"item": "planks", "kind": "length", "amounts": [190, 120, 311]}, "expected": {"answer": {"type": "integer", "value": 207, "unit": "cm"}, "total_marks": 2}}
+{"params": {"item": "containers", "kind": "volume", "amounts": [2345, 1365, 2485, 2205]}, "expected": {"answer": {"type": "integer", "value": 2100, "unit": "ml"}, "total_marks": 2}}
+{"params": {"item": "parcels", "kind": "mass", "amounts": [2015, 1355, 1600, 4110]}, "expected": {"answer": {"type": "integer", "value": 2270, "unit": "g"}, "total_marks": 2}}

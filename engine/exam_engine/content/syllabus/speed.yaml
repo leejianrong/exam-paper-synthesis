@@ -6,3 +6,4 @@ skills:
   SPEED.DST: "Distance = speed x time (direct)"                 # used by speed_easy
   SPEED.AVG: "Average speed over two legs (total distance / total time)"  # used by speed_medium
   SPEED.MEET: "Two objects meeting; combined speed closes the gap"        # used by speed_hard
+  SPEED.AVG.ROUND: "Average speed, time in h and min, correct to 1 decimal place"  # speed_1dp (no ladder)
