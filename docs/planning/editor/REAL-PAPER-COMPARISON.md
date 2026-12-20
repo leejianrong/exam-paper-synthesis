@@ -447,7 +447,9 @@ such items. (Since EXA-158 it prints ticked tables: the `tick_table` answer.)
    - No diagram.
 5. ~~**Solids family: cube-stack views and counting.**~~ Done in #230 (EXA-147): count the cubes,
    least cubes to make a cuboid or cube, front/side view with picture options, and the face
-   opposite a marked one on a cube net (new `net` diagram). Not yet built: asking the top view,
+   opposite a marked one on a cube net (new `net` diagram). ~~Asking the top view~~ done in
+   EXA-199: `cubes_top_view` (P6, picture options: the top view, its flip, and the front and
+   back views, the two side views or a one-square-off top view and its flip). Not yet built:
    "which figure is a net", nets of cuboids and prisms, most cubes without changing the views.
    - Draw or choose the front/side/top view; maximum or least cubes to add without changing the views
      or to make a cube; count cubes.
@@ -469,8 +471,11 @@ such items. (Since EXA-158 it prints ticked tables: the `tick_table` answer.)
      flowed in between two times, or the rate in ℓ/min) and the two-part `tank_graph_structured`
      (the rate, then the time the tank is full), on a line graph over a numeric time axis;
      `pie_fraction`, `pie_percent_more` and `pie_fraction_amount` (1/2/3 marks) on pies in
-     fractions or percentages (schema 1.17.0). Still open: "which chart matches this data"
-     picture-option MCQs.
+     fractions or percentages (schema 1.17.0). ~~"Which chart matches this data"
+     picture-option MCQs~~ done in EXA-199: `chart_match_bar` (P5) and `chart_match_pie` (P6), a
+     table and four charts whose wrong ones carry two slips (bars or sectors swapped, a bar a
+     gridline off, a sector a share too big) in every combination, so no chart is the odd one
+     out.
 7. ~~**Circles ladder.**~~ Done in #226 (EXA-149): a P6 `circles` ladder (1/2/3 marks) with
    semicircle and quarter-circle composites, shaded regions, π = 3.14 or 22/7 and some hard
    answers in terms of π (P8-SHAPING.md). ~~π-terms MCQs~~ done in #235 (EXA-155): 2-mark

@@ -5,6 +5,7 @@ from . import (
     algebra_terms,  # noqa: F401
     average,  # noqa: F401
     average_statements,  # noqa: F401
+    chart_match,  # noqa: F401
     circles,  # noqa: F401
     decimals,  # noqa: F401
     fractions_easy,  # noqa: F401
@@ -58,6 +59,7 @@ __all__ = [
     "algebra_terms",
     "average",
     "average_statements",
+    "chart_match",
     "decimals",
     "fractions_easy",
     "fractions_hard",

@@ -9,5 +9,5 @@ strand: "Geometry"
 skills:
   SOLIDS.COUNT: "Count the unit cubes in a drawn solid, including the hidden ones that support it"  # cubes_count (no ladder)
   SOLIDS.COMPLETE: "Least number of unit cubes to add to make a solid into a cuboid or a cube"  # cubes_complete (no ladder)
-  SOLIDS.VIEWS: "Identify the front, side or top view of a solid made of unit cubes"  # cubes_view (no ladder)
+  SOLIDS.VIEWS: "Identify the front, side or top view of a solid made of unit cubes"  # cubes_view, cubes_top_view (no ladder)
   SOLIDS.NETS: "Identify the face opposite a given face when a net of a cube is folded"  # net_opposite (no ladder)

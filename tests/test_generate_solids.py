@@ -1,4 +1,4 @@
-"""Generation suite for the solids blueprints (EXA-147): cube stacks and nets.
+"""Generation suite for the solids blueprints (EXA-147, EXA-199): cube stacks and nets.
 
 Schema-valid, load-gated, tagged, deterministic, on no ladder, goldens (a person checks them,
 see the PR); the two counting blueprints convert to multiple choice through their distractors
@@ -28,10 +28,12 @@ CASES = {
     "cubes_count": ("P5", "Solids", 1, "easy", "integer", "cube_stack"),
     "cubes_complete": ("P5", "Solids", 2, "medium", "integer", "cube_stack"),
     "cubes_view": ("P6", "Solids", 1, "easy", "choice", "cube_stack"),
+    "cubes_top_view": ("P6", "Solids", 1, "easy", "choice", "cube_stack"),
     "net_opposite": ("P6", "Nets", 1, "easy", "choice", "net"),
 }
 NUMERIC = ["cubes_count", "cubes_complete"]
-CHOICE = ["cubes_view", "net_opposite"]
+CHOICE = ["cubes_view", "cubes_top_view", "net_opposite"]
+PICTURES = ["cubes_view", "cubes_top_view"]
 
 
 @pytest.mark.parametrize("seed", SEEDS)
@@ -78,11 +80,12 @@ def test_worksheet_shows_the_figure_and_hides_the_answer(code):
 
 def test_view_options_are_pictures_and_net_options_are_letters():
     for seed in range(1, 41):
-        view = generate("cubes_view", seed)["question"]["parts"][0]["answer"]
-        assert [o["label"] for o in view["options"]] == ["1", "2", "3", "4"]
-        assert all(o["text"] is None for o in view["options"])
-        assert all(o["diagram"]["type"] == "cube_stack" for o in view["options"])
-        assert all("title" not in o["diagram"] for o in view["options"])  # no give-away captions
+        for code in PICTURES:
+            view = generate(code, seed)["question"]["parts"][0]["answer"]
+            assert [o["label"] for o in view["options"]] == ["1", "2", "3", "4"]
+            assert all(o["text"] is None for o in view["options"])
+            assert all(o["diagram"]["type"] == "cube_stack" for o in view["options"])
+            assert all("title" not in o["diagram"] for o in view["options"])  # no captions
         net = generate("net_opposite", seed)["question"]["parts"][0]["answer"]
         texts = [o["text"] for o in net["options"]]
         assert texts == sorted(texts) and len(set(texts)) == 4
@@ -140,8 +143,8 @@ def test_a_tampered_choice_is_caught(code):
     assert verify_snapshot(bad) != []
     swapped = copy.deepcopy(obj)
     opts = swapped["question"]["parts"][0]["answer"]["options"]
-    opts[0]["diagram" if code == "cubes_view" else "text"] = opts[1][
-        "diagram" if code == "cubes_view" else "text"
+    opts[0]["diagram" if code in PICTURES else "text"] = opts[1][
+        "diagram" if code in PICTURES else "text"
     ]
     assert verify_snapshot(swapped) != []
 
@@ -183,7 +186,23 @@ def test_a_p6_booklet_a_takes_them_as_they_are():
                 seen.add(q["blueprint_code"])
                 assert q["question"]["parts"][0]["answer"]["type"] == "choice"
                 assert verify_snapshot(q) == []
-    assert {"cubes_view", "net_opposite"} <= seen
+    assert {"cubes_view", "cubes_top_view", "net_opposite"} <= seen
+
+
+def test_the_top_view_and_the_front_side_view_question_never_share_a_paper():
+    """Both ask which picture is a view of the drawn solid (YAML ``overlaps``)."""
+    from exam_engine.paper import overlapping
+
+    assert "cubes_view" in overlapping("cubes_top_view")
+    assert "cubes_top_view" in overlapping("cubes_view")
+    for seed in range(1, 31):
+        doc, _ = generate_paper("p1_booklet_a", "P6", seed)
+        codes = {
+            q["blueprint_code"]
+            for node in doc["content"]["content"]
+            if (q := (node.get("attrs") or {}).get("question"))
+        }
+        assert not {"cubes_view", "cubes_top_view"} <= codes
 
 
 @pytest.mark.parametrize("code", CASES)
