@@ -709,13 +709,15 @@ def test_another_topic_on_an_easy_two_marker_may_take_any_topic():
         ("p2", "money_change", "decimals_hard"),  # EXA-218: change from a note vs money left
         ("p1_booklet_a", "measurement_order", "measurement_conversion"),  # EXA-196
         ("p1_booklet_a", "fractions_number_line", "fractions_compare"),  # EXA-196
+        ("p1_booklet_a", "whole_numbers_rounding", "decimals_rounding"),  # EXA-198
+        ("p1_booklet_a", "average_easy", "average_mixed"),  # EXA-198
     ],
 )
 def test_an_overlapping_blueprint_never_joins_the_paper_through_a_swap_or_regenerate(
     template, kept, other
 ):
     """A P5 paper with ``kept`` locked never gets ``other`` (the same problem) by any swap or
-    by regenerating (EXA-195, EXA-218, EXA-196)."""
+    by regenerating (EXA-195, EXA-218, EXA-196, EXA-198)."""
     assert other in META[kept]["overlaps"] and kept in META[other]["overlaps"]
     checked = 0
     for seed in range(1, 61):  # money_change is a rare stand-in: one P5 Paper 2 in 60 has it

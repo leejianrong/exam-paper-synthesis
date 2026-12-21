@@ -1,0 +1,45 @@
+code: whole_numbers_large
+# EXA-198: addition and subtraction with 4- and 5-digit numbers (12 450 seats). Not on the
+# whole numbers ladder.
+syllabus:
+  level: P5
+  strand: "Number and Algebra"
+  topic: "Whole Numbers"
+  subtopic: "Two-step addition and subtraction with numbers up to 100 000"
+  skill_codes: ["WN.ADD.SUB.LARGE"]     # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: medium
+  cognitive_level: routine_procedural
+  difficulty_levers: ["Number type / magnitude", "Reasoning depth"]
+marks: 2
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [context, c, a, b]
+  properties:
+    context: { type: string, enum: [eggs, fun_run, library, stadium] }
+    c: { type: integer, minimum: 1000, maximum: 99999 }   # the number at the start
+    a: { type: integer, minimum: 1000, maximum: 9999 }    # taken away
+    b: { type: integer, minimum: 1000, maximum: 9999 }    # taken away, or added back
+# Every parameter_schema property needs a role (W1a). name|item = cosmetic (teacher-editable,
+# never enters solve()); number|choice drive the maths and are not cosmetically editable.
+param_roles:
+  context: { role: choice }
+  c:       { role: number }
+  a:       { role: number }
+  b:       { role: number }
+story_templates:
+  - stem: null
+    text: "{question_text}"
+solution_template:
+  steps:
+    - text: "{step1}"
+      expr: "{expr1}"
+    - text: "{step2}"
+      expr: "{expr2}"
+marking_scheme:
+  - { mark: 1, type: M, description: "The first step: the two numbers added, or the first taken away." }
+  - { mark: 1, type: A, description: "Correct number." }
+answer:
+  type: integer
+  unit: ""

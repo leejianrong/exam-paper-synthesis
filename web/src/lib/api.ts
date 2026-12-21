@@ -334,11 +334,11 @@ export async function fetchFragmentAssets(): Promise<{
 }
 
 /** The engine's inline SVG for one diagram (POST /render/diagram). */
-export async function renderDiagramSvg(diagram: unknown): Promise<string> {
+export async function renderDiagramSvg(diagram: unknown, option = false): Promise<string> {
   const res = await apiFetch(`${BASE}/render/diagram`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ diagram }),
+    body: JSON.stringify(option ? { diagram, option } : { diagram }),
   })
   if (!res.ok) return fail(res)
   return ((await res.json()) as { svg: string }).svg

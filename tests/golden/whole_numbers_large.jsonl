@@ -1,0 +1,3 @@
+{"params": {"context": "stadium", "c": 13910, "a": 5606, "b": 6597}, "expected": {"answer": {"type": "integer", "value": 1707, "unit": ""}, "total_marks": 2}}
+{"params": {"context": "eggs", "c": 6060, "a": 3481, "b": 4476}, "expected": {"answer": {"type": "integer", "value": 7055, "unit": ""}, "total_marks": 2}}
+{"params": {"context": "library", "c": 6937, "a": 5342, "b": 1475}, "expected": {"answer": {"type": "integer", "value": 3070, "unit": ""}, "total_marks": 2}}

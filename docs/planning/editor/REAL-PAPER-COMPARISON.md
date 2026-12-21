@@ -186,7 +186,7 @@ How the marks are split across parts:
 |---|---|---|---|---|---|---|---|
 | Whole numbers (numerals in words, rounding, order of ops, factors/HCF) | 3 | 3 | 4 | 3 | 3.3 | 3 | partial (order of ops, remainder, excess-shortage; rounding since EXA-145; numerals ↔ words and place value since EXA-196; no factors/HCF) |
 | Fractions (compare/order, number line, ÷ whole, of remainder, shaded) | 6 | 4 | 6 | 3 | 4.8 | 4 | partial (number line since EXA-196) |
-| Decimals (place value, compare, round, ÷) | 1 | 3 | 1 | 2 | 1.8 | 4 | partial (compare since EXA-145; place value and number line since EXA-196; no rounding) |
+| Decimals (place value, compare, round, ÷) | 1 | 3 | 1 | 2 | 1.8 | 4 | partial (compare since EXA-145; place value and number line since EXA-196; rounding to a whole number, 1 or 2 decimal places since EXA-198) |
 | Percentage (conversion, discount, GST, increase/decrease, reverse) | 2 | 2 | 2 | 3 | 2.3 | 4 | partial (no discount/GST/successive) |
 | Ratio (incl. area ratio, age, successive cuts) | 4 | 2 | 1 | 2 | 2.3 | 4 | yes |
 | Rate (tiered charges from a table, rental, filling rate) | 1 | 1 | 2 | 2 | 1.5 | 4 | yes |
@@ -284,9 +284,14 @@ both; before that they shared a P5 Paper 2 in 18 of 60 sets.
   - Real items mix units in one question (subtracting grams from a mass given in kg; adding minutes to a duration in h and min). They ask for
     answers in a stated unit or format ("in h and min", "in min", "to 1 decimal place", "to the nearest
     percent"). Numbers run to 4–5 digits and up to 3 decimal places.
-  - Ours keep one unit throughout, with small whole numbers. EXA-198 (part 2) answers "in h
-    and min", "in kg and g", "in ℓ and mℓ" and "in km and m" (the `compound` answer), from inputs
-    in mixed units (1 h 45 min, 1 kg 350 g).
+  - Ours keep one unit throughout, with small whole numbers. EXA-198 (part 1) adds five
+    blueprints that read like the real ones: `decimals_rounding` (to the nearest whole number,
+    1 or 2 decimal places), `percentage_nearest` ("Give your answer to the nearest percent"),
+    `speed_1dp` (a time in h and min, the speed "correct to 1 decimal place"), `average_mixed`
+    (masses, lengths or volumes in mixed units, 2 kg 450 g) and `whole_numbers_large` (4- and
+    5-digit numbers, 12 450). A stated number of decimal places now prints exactly (12.0, 3.50).
+    EXA-198 (part 2) answers "in h and min", "in kg and g", "in ℓ and mℓ" and "in km and m" (the
+    `compound` answer), from inputs in mixed units (1 h 45 min, 1 kg 350 g).
 - **Answer blanks and instructions.**
   - Both print "Ans: ____ unit" with the unit after the blank, so that matches.
   - Real papers use "Leave your answer in terms of π" 2× and "in terms of n/p/w/y" about 6×. Ours
@@ -444,7 +449,9 @@ such items. (Since EXA-158 it prints ticked tables: the `tick_table` answer.)
    - No diagram.
 5. ~~**Solids family: cube-stack views and counting.**~~ Done in #230 (EXA-147): count the cubes,
    least cubes to make a cuboid or cube, front/side view with picture options, and the face
-   opposite a marked one on a cube net (new `net` diagram). Not yet built: asking the top view,
+   opposite a marked one on a cube net (new `net` diagram). ~~Asking the top view~~ done in
+   EXA-199: `cubes_top_view` (P6, picture options: the top view, its flip, and the front and
+   back views, the two side views or a one-square-off top view and its flip). Not yet built:
    "which figure is a net", nets of cuboids and prisms, most cubes without changing the views.
    - Draw or choose the front/side/top view; maximum or least cubes to add without changing the views
      or to make a cube; count cubes.
@@ -466,8 +473,11 @@ such items. (Since EXA-158 it prints ticked tables: the `tick_table` answer.)
      flowed in between two times, or the rate in ℓ/min) and the two-part `tank_graph_structured`
      (the rate, then the time the tank is full), on a line graph over a numeric time axis;
      `pie_fraction`, `pie_percent_more` and `pie_fraction_amount` (1/2/3 marks) on pies in
-     fractions or percentages (schema 1.17.0). Still open: "which chart matches this data"
-     picture-option MCQs.
+     fractions or percentages (schema 1.17.0). ~~"Which chart matches this data"
+     picture-option MCQs~~ done in EXA-199: `chart_match_bar` (P5) and `chart_match_pie` (P6), a
+     table and four charts whose wrong ones carry two slips (bars or sectors swapped, a bar a
+     gridline off, a sector a share too big) in every combination, so no chart is the odd one
+     out.
 7. ~~**Circles ladder.**~~ Done in #226 (EXA-149): a P6 `circles` ladder (1/2/3 marks) with
    semicircle and quarter-circle composites, shaded regions, π = 3.14 or 22/7 and some hard
    answers in terms of π (P8-SHAPING.md). ~~π-terms MCQs~~ done in #235 (EXA-155): 2-mark
@@ -508,12 +518,14 @@ such items. (Since EXA-158 it prints ticked tables: the `tick_table` answer.)
     - Drop "simplest form" wording from MCQ stems.
     - Add picture-option and "which statements are true" MCQs once the grid, net and chart families exist.
 12. **Realism of wording and numbers.**
+    - ~~Mixed-unit inputs, rounding instructions, 4–5-digit numbers~~ done in EXA-198 (part 1):
+      five new blueprints, `decimals_rounding`, `percentage_nearest`, `speed_1dp`,
+      `average_mixed`, `whole_numbers_large`, none changing an existing one.
     - ~~Answers requested "in h and min"~~ done in EXA-198 (part 2): a `compound` answer
       (schema 1.19.0) in h and min, kg and g, km and m, ℓ and mℓ or m and cm, printed with a
       two-blank Ans: line and converted to multiple choice, and three blueprints that use it,
       `speed_hmin`, `time_add_hmin` and `measure_left_mixed` (mixed-unit inputs too).
-    - Mixed-unit inputs elsewhere, rounding instructions, 4–5-digit numbers, local contexts (GST,
-      tariffs, brochures).
+    - Local contexts (GST, tariffs, brochures).
     - Shared lead-ins across two consecutive questions.
     - Use "not drawn to scale" sparingly.
     - ~~Rebalance the topic spread: speed, rate and volume are about 2× over-represented relative to the

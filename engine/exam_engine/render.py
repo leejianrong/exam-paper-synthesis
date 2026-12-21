@@ -53,7 +53,7 @@ from .document import (
     stem_sentence,
 )
 from .palette import ANSWER
-from .units import printed_unit
+from .units import printed_number, printed_unit
 
 # ---------------------------------------------------------------------------
 # Vendored assets — read ONCE at import (no per-call I/O; keeps render_* pure).
@@ -198,17 +198,14 @@ def _fmt_answer(answer: dict) -> str:
     atype = answer.get("type")
     if atype in ("integer", "decimal", "quantity"):
         unit = answer.get("unit") or ""
-        value = answer.get("value")
+        shown = printed_number(answer)  # money and a stated dp at exactly their places
         if unit == "$":
-            # Money renders at exactly 2 dp when it is a decimal amount
-            # (change-to-decimals, KAN-309); integer money keeps its whole form.
-            shown = f"{value:.2f}" if atype == "decimal" else value
             return f"${shown}"
         if unit == "%":
-            return f"{value}%"
+            return f"{shown}%"
         if unit == "degrees":
-            return f"{value}°"
-        return f"{value} {_esc(printed_unit(unit))}" if unit else f"{value}"
+            return f"{shown}°"
+        return f"{shown} {_esc(printed_unit(unit))}" if unit else shown
     if atype == "fraction":
         body = rf"\frac{{{answer['numerator']}}}{{{answer['denominator']}}}"
         unit = answer.get("unit") or ""
@@ -262,7 +259,8 @@ def _render_options(answer: dict, *, reveal_correct: bool) -> list[str]:
         if opt.get("text"):
             out.append(f'<span class="option-text">{_mathify(opt["text"])}</span>')
         if opt.get("diagram"):
-            out.append(f'<figure class="diagram">{diagram.render_svg(opt["diagram"])}</figure>')
+            svg = diagram.render_svg(opt["diagram"], option=True)  # small charts (EXA-199)
+            out.append(f'<figure class="diagram">{svg}</figure>')
         out.append("</li>")
     out.append("</ol>")
     return out

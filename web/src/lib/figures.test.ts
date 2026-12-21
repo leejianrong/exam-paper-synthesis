@@ -155,6 +155,14 @@ describe("fmtAnswer for choice and expression", () => {
       fmtAnswer({ type: "compound", parts: [{ value: 3, unit: "l" }, { value: 250, unit: "ml" }] }),
     ).toBe("3 ℓ 250 mℓ");
   });
+  it("prints a stated number of decimal places exactly, as the engine does (EXA-198)", () => {
+    expect(fmtAnswer({ type: "decimal", value: 12, dp: 1, unit: "km/h" })).toBe("12.0 km/h");
+    expect(fmtAnswer({ type: "decimal", value: 3.5, dp: 2, unit: "" })).toBe("3.50");
+    expect(fmtAnswer({ type: "decimal", value: 19.8, dp: 2, unit: "$" })).toBe("$19.80");
+    // a cm / cm² measure's dp 2 means "at most 2 places" (circles): printed as stored
+    expect(fmtAnswer({ type: "decimal", value: 78.5, dp: 2, unit: "cm^2" })).toBe("78.5 cm²");
+    expect(fmtAnswer({ type: "integer", value: 30, unit: "%" })).toBe("30%");
+  });
   it("prints expression terms plainly", () => {
     expect(
       fmtAnswer({

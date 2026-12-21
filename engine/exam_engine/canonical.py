@@ -216,6 +216,8 @@ def assemble(
         stem, parts = _multipart(spec, ctx, template, solution, None if in_stem else diagram)
     else:
         stem = template.get("stem")
+        if stem and "{" in stem:  # a solver's sentence before the table (EXA-199)
+            stem = _fill(stem, ctx)
         marks_total = sum(m["mark"] for m in spec.marking_scheme)
         if marks_total != spec.marks:
             raise CanonicalValidationError(

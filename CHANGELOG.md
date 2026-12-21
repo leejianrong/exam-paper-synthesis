@@ -33,6 +33,72 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
 ### Added
 
+- **"Which chart matches" and "which is the top view" picture MCQs** (EXA-199). Three 1-mark
+  Booklet A blueprints that ask multiple choice themselves, with pictures as options, on no
+  ladder: `chart_match_bar` (P5, Statistics (Charts): "The table shows …", a table of four
+  numbers, then "Which bar graph shows the information in the table?" over four bar graphs),
+  `chart_match_pie` (P6: the same with four pie charts, sectors named only) and
+  `cubes_top_view` (P6, Solids: a drawn solid with empty places, at the front, the back or
+  between, and four top-view pictures). The wrong charts are real slips: two bars or sectors
+  swapped, a bar one gridline too high or too low, a sector one share too big at another's
+  expense; the four options are the table with two slips in every combination, so each chart
+  is one slip from two others and no chart is the odd one out. The bar graphs' contexts (eggs,
+  pets, visitors, fruit) differ from `statistics_chart_easy`'s, so a paper never has two bar
+  graphs of the same thing. The wrong top views are the top view flipped left to right plus
+  the front and back views or the right and left side views (a sixth of questions each; the
+  solid's front row is then full, so the top view stands on a full bottom row as they do), or
+  the top view with one square too many or missing and its flip (two thirds); every picture
+  differs from the other three by as many squares in all. A new test
+  (`tests/test_picture_options_fairness.py`) reads the options back from their SVGs and holds
+  the answer's place to 15–35% and every test-wise guess to at most 32% (measured 22–29%: the
+  odd one out, the option most or least like the rest, the bar most options agree on, the
+  biggest or smallest total, the most or fewest squares, a full top or bottom row, squares
+  hanging from the top or standing on the bottom). A single-part blueprint's stem may now take
+  the solver's words (`{sentence}`), so the sentence prints before the table. Charts drawn as
+  picture options (`render_svg(..., option=True)`, used by the paper's option grid, the Word
+  export and `POST /render/diagram` with `option`, which the editor's options send) are drawn
+  small when they have one series and at most four categories, or are pies of names only,
+  sized from their labels and title; every other chart is drawn as before. `cubes_top_view`
+  overlaps `cubes_view`, so no paper has both. A P5 Booklet A has 1.18 Statistics (Charts)
+  questions on average (was 1.00); other topic counts are unchanged. Invariant tests read the
+  bar heights, sector angles and squares off each option's SVG
+  (`tests/test_invariants_chart_match.py`, `check_top_view` in
+  `tests/test_invariants_solids.py`). The front page now says 109 kinds of question.
+- **Questions that read like real papers: stated answer formats, mixed units, bigger numbers**
+  (EXA-198, part 1). Five new blueprints, none on a ladder and none changing an existing one, so
+  goldens and saved papers are untouched:
+  - `decimals_rounding` (P5, 1 mark): "Round 13.798 to 2 decimal places." (or to 1 decimal
+    place, or the nearest whole number); overlaps `whole_numbers_rounding`.
+  - `percentage_nearest` (P6, 2 marks): "368 of the 1245 pupils ... What percentage ...? Give
+    your answer to the nearest percent."
+  - `speed_1dp` (P6, 2 marks): "Ravi cycled 64 km in 2 h 45 min. Find Ravi's average speed in
+    km/h, correct to 1 decimal place."; overlaps `speed_minutes`.
+  - `average_mixed` (P5, 2 marks): "Four parcels weigh 2 kg 15 g, 1 kg 355 g, ... Find their
+    average mass in g." (lengths in m and cm, volumes in ℓ and mℓ too); overlaps `average_easy`.
+  - `whole_numbers_large` (P5, 2 marks): "A stadium has 13 910 seats for a match. 5606 tickets
+    were sold on Friday and 6597 tickets on Saturday. How many tickets were not sold?"
+
+  The samplers draw only numbers that need rounding, rounding up about as often as down.
+  `decimals_rounding`'s options keep a seeded order (`mcq_ascending = False`, as for the
+  "which is greatest" questions): its real slips (cut off, rounded the wrong way, the digit made
+  1 smaller to round down, 3.96 to 3.0 without carrying, another place, not rounded) lie mostly
+  on one side of the answer, and ascending order would need a generic near miss to move it.
+  `speed_1dp` drivers are grown-ups (Mr Lim, Mrs Tan). Each
+  solver names its slips for multiple choice: rounded the wrong way, rounded one digit at a time,
+  to another place, 2 h 45 min taken as 2.45 h, divided by one too many, no regrouping. Rounding
+  is the exact `blueprints.base.round_half_up`; `tests/test_invariants_realism.py` re-derives every
+  answer from the printed numbers with `decimal`'s `ROUND_HALF_UP`.
+
+  An answer's `dp` now prints exactly that many places on the paper, the key, multiple-choice
+  options and converted copies (`12.0 km/h`, `13.80`; `units.printed_number`), and on the
+  Classic page's question cards (`fmtAnswer` in `web/src/lib/format.ts`; the editor shows the
+  engine's own markup). Until now only money honoured it. The cm / cm² measures of
+  `format_measure` (circles, area) store `dp: 2` meaning "at most 2 places" and print as before;
+  every golden and 15 seeds of every blueprint render byte for byte as before. A multiple-choice
+  slip with more places than asked prints them all (18.46), and a whole one prints without
+  ".0"; a percentage question's options never pass 100% (a solver's `mcq_max`). The Classic
+  page now prints a percentage as `30%`, as the paper does (it showed `30 %`). The front
+  page now says 114 kinds of question.
 - **Answers in two units: "Give your answer in h and min"** (EXA-198 part 2). A new `compound`
   answer (canonical schema 1.19.0) holds a measurement in two units, larger first: h and min,
   kg and g, km and m, ℓ and mℓ, m and cm. The load gate keeps the smaller part below its base
@@ -53,7 +119,7 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
   real sets have 2.8). The P5 excess is Booklet A's overflow: by the time its 1-mark slots are
   filled every topic with a 1-mark blueprint left is at its cap, and Measurement is the one a
   question puts least over its target. Every topic but Measurement moved towards its target.
-
+  The front page now says 117 kinds of question.
 - **An exam set prefers blueprints its other papers haven't used** (EXA-219). Only topic counts
   carried across a set (EXA-153), so the same blueprint often came back in another paper of it.
   Each paper is now also told the blueprints of the set's papers made before it

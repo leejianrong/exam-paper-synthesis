@@ -1,0 +1,56 @@
+code: average_mixed
+# EXA-198: masses, lengths or volumes in mixed units (2 kg 450 g); the average is a whole
+# number of the smaller unit. Not on the average ladder.
+syllabus:
+  level: P5
+  strand: "Data Analysis"
+  topic: "Average"
+  subtopic: "Average of measurements given in mixed units"
+  skill_codes: ["AVG.MIXED.UNITS"]      # PROVISIONAL — remap to MOE outcomes (Q-M1)
+# average_easy asks the same skill (the average of a set), so a paper never has both
+# (EXA-198; read both ways by paper.overlapping).
+overlaps: [average_easy]
+cognitive:
+  difficulty: medium
+  cognitive_level: routine_procedural
+  difficulty_levers: ["Unit conversion", "Number type / magnitude"]
+marks: 2
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [item, kind, amounts]
+  properties:
+    item:
+      type: string
+    kind: { type: string, enum: [length, mass, volume] }
+    # each item in the smaller unit (g, cm, ml), in print order
+    amounts:
+      type: array
+      minItems: 3
+      maxItems: 5
+      items: { type: integer, minimum: 1, maximum: 9999 }
+# Every parameter_schema property needs a role (W1a). name|item = cosmetic (teacher-editable,
+# never enters solve()); number|choice drive the maths and are not cosmetically editable.
+param_roles:
+  item:    { role: item }
+  kind:    { role: choice }
+  amounts: { role: number }
+story_templates:
+  - stem: null
+    text: "{question_text}"
+solution_template:
+  steps:
+    - text: "{step1}"
+      expr: null
+    - text: "{step2}"
+      expr: "{expr2}"
+    - text: "{step3}"
+      expr: "{expr3}"
+marking_scheme:
+  - { mark: 1, type: M, description: "Total, with every measurement in the smaller unit." }
+  - { mark: 1, type: A, description: "Correct average, in the unit asked for." }
+# The solver sets each answer's unit by kind (g, cm or ml); only `type` is read from here
+# (BlueprintSpec.answer_types, for the paper's slot routing), so this unit is a mass example.
+answer:
+  type: integer
+  unit: "g"

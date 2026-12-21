@@ -1,0 +1,3 @@
+{"params": {"number": 13798, "places": 3, "dp": 2}, "expected": {"answer": {"type": "decimal", "value": 13.8, "dp": 2, "unit": ""}, "total_marks": 1}}
+{"params": {"number": 88249, "places": 3, "dp": 1}, "expected": {"answer": {"type": "decimal", "value": 88.2, "dp": 1, "unit": ""}, "total_marks": 1}}
+{"params": {"number": 98841, "places": 3, "dp": 0}, "expected": {"answer": {"type": "integer", "value": 99, "unit": ""}, "total_marks": 1}}
