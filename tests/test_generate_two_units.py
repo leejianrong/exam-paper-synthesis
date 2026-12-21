@@ -218,6 +218,9 @@ def test_rename_is_cosmetic(code):
 def test_overlaps():
     assert "speed_minutes" in overlapping("speed_hmin")
     assert "speed_hmin" in overlapping("speed_minutes")
+    # speed_1dp prints a journey's time in h and min too (EXA-198 part 1)
+    assert "speed_1dp" in overlapping("speed_hmin")
+    assert "speed_hmin" in overlapping("speed_1dp")
     # another skill than the clock-time duration, the 1-mark conversion or change from a note
     assert overlapping("time_add_hmin") == frozenset()
     assert overlapping("measure_left_mixed") == frozenset()

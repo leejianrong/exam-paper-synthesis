@@ -8,8 +8,9 @@ syllabus:
   subtopic: "Time from distance and speed, in hours and minutes"
   skill_codes: ["SPEED.TIME.HMIN"]      # PROVISIONAL — remap to MOE outcomes (Q-M1)
 # speed_minutes also asks for the time of a journey from its distance and speed (in minutes),
-# so a paper never has both (read both ways by paper.overlapping).
-overlaps: [speed_minutes]
+# and speed_1dp prints a journey's time in hours and minutes, so a paper never has either with
+# this one (read both ways by paper.overlapping).
+overlaps: [speed_minutes, speed_1dp]
 cognitive:
   difficulty: medium
   cognitive_level: complex_familiar
