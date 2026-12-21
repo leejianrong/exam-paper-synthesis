@@ -18,7 +18,7 @@ parameter_schema:                       # ADR-0014: sampled params validate agai
   required: [template, a, angles]
   properties:
     template: { type: string, enum: [right_angle, rectangle] }
-    a: { type: integer, minimum: 15, maximum: 75 }
+    a: { type: integer, minimum: 20, maximum: 75 }
     angles:                             # given-angle contract map (see check docstring)
       type: object
       additionalProperties:

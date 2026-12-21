@@ -40,10 +40,11 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
     marbles are there?"
   - `fractions_equivalent` (P5): the missing number in 3/4 = ?/20, 3/4 = 15/? or 2 3/4 = ?/4.
   - `fractions_compute` (P5): one operation, 2/5 + 3/20, 7/16 − 1/4 (related denominators) or
-    1/6 × 4/7; the answer a proper fraction in its simplest form.
-  - `fractions_divide` (P6): 2/3 ÷ 3, or 1/2 ÷ 7/8.
+    1/6 × 4/7, "Give your answer in its simplest form."; the answer a proper fraction.
+  - `fractions_divide` (P6): 2/3 ÷ 3, or 1/2 ÷ 7/8, in its simplest form.
   - `line_graph_read` (P5, Statistics (Charts)): the change between two points of a line graph
-    (a plant's height, a puppy's mass, water in a tank, museum visitors), with its unit.
+    (a plant's height, a puppy's mass, water in a tank, a burning candle), with its unit;
+    overlaps `tank_graph` and `tank_graph_structured`.
   - `geometry_angle_right` (P5): ∠AOC is a right angle and ∠AOB is given, or E is on DC of a
     rectangle and ∠ABE is given: find the rest of the right angle.
   - `geometry_angle_quadrilateral` (P5): ∠DAB of a parallelogram, rhombus or trapezium is
@@ -52,7 +53,10 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
   Both angle figures are drawn to scale. Every one has a `distractors` hook of named slips
   (the ones that are not, one part only, the tops and bottoms added, multiplied instead of
   dividing, a straight line used for a right angle, a borrowed ten), balanced about the answer
-  so its place in the options tells nothing, and an angle option is never a reflex angle.
+  so its place in the options tells nothing within each question form (a new per-form test), and
+  an angle option is never a reflex angle. A wrong fraction option is never a fraction the
+  question prints (a new optional solver hook, `mcq_printed`) and one over 1 prints as a mixed
+  number (`mcq_mixed = True`), as PSLE options do; other blueprints' options are unchanged.
   Invariant tests deal the set into equal groups, try every number for the "?", apply the
   textbook formulas on integers, read the line graph's points off the drawn SVG, and measure
   every stated fact and the asked angle off the figure

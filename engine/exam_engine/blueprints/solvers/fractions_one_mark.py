@@ -36,6 +36,21 @@ def slash(f: Fraction) -> str:
     return f"{f.numerator}/{f.denominator}"
 
 
+def _usable(
+    slips: list[tuple[int | Fraction, str]], ans: Fraction, operands: tuple[Fraction, ...]
+) -> list[tuple[int | Fraction, str]]:
+    """Slips a pupil could give (above 0, under 3), each value once, never the answer nor a
+    number printed in the question."""
+    seen: set[Fraction] = set()
+    out: list[tuple[int | Fraction, str]] = []
+    for v, why in slips:
+        v = Fraction(v)
+        if 0 < v < 3 and v != ans and v not in operands and v not in seen:
+            seen.add(v)
+            out.append((v, why))
+    return out
+
+
 def _frac_answer(f: Fraction) -> dict:
     return {"type": "fraction", "numerator": f.numerator, "denominator": f.denominator}
 
@@ -115,15 +130,16 @@ class FractionsOfSetSolver:
     def distractors(self, params: dict, solution: dict) -> list[tuple[int | Fraction, str]]:
         n, d, whole = params["numerator"], params["denominator"], params["whole"]
         unit = whole // d
-        return [
-            (whole - unit * n, "found the ones that are not, not the ones asked for"),
+        slips: list[tuple[int | Fraction, str]] = [
+            (whole - unit * n, "found the rest of the set instead of the part asked for"),
             (unit, f"found 1/{d} of the set only"),
-            (whole, "gave the whole set"),
             *([(whole // n, "divided by the numerator")] if whole % n == 0 else []),
             (unit * (n + 1), "took one part too many"),
             (unit * (n - 1), "took one part too few"),
             (whole - unit, f"took away 1/{d} of the set"),
         ]
+        # never a number printed in the question
+        return [(v, why) for v, why in slips if v not in (whole, n, d)]
 
     def validate(self, params: dict, solution: dict) -> dict:
         n, d, whole = params["numerator"], params["denominator"], params["whole"]
@@ -202,15 +218,19 @@ class FractionsEquivalentSolver:
             out: list[tuple[int | Fraction, str]] = [
                 (n + d * k - d, "added the same number to the top and the bottom"),
                 (k, "gave the number the denominator was multiplied by"),
-                (d * k - n * k, "gave the parts left, not the parts taken"),
+                (d * k - n * k, "found the rest of the whole instead of the missing numerator"),
                 (n * (k + 1), "multiplied the numerator by one too many"),
+                (n * (k - 1), "multiplied the numerator by one too few"),
+                (n + k, "added instead of multiplying"),
             ]
         elif params["template"] == "denominator":
             out = [
                 (d + n * k - n, "added the same number to the top and the bottom"),
                 (k, "gave the number the numerator was multiplied by"),
-                (d * k - n * k, "gave the parts left, not the whole"),
+                (d * k - n * k, "subtracted the numerator from the denominator"),
                 (d * (k + 1), "multiplied the denominator by one too many"),
+                (d * n * k, "multiplied the denominator by the new numerator"),
+                ((d + 1) * k, "added one to the denominator before multiplying"),
             ]
         else:
             out = [
@@ -224,6 +244,9 @@ class FractionsEquivalentSolver:
                     "multiplied the whole number by the numerator, then added the denominator",
                 ),
                 (w * d - n, "subtracted the numerator instead of adding it"),
+                (w * (d + n), "added the numerator to the denominator, then multiplied"),
+                (d * n + w, "multiplied the denominator by the numerator, then added the whole"),
+                ((w + 1) * d + n, "counted one whole too many"),
             ]
         return [(v, why) for v, why in out if v != ans and v > 0]
 
@@ -330,6 +353,9 @@ class FractionsComputeSolver:
     of the other (the related denominators of P5) and the answer is a proper fraction; for
     multiply it always is."""
 
+    # a wrong option over 1 prints as a mixed number (1 1/4), as PSLE options do (mcq)
+    mcq_mixed = True
+
     def sample(self, schema: dict, rng: random.Random) -> dict:
         op = rng.choice(COMPUTE_OPS)
         while True:
@@ -351,34 +377,72 @@ class FractionsComputeSolver:
         if not (_proper(n1, d1) and _proper(n2, d2)):
             return False
         ans = _value(params["op"], *_pair(params))
-        if params["op"] == "multiply":
-            return d1 <= 9 and d2 <= 9 and ans.denominator > 1
+        if params["op"] == "multiply":  # not two unit fractions: too easy, and no slip below
+            return d1 <= 9 and d2 <= 9 and ans.denominator > 1 and n1 * n2 > 1
         related = d1 != d2 and (d1 % d2 == 0 or d2 % d1 == 0) and max(d1, d2) <= 24
-        return related and 0 < ans < 1
+        # 1/3 − 1/6 = 1/6: an answer that is printed in the question looks like a trick
+        return related and 0 < ans < 1 and ans not in _pair(params)
 
     def _slips(self, params: dict) -> list[tuple[int | Fraction, str]]:
         (n1, d1), (n2, d2) = params["first"], params["second"]
         a, b = _pair(params)
         op = params["op"]
         ans = _value(op, a, b)
-        big = max(d1, d2)
         out: list[tuple[int | Fraction, str]] = []
         if op in ("add", "subtract"):
+            big = max(d1, d2)
+            sign = 1 if op == "add" else -1
             naive = _naive(n1, d1, n2, d2, op)
             if naive is not None:
                 verb = "added" if op == "add" else "subtracted"
                 out.append((naive, f"{verb} the numerators and the denominators"))
-            # kept the numerators as they were over the bigger denominator
-            kept = Fraction(n1 + n2, big) if op == "add" else Fraction(n1 - n2, big)
-            out.append((kept, "did not change the numerator when changing the denominator"))
-            other = a - b if op == "add" else a + b
-            out.append((other, "subtracted instead of adding" if op == "add" else "added instead"))
+            out.append(
+                (Fraction(n1 + sign * n2, big), "changed the denominator but not the numerator")
+            )
+            # the smaller denominator's fraction rewritten by adding, not multiplying
+            m1 = n1 + big - d1 if d1 < big else n1
+            m2 = n2 + big - d2 if d2 < big else n2
+            out.append(
+                (
+                    Fraction(m1 + sign * m2, big),
+                    "added to the numerator what was added to the denominator",
+                )
+            )
+            f1, f2 = big // d1, big // d2  # one of them is 1
+            out.append(
+                (
+                    Fraction(n1 * (f1 + (f1 > 1)) + sign * n2 * (f2 + (f2 > 1)), big),
+                    "multiplied the numerator by one more than the denominator was",
+                )
+            )
+            out.append(
+                (
+                    a - b if op == "add" else a + b,
+                    "subtracted instead of adding"
+                    if op == "add"
+                    else "added instead of subtracting",
+                )
+            )
+            out.append((a * b, "multiplied instead"))
+            verb = "added" if op == "add" else "subtracted"
+            out.append(
+                (
+                    Fraction(n1 + sign * n2, d1 * d2),
+                    f"{verb} the numerators, multiplied the denominators",
+                )
+            )
         else:
             out.append((a / b, "divided instead of multiplying"))
-            out.append((Fraction(n1 * n2, d1 + d2), "added the denominators"))
             out.append((a + b, "added instead of multiplying"))
+            out.append((Fraction(n1 * n2, d1 + d2), "added the denominators"))
             out.append((Fraction(n1 + n2, d1 * d2), "added the numerators"))
-        return [(v, why) for v, why in out if 0 < v < 1 and v != ans]
+            if n2 > 1:
+                out.append((Fraction(n1, d1 * d2), "multiplied the denominators only"))
+            if n1 > 1:
+                out.append((Fraction(n2, d1 * d2), "multiplied the denominators only"))
+            if n1 * n2 > 1:
+                out.append((Fraction(1, d1 * d2), "left out the numerators"))
+        return _usable(out, ans, (a, b))
 
     def solve(self, params: dict) -> dict:
         a, b = _pair(params)
@@ -406,11 +470,17 @@ class FractionsComputeSolver:
         return {
             "answer": _frac_answer(ans),
             "intermediates": {
-                "question_text": f"Find the value of {_expression(params)}.",
+                "question_text": f"Find the value of {_expression(params)}. "
+                "Give your answer in its simplest form.",
                 "step1": step1,
                 "step2": step2,
             },
         }
+
+    @staticmethod
+    def mcq_printed(params: dict) -> list[Fraction]:
+        """The fractions the question prints: never a multiple-choice option (mcq)."""
+        return list(_pair(params))
 
     @spread_sides
     def distractors(self, params: dict, solution: dict) -> list[tuple[int | Fraction, str]]:
@@ -441,6 +511,8 @@ class FractionsDivideSolver:
     ``first`` — the proper fraction divided; ``second`` — ``[k, 1]`` for a whole number,
     else a proper fraction in lowest terms. The answer is a proper fraction."""
 
+    mcq_mixed = True  # a wrong option over 1 prints as a mixed number (mcq)
+
     def sample(self, schema: dict, rng: random.Random) -> dict:
         kind = rng.choice(DIVIDE_KINDS)
         while True:
@@ -464,7 +536,7 @@ class FractionsDivideSolver:
             return d2 == 1 and 2 <= n2 <= 9 and d1 * n2 <= 81
         a, b = _pair(params)
         ans = a / b
-        return _proper(n2, d2) and d2 <= 9 and a < b and ans.denominator > 1
+        return _proper(n2, d2) and d2 <= 9 and a < b and ans.denominator > 1 and ans not in (a, b)
 
     def _slips(self, params: dict) -> list[tuple[int | Fraction, str]]:
         (n1, d1), (n2, _) = params["first"], params["second"]
@@ -479,6 +551,7 @@ class FractionsDivideSolver:
             ]
             if n1 > 1:
                 out.append((Fraction(1, d1 * n2), "left out the numerator"))
+            out.append((Fraction(n1, d1 * (n2 + 1)), f"divided by {n2 + 1} instead of {n2}"))
         else:
             out = [
                 (a * b, "multiplied instead of dividing"),
@@ -486,14 +559,7 @@ class FractionsDivideSolver:
                 (b - a, "subtracted the fractions"),
                 (a + b, "added the fractions"),
             ]
-        seen: set[Fraction] = set()
-        keep: list[tuple[int | Fraction, str]] = []
-        for v, why in out:
-            v = Fraction(v)
-            if v != ans and v > 0 and v not in seen:
-                seen.add(v)
-                keep.append((v, why))
-        return keep
+        return _usable(out, ans, (a, b))
 
     def solve(self, params: dict) -> dict:
         (n1, d1), (n2, d2) = params["first"], params["second"]
@@ -512,11 +578,17 @@ class FractionsDivideSolver:
         return {
             "answer": _frac_answer(ans),
             "intermediates": {
-                "question_text": f"Find the value of {_expression(params | {'op': 'divide'})}.",
+                "question_text": f"Find the value of {_expression(params | {'op': 'divide'})}. "
+                "Give your answer in its simplest form.",
                 "step1": step1,
                 "step2": step2,
             },
         }
+
+    @staticmethod
+    def mcq_printed(params: dict) -> list[Fraction]:
+        """The fractions the question prints: never a multiple-choice option (mcq)."""
+        return list(_pair(params))
 
     @spread_sides
     def distractors(self, params: dict, solution: dict) -> list[tuple[int | Fraction, str]]:

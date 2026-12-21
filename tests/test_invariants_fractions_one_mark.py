@@ -159,7 +159,8 @@ def test_equivalent_seed_sweep():
 
 def _parse_operation(text: str) -> tuple[int, int, str, int, int]:
     m = re.fullmatch(
-        r"Find the value of \\\(" + _FRAC + r" (\+|-|\\times|\\div) (?:" + _FRAC + r"|(\d+))\\\)\.",
+        r"Find the value of \\\(" + _FRAC + r" (\+|-|\\times|\\div) (?:" + _FRAC + r"|(\d+))\\\)\. "
+        r"Give your answer in its simplest form\.",
         text,
     )
     assert m, text

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -107,6 +108,7 @@ def test_multiple_choice_is_engine_proven_and_mostly_named_slips(code):
         assert hooked and all(why.strip() for _, why in hooked), (code, seed)
         answer = obj["question"]["parts"][0]["answer"]
         hook_texts = {mcq.answer_text(mcq._with_value(answer, v)) for v, _ in hooked}
+        hook_texts |= {mcq.mixed_text(v) for v, _ in hooked if v >= 1}  # mcq_mixed
         m = mcq.to_mcq(obj, seed)
         assert verify_snapshot(m) == [], (code, seed)
         choice = m["question"]["parts"][0]["answer"]
@@ -152,3 +154,50 @@ def test_golden_fixtures(code):
         assert solution["answer"] == rec["expected"]["answer"]
         assert solver.validate(rec["params"], solution)["ok"] is True
         assert load_blueprint(code).marks == rec["expected"]["total_marks"]
+
+
+# the parameter that picks each blueprint's question form (None: one form)
+FORMS = {
+    "fractions_of_set": None,
+    "fractions_equivalent": "template",
+    "fractions_compute": "op",
+    "fractions_divide": "kind",
+    "line_graph_read": "context",
+    "geometry_angle_right": "template",
+    "geometry_angle_quadrilateral": "ask",
+}
+
+
+@pytest.mark.parametrize("code", CASES)
+def test_the_answers_place_tells_nothing_within_each_question_form(code):
+    """EXA-156 holds per form, not only over the blueprint: within each operation, template
+    or context, over 300 seeds, the answer is the smallest or the largest option at most 40% of
+    the time each, and sits in every place at least 3% of the time (a multiplication of
+    fractions has few slips below its answer: 4% largest)."""
+    places: dict[str, list[int]] = {}
+    for seed in range(1, 301):
+        obj = generate(code, seed)
+        form = obj["parameters"][FORMS[code]] if FORMS[code] else "all"
+        answer = mcq.to_mcq(obj, seed)["question"]["parts"][0]["answer"]
+        places.setdefault(form, []).append(int(answer["correct"]))
+    for form, seen in places.items():
+        share = {p: seen.count(p) / len(seen) for p in (1, 2, 3, 4)}
+        assert share[1] <= 0.4 and share[4] <= 0.4, (form, share)
+        assert min(share.values()) >= 0.03, (form, share)
+
+
+@pytest.mark.parametrize("code", ["fractions_compute", "fractions_divide"])
+def test_no_wrong_option_is_a_number_from_the_question_and_big_ones_are_mixed(code):
+    for seed in range(1, 201):
+        obj = generate(code, seed)
+        text = obj["question"]["parts"][0]["text"]
+        assert text.endswith("Give your answer in its simplest form."), text
+        printed = set(re.findall(r"\\frac\{(\d+)\}\{(\d+)\}", text))
+        choice = mcq.to_mcq(obj, seed)["question"]["parts"][0]["answer"]
+        for o in choice["options"]:
+            m = re.fullmatch(r"\\\((\d*)\\frac\{(\d+)\}\{(\d+)\}\\\)|(\d+)", o["text"])
+            assert m, o["text"]
+            if m[2]:
+                assert int(m[2]) < int(m[3]), o["text"]  # proper, or a mixed number
+                wrong = o["label"] != choice["correct"]  # the answer may equal a fraction
+                assert m[1] or not wrong or (m[2], m[3]) not in printed, (seed, text, o["text"])

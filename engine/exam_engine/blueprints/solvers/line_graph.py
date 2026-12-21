@@ -2,12 +2,13 @@
 
 "The line graph shows the height of a plant at the end of each week. By how much did the
 plant grow from Week 2 to Week 4?" Five points over a category axis (weeks, months, times of
-day or days); the question names two of them and asks for the change between them, an
+day); the question names two of them and asks for the change between them, an
 increase or a decrease. Every point sits on a gridline, so it can be read exactly.
 
 Unlike ``statistics_chart_easy`` (a bar graph of counts, "how many more") the graph is a
-line, the readings are measures with a unit (cm, kg, ℓ) or a count over time, and the two
-points need not be next to each other.
+line of one thing growing or running down over time (a plant, a puppy, water in a tank, a
+burning candle), the readings are measures with a unit (cm, kg, ℓ), and the two points need
+not be next to each other.
 
 The chart is the question: the figure is built from the same params the maths uses.
 """
@@ -22,7 +23,7 @@ from ..registry import register
 
 # context: (intro, x title, categories, how the question names a category, y title, unit,
 #           steps, trend, question with {a} and {b})
-# trend: "up" (never falls), "down" (never rises) or "any".
+# trend: "up" (never falls) or "down" (never rises).
 CONTEXTS = {
     "plant": (
         "The line graph shows the height of a plant at the end of each week.",
@@ -57,16 +58,16 @@ CONTEXTS = {
         "down",
         "How many litres of water were used from {a} to {b}?",
     ),
-    "visitors": (
-        "The line graph shows the number of visitors to a museum from Monday to Friday.",
-        "Day",
-        ["Mon", "Tue", "Wed", "Thu", "Fri"],
-        None,
-        "Number of visitors",
-        "",
-        (20, 50, 100),
-        "any",
-        "What was the {change} in the number of visitors from {a} to {b}?",
+    "candle": (
+        "The line graph shows the height of a burning candle at different times of an evening.",
+        "Time",
+        ["6 p.m.", "7 p.m.", "8 p.m.", "9 p.m.", "10 p.m."],
+        "{}",
+        "Height (cm)",
+        "cm",
+        (2, 5),
+        "down",
+        "By how many centimetres did the candle burn down from {a} to {b}?",
     ),
 }
 _FULL = {
@@ -75,11 +76,6 @@ _FULL = {
     "Mar": "March",
     "Apr": "April",
     "May": "May",
-    "Mon": "Monday",
-    "Tue": "Tuesday",
-    "Wed": "Wednesday",
-    "Thu": "Thursday",
-    "Fri": "Friday",
 }
 _MAX_K = 9  # gridlines
 
@@ -94,9 +90,7 @@ def _monotone(values: list[int], trend: str) -> bool:
     pairs = list(zip(values, values[1:], strict=False))
     if trend == "up":
         return all(b >= a for a, b in pairs)
-    if trend == "down":
-        return all(b <= a for a, b in pairs)
-    return True
+    return all(b <= a for a, b in pairs)
 
 
 class LineGraphReadSolver:

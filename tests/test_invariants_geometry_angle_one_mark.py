@@ -8,7 +8,8 @@ from the solver's formulas:
    rectangle" (four right angles), "E is a point on DC", "ABCD is a parallelogram" (opposite
    sides parallel), "a rhombus" (and four equal sides), "a trapezium with AB parallel to DC"
    (and AD not parallel to BC), "∠AOB = 62°" (the angle measured at O is 62°).
-2. Every angle mark on the figure measures what it says.
+2. Every angle mark on the figure measures what it says, and a given angle's value prints
+   inside that angle on the drawing (read off the SVG).
 3. The angle the question asks for ("Find ∠BOC"), measured off the figure, is the answer.
 
 A sentence this test does not recognise fails it, so new wording cannot slip past. The
@@ -20,9 +21,11 @@ from __future__ import annotations
 
 import math
 import re
+import xml.etree.ElementTree as ET
 
 import pytest
 from exam_engine import generate
+from exam_engine.diagram import render_svg
 from strategies import build_object
 
 TOL = 0.02  # degrees; coordinates are stored to 4 decimal places
@@ -85,6 +88,38 @@ def _check_facts(text: str, pts: dict) -> str:
     return rest
 
 
+_NS = "{http://www.w3.org/2000/svg}"
+
+
+def _labels_inside(fig: dict) -> None:
+    """Each given angle's printed value sits inside its own angle on the drawing: read the
+    drawn segments (in the spec's order) for where each point is drawn, and the value's text
+    position, and check its direction from the vertex lies between the angle's two arms."""
+    root = ET.fromstring(render_svg(fig))
+    # the figure's segments (stroke 2), not the equal-side ticks drawn across them
+    lines = [e for e in root.iter(f"{_NS}line") if e.get("stroke-width") == "2"]
+    drawn: dict[str, tuple[float, float]] = {}
+    for seg, e in zip(fig["segments"], lines, strict=False):
+        drawn[seg["from"]] = (float(e.get("x1")), float(e.get("y1")))
+        drawn[seg["to"]] = (float(e.get("x2")), float(e.get("y2")))
+    texts = {(t.text or "").strip(): t for t in root.iter(f"{_NS}text")}
+    for mark in fig["angles"]:
+        if mark.get("right") or mark.get("unknown"):
+            continue
+        t = texts[f"{mark['value_deg']}°"]
+        lx, ly = float(t.get("x")), float(t.get("y")) - 4  # the text's middle, not its baseline
+        (vx, vy), (ax, ay), (bx, by) = (drawn[mark[k]] for k in ("at", "from", "to"))
+
+        def bearing(x: float, y: float, vx: float = vx, vy: float = vy) -> float:
+            return math.atan2(vy - y, x - vx)  # y up
+
+        a, b, label = bearing(ax, ay), bearing(bx, by), bearing(lx, ly)
+        span = (b - a) % (2 * math.pi)
+        if span > math.pi:  # sweep the short way round
+            a, span = b, 2 * math.pi - span
+        assert 0 < (label - a) % (2 * math.pi) < span, (mark, (lx, ly))
+
+
 def check(obj: dict) -> None:
     part = obj["question"]["parts"][0]
     text, fig = part["text"], part["diagram"]
@@ -97,6 +132,7 @@ def check(obj: dict) -> None:
     answer = part["answer"]
     assert answer["type"] == "integer" and answer["unit"] == "degrees"
     assert abs(asked - answer["value"]) < TOL, (text, asked)
+    _labels_inside(fig)
     for mark in fig["angles"]:  # every mark measures what it says
         measured = _angle(pts, mark["from"], mark["at"], mark["to"])
         if mark.get("right"):
@@ -107,7 +143,7 @@ def check(obj: dict) -> None:
 
 @pytest.mark.parametrize("template", ["right_angle", "rectangle"])
 def test_right_every_angle(template):
-    lo, hi = (15, 75) if template == "right_angle" else (25, 70)
+    lo, hi = (20, 75) if template == "right_angle" else (25, 70)
     for a in range(lo, hi + 1):
         if a == 45:
             continue

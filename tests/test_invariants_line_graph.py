@@ -6,7 +6,7 @@ scale of the value axis; each category label under the axis names the point plot
 it. The question's two points ("from Week 2 to Week 4", "from 9 a.m. to 11 a.m.") are found
 by their labels, and the answer must be the change between the two readings, in the
 direction the question's wording asks for (grow / increase: the later reading is higher;
-used / decrease: lower). Every plotted point must sit exactly on a gridline, so a pupil can
+used / burn down: lower). Every plotted point must sit exactly on a gridline, so a pupil can
 read it.
 
 Two input sources: Hypothesis draws params from the blueprint's parameter space and builds
@@ -35,18 +35,13 @@ _SHORT = {
     "March": "Mar",
     "April": "Apr",
     "May": "May",
-    "Monday": "Mon",
-    "Tuesday": "Tue",
-    "Wednesday": "Wed",
-    "Thursday": "Thu",
-    "Friday": "Fri",
 }
 _QUESTIONS = [
     # (pattern, direction, unit)
     (r"By how many centimetres did the plant grow from (.+) to (.+)\?", "up", "cm"),
     (r"By how many kilograms did the puppy's mass increase from (.+) to (.+)\?", "up", "kg"),
     (r"How many litres of water were used from (.+) to (.+)\?", "down", "l"),
-    (r"What was the (increase|decrease) in the number of visitors from (.+) to (.+)\?", None, ""),
+    (r"By how many centimetres did the candle burn down from (.+) to (.+)\?", "down", "cm"),
 ]
 
 
@@ -94,12 +89,7 @@ def check(obj: dict) -> None:
     for pattern, direction, unit in _QUESTIONS:
         m = re.search(pattern, text)
         if m:
-            if direction is None:
-                direction = "up" if m[1] == "increase" else "down"
-                start, end = m[2], m[3]
-            else:
-                start, end = m[1], m[2]
-            found = (direction, unit, start, end)
+            found = (direction, unit, m[1], m[2])
     assert found, text
     direction, unit, start, end = found
 
@@ -124,14 +114,13 @@ def line_params(draw) -> dict:
                 ("plant", (2, 5), "up"),
                 ("puppy", (1, 2), "up"),
                 ("tank", (10, 20, 50), "down"),
-                ("visitors", (20, 50, 100), "any"),
+                ("candle", (2, 5), "down"),
             ]
         )
     )
     step = draw(st.sampled_from(steps))
     ks = draw(st.lists(st.integers(1, 9), min_size=5, max_size=5))
-    if trend != "any":
-        ks.sort(reverse=trend == "down")
+    ks.sort(reverse=trend == "down")
     a, b = sorted(draw(st.lists(st.integers(0, 4), min_size=2, max_size=2, unique=True)))
     return {"context": ctx, "step": step, "values": [k * step for k in ks], "a": a, "b": b}
 
@@ -147,4 +136,4 @@ def test_seed_sweep():
         obj = generate("line_graph_read", seed)
         check(obj)
         seen.add(obj["parameters"]["context"])
-    assert seen == {"plant", "puppy", "tank", "visitors"}
+    assert seen == {"plant", "puppy", "tank", "candle"}

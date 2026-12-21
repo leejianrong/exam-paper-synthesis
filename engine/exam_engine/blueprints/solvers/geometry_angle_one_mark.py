@@ -147,7 +147,8 @@ def _build_rectangle(a: int) -> dict:
     return {
         "coords": coords,
         "segments": _segs("A-B", "B-C", "C-E", "E-D", "D-A", "B-E"),
-        "angles": [_mark("A-B-E", a), _mark("E-B-C", ans, unknown=True)],
+        # no arc on ∠EBC: beside ∠ABE's arc they read as one 90° arc; the question names it
+        "angles": [_mark("A-B-E", a)],
         "answer": ans,
         "text": f"ABCD is a rectangle. E is a point on DC and ∠ABE = {a}°. Find ∠EBC.",
         "steps": [
@@ -158,7 +159,8 @@ def _build_rectangle(a: int) -> dict:
 
 
 _RIGHT_BUILDERS = {"right_angle": _build_right_angle, "rectangle": _build_rectangle}
-_RIGHT_RANGE = {"right_angle": (15, 75), "rectangle": (25, 70)}
+# at 15-19° the right_angle figure's thin ∠AOB has no room for its label inside the angle
+_RIGHT_RANGE = {"right_angle": (20, 75), "rectangle": (25, 70)}
 
 
 class GeometryAngleRightSolver:
@@ -296,6 +298,7 @@ class GeometryAngleQuadrilateralSolver:
                     (90 + a, "added a right angle"),
                     (2 * a, "doubled the angle"),
                     (360 - 2 * a, "took the angle twice away from 360°"),
+                    (180 - 2 * a, "took the angle twice away from 180°"),
                 ],
                 a,
             )
