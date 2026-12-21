@@ -33,7 +33,7 @@ CASES = {
     # code: (level, topic, marks, steps, overlaps)
     "decimals_rounding": ("P5", "Decimals", 1, 2, {"whole_numbers_rounding"}),
     "percentage_nearest": ("P6", "Percentage", 2, 2, set()),
-    "speed_1dp": ("P6", "Speed", 2, 3, {"speed_minutes"}),
+    "speed_1dp": ("P6", "Speed", 2, 3, {"speed_minutes", "speed_hmin"}),
     "average_mixed": ("P5", "Average", 2, 3, {"average_easy"}),
     "whole_numbers_large": ("P5", "Whole Numbers", 2, 2, set()),
 }

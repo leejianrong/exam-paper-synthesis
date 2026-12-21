@@ -178,7 +178,7 @@ def test_choice_blueprints_fill_mcq_slots_only_and_unchanged(code):
 
 def test_a_p6_booklet_a_takes_them_as_they_are():
     seen = set()
-    for seed in range(1, 31):
+    for seed in range(1, 61):
         doc, _ = generate_paper("p1_booklet_a", "P6", seed)
         for node in doc["content"]["content"]:
             q = (node.get("attrs") or {}).get("question")
