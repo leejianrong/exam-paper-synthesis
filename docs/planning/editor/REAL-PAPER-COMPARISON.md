@@ -290,6 +290,8 @@ both; before that they shared a P5 Paper 2 in 18 of 60 sets.
     `speed_1dp` (a time in h and min, the speed "correct to 1 decimal place"), `average_mixed`
     (masses, lengths or volumes in mixed units, 2 kg 450 g) and `whole_numbers_large` (4- and
     5-digit numbers, 12 450). A stated number of decimal places now prints exactly (12.0, 3.50).
+    EXA-198 (part 2) answers "in h and min", "in kg and g", "in ℓ and mℓ" and "in km and m" (the
+    `compound` answer), from inputs in mixed units (1 h 45 min, 1 kg 350 g).
 - **Answer blanks and instructions.**
   - Both print "Ans: ____ unit" with the unit after the blank, so that matches.
   - Real papers use "Leave your answer in terms of π" 2× and "in terms of n/p/w/y" about 6×. Ours
@@ -516,10 +518,14 @@ such items. (Since EXA-158 it prints ticked tables: the `tick_table` answer.)
     - Drop "simplest form" wording from MCQ stems.
     - Add picture-option and "which statements are true" MCQs once the grid, net and chart families exist.
 12. **Realism of wording and numbers.**
-    - ~~Mixed-unit inputs, rounding instructions, 4–5-digit numbers~~ started in EXA-198 (part 1):
+    - ~~Mixed-unit inputs, rounding instructions, 4–5-digit numbers~~ done in EXA-198 (part 1):
       five new blueprints, `decimals_rounding`, `percentage_nearest`, `speed_1dp`,
-      `average_mixed`, `whole_numbers_large`, none changing an existing one. Still to do (part 2):
-      answers requested "in h and min", local contexts (GST, tariffs, brochures).
+      `average_mixed`, `whole_numbers_large`, none changing an existing one.
+    - ~~Answers requested "in h and min"~~ done in EXA-198 (part 2): a `compound` answer
+      (schema 1.19.0) in h and min, kg and g, km and m, ℓ and mℓ or m and cm, printed with a
+      two-blank Ans: line and converted to multiple choice, and three blueprints that use it,
+      `speed_hmin`, `time_add_hmin` and `measure_left_mixed` (mixed-unit inputs too).
+    - Local contexts (GST, tariffs, brochures).
     - Shared lead-ins across two consecutive questions.
     - Use "not drawn to scale" sparingly.
     - ~~Rebalance the topic spread: speed, rate and volume are about 2× over-represented relative to the

@@ -50,6 +50,10 @@ export function fmtAnswer(a: Answer | undefined): string {
       return `${a.numerator}/${a.denominator}`;
     case "ratio":
       return (a.parts ?? []).join(" : ");
+    case "compound": // 2 h 35 min (EXA-198)
+      return (a.parts ?? [])
+        .map((p) => (typeof p === "object" ? `${p.value} ${printed(p.unit)}` : `${p}`))
+        .join(" ");
     case "set":
       return (a.values ?? []).join(", ");
     case "text":

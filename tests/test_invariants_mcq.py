@@ -60,10 +60,21 @@ def _letter_terms(text: str) -> tuple[Fraction, Fraction] | None:
     return Fraction(m[1] or 1), number
 
 
+# an option in two units (EXA-198), read back as the total in the smaller unit
+_COMPOUND = re.compile(r"^(\d+) (h|kg|km|ℓ|m) (\d+) (min|g|m|mℓ|cm)$")
+_BASES = {("h", "min"): 60, ("m", "cm"): 100}
+
+
 def _value(text: str) -> Fraction | None:
     """The number an option shows ("$344", "53 kg", "\\(\\frac{2}{11}\\)", "12.50"); an option
     in terms of π is worth its value with π as a float (no two printed options tie), one in
-    terms of a letter its value at 100π (positive, and no two printed options tie)."""
+    terms of a letter its value at 100π (positive, and no two printed options tie), one in two
+    units ("2 h 35 min") its total in the smaller unit."""
+    two = _COMPOUND.match(text)
+    if two is not None:
+        base = _BASES.get((two[2], two[4]), 1000)
+        assert int(two[3]) < base, text  # a well-formed pair: never "2 h 75 min"
+        return Fraction(int(two[1]) * base + int(two[3]))
     terms = _pi_terms(text)
     if terms is not None:
         return terms[0] * Fraction(math.pi) + terms[1]

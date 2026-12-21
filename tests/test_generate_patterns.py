@@ -46,7 +46,7 @@ def test_generate_is_valid_tagged_and_draws_its_pattern(code, seed):
     obj = generate(code, seed)
     assert validate_object(obj) == []
     canonical.load(obj)
-    assert obj["schema_version"] == "1.18.0"
+    assert obj["schema_version"] == "1.19.0"
     assert obj["syllabus"]["level"] == level
     assert obj["syllabus"]["topic"] == "Patterns"
     assert obj["cognitive"]["difficulty"] == difficulty

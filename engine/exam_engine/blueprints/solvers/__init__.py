@@ -50,6 +50,7 @@ from . import (
     tables,  # noqa: F401
     tank_graph,  # noqa: F401
     timetable,  # noqa: F401
+    two_units,  # noqa: F401
     volume,  # noqa: F401
     whole_numbers,  # noqa: F401
 )
@@ -103,6 +104,7 @@ __all__ = [
     "tables",
     "tank_graph",
     "timetable",
+    "two_units",
     "volume",
     "whole_numbers",
 ]

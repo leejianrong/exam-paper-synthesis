@@ -32,7 +32,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple
 
-from . import diagram, expression, tick_table
+from . import compound, diagram, expression, tick_table
 from .document import (
     GROUP_STEM,
     MARKS_PLACEMENTS,
@@ -224,6 +224,8 @@ def _fmt_answer(answer: dict) -> str:
         return _esc(answer.get("text", ""))
     if atype == "tick_table":
         return _esc(tick_table.summary(answer))
+    if atype == "compound":  # 2 h 35 min (EXA-198)
+        return _esc(compound.text(answer))
     if atype == "choice":
         correct = answer.get("correct")
         opt = next((o for o in answer.get("options", []) if o.get("label") == correct), None)
@@ -341,19 +343,44 @@ def unit_parts(unit: str | None) -> tuple[str, str]:
     return "", _UNIT_SUP.get(unit, _esc(printed_unit(unit)))
 
 
+def answer_pair(answer: dict | None) -> tuple[str, str] | None:
+    """A ``compound`` answer's two units (EXA-198), which its Ans: line prints after two
+    blanks (``Ans: ____ h ____ min``); ``None`` for every other answer."""
+    if (answer or {}).get("type") != "compound":
+        return None
+    return compound.units(answer)  # type: ignore[arg-type]
+
+
 def _answer_line(
-    layout: Layout, unit: str | None, label: str, marks: int | None, fallback: str = ""
+    layout: Layout,
+    unit: str | None,
+    label: str,
+    marks: int | None,
+    fallback: str = "",
+    pair: tuple[str, str] | None = None,
 ) -> str:
-    """``Ans: (a) $ ______ cm [2]`` — the unit is printed so students need not choose one."""
+    """``Ans: (a) $ ______ cm [2]`` — the unit is printed so students need not choose one.
+    A two-unit answer (``pair``) gets two shorter blanks, ``____ h ____ min``, unless the block
+    sets its own unit."""
     before, after = unit_parts(layout.ans_unit if layout.ans_unit is not None else unit or fallback)
     show_marks = marks is not None and layout.placement in ("answer", "both")
     tag = f"({_esc(label)}) " if label else ""
+    if pair is not None and layout.ans_unit is None:
+        blanks = "".join(
+            '<span class="ans-blank" style="flex-basis:28mm"></span>'
+            f'<span class="ans-unit">{unit_parts(u)[1]}</span>'
+            for u in pair
+        )
+    else:
+        blanks = (
+            (f'<span class="ans-pre">{before}</span>' if before else "")
+            + '<span class="ans-blank"></span>'
+            + (f'<span class="ans-unit">{after}</span>' if after else "")
+        )
     return (
         '<div class="answer-line"><span class="ans-label">Ans:</span>'
         + (f'<span class="ans-part">{tag.strip()}</span>' if tag else "")
-        + (f'<span class="ans-pre">{before}</span>' if before else "")
-        + '<span class="ans-blank"></span>'
-        + (f'<span class="ans-unit">{after}</span>' if after else "")
+        + blanks
         + (f'<span class="marks">[{marks}]</span>' if show_marks else "")
         + "</div>"
     )
@@ -563,6 +590,7 @@ def _render_question_item(
                         answer.get("unit"),
                         part.get("label") if multipart else "",
                         part.get("marks"),
+                        pair=answer_pair(answer),
                     )
                 )
     out.append(f"</{tag}>")

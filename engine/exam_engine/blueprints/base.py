@@ -121,17 +121,13 @@ def spread_sides(
 
     @functools.wraps(hook)
     def wrapped(self: Any, params: dict, solution: dict) -> list[Slip]:
-        from ..mcq import hook_value_prints  # mcq imports the registry, which imports us
+        from ..mcq import _value, hook_value_prints  # mcq imports the registry, which imports us
 
         slips = hook(self, params, solution)
         a = solution.get("answer")
         if not a:  # called before solving (a sampler counting its slips)
             return slips
-        answer = (
-            Fraction(a["numerator"], a["denominator"])
-            if a.get("type") == "fraction"
-            else Fraction(str(a["value"]))
-        )
+        answer = _value(a)  # a compound answer (EXA-198): its total in the smaller unit
         return spread(slips, answer, params, lambda v: hook_value_prints(v, a))
 
     return wrapped
