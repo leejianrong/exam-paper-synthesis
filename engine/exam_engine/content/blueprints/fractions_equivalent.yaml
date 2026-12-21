@@ -1,0 +1,42 @@
+code: fractions_equivalent
+# EXA-220: a 1-mark Booklet A / B question, not on the fractions ladder.
+syllabus:
+  level: P5
+  strand: "Fractions"
+  topic: "Fractions"
+  subtopic: "Equivalent fractions; a mixed number as an improper fraction"
+  skill_codes: ["FRAC.EQUIVALENT"]      # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: easy
+  cognitive_level: routine_procedural
+  difficulty_levers: ["Number type / magnitude"]
+marks: 1
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [template, numerator, denominator, k, whole]
+  properties:
+    # numerator: n/d = ?/kd; denominator: n/d = kn/?; mixed: w n/d = ?/d
+    template: { type: string, enum: [numerator, denominator, mixed] }
+    numerator: { type: integer, minimum: 1, maximum: 11 }
+    denominator: { type: integer, minimum: 3, maximum: 12 }
+    k: { type: integer, minimum: 1, maximum: 9 }
+    whole: { type: integer, minimum: 0, maximum: 9 }
+param_roles:
+  template:    { role: choice }
+  numerator:   { role: number }
+  denominator: { role: number }
+  k:           { role: number }
+  whole:       { role: number }
+story_templates:
+  - stem: null
+    text: "{question_text}"
+solution_template:
+  steps:
+    - text: "{step1}"
+    - text: "{step2}"
+marking_scheme:
+  - { mark: 1, type: A, description: "Correct missing number." }
+answer:
+  type: integer
+  unit: ""

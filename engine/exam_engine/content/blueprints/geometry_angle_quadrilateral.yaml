@@ -1,0 +1,45 @@
+code: geometry_angle_quadrilateral
+# EXA-220: a 1-mark Booklet A / B angle question, not on the geometry_angle ladder. The figure
+# is drawn to scale.
+syllabus:
+  level: P5
+  strand: "Geometry"
+  topic: "Geometry (Angles)"
+  subtopic: "Angles of a parallelogram, rhombus or trapezium (one property, one step)"
+  skill_codes: ["GEO.ANG.QUAD"]         # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: easy
+  cognitive_level: routine_procedural
+  difficulty_levers: ["Reasoning depth"]
+marks: 1
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [shape, ask, a, angles]
+  properties:
+    shape: { type: string, enum: [parallelogram, rhombus, trapezium] }
+    # adjacent: the angle next to ∠DAB (∠ABC; ∠ADC in a trapezium); opposite: ∠BCD
+    ask: { type: string, enum: [adjacent, opposite] }
+    a: { type: integer, minimum: 50, maximum: 130 }
+    angles:                             # given-angle contract map (see check docstring)
+      type: object
+      additionalProperties:
+        type: integer
+param_roles:
+  shape:  { role: choice }
+  ask:    { role: choice }
+  a:      { role: number }
+  angles: { role: number }
+story_templates:
+  - stem: null
+    text: "{question_text}"
+solution_template:
+  steps:
+    - text: "{step1}"
+    - text: "{step2}"
+marking_scheme:
+  - { mark: 1, type: A, description: "Correct angle in degrees, from the property of the shape." }
+answer:
+  type: integer
+  unit: "degrees"
+diagram: geometry_figure

@@ -1,0 +1,3 @@
+{"params": {"template": "rectangle", "a": 61, "angles": {"A-B-E": 61}}, "expected": {"answer": {"type": "integer", "value": 29, "unit": "degrees"}, "total_marks": 1}}
+{"params": {"template": "right_angle", "a": 62, "angles": {"A-O-B": 62}}, "expected": {"answer": {"type": "integer", "value": 28, "unit": "degrees"}, "total_marks": 1}}
+{"params": {"template": "right_angle", "a": 75, "angles": {"A-O-B": 75}}, "expected": {"answer": {"type": "integer", "value": 15, "unit": "degrees"}, "total_marks": 1}}

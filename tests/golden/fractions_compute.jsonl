@@ -1,0 +1,3 @@
+{"params": {"op": "add", "first": [2, 5], "second": [3, 20]}, "expected": {"answer": {"type": "fraction", "numerator": 11, "denominator": 20}, "total_marks": 1}}
+{"params": {"op": "multiply", "first": [1, 6], "second": [4, 7]}, "expected": {"answer": {"type": "fraction", "numerator": 2, "denominator": 21}, "total_marks": 1}}
+{"params": {"op": "subtract", "first": [7, 16], "second": [1, 4]}, "expected": {"answer": {"type": "fraction", "numerator": 3, "denominator": 16}, "total_marks": 1}}

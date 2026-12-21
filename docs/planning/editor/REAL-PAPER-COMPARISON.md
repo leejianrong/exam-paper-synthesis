@@ -185,7 +185,7 @@ How the marks are split across parts:
 | Topic | AT | ACS | CH | SN | Real avg / set | **Ours** | Blueprint? |
 |---|---|---|---|---|---|---|---|
 | Whole numbers (numerals in words, rounding, order of ops, factors/HCF) | 3 | 3 | 4 | 3 | 3.3 | 3 | partial (order of ops, remainder, excess-shortage; rounding since EXA-145; numerals ↔ words and place value since EXA-196; no factors/HCF) |
-| Fractions (compare/order, number line, ÷ whole, of remainder, shaded) | 6 | 4 | 6 | 3 | 4.8 | 4 | partial (number line since EXA-196) |
+| Fractions (compare/order, number line, ÷ whole, of remainder, shaded) | 6 | 4 | 6 | 3 | 4.8 | 4 | partial (number line since EXA-196; fraction of a set, equivalent fractions, + − × and ÷ (P6) as 1-markers since EXA-220) |
 | Decimals (place value, compare, round, ÷) | 1 | 3 | 1 | 2 | 1.8 | 4 | partial (compare since EXA-145; place value and number line since EXA-196; rounding to a whole number, 1 or 2 decimal places since EXA-198) |
 | Percentage (conversion, discount, GST, increase/decrease, reverse) | 2 | 2 | 2 | 3 | 2.3 | 4 | partial (no discount/GST/successive) |
 | Ratio (incl. area ratio, age, successive cuts) | 4 | 2 | 1 | 2 | 2.3 | 4 | yes |
@@ -193,11 +193,11 @@ How the marks are split across parts:
 | Speed | 1 | 1 | 2 | 1 | 1.3 | 4 | yes (over-represented) |
 | Average | 1 | 1 | 1 | 2 | 1.3 | 2 | yes |
 | Algebra (substitution, "in terms of", table + letter) | 2 | 2 | 2 | 2 | 2.0 | 2 | partial (in terms of a letter since EXA-197; no table + letter yet) |
-| Angles (folding, rhombus/trapezium/parallelogram, reflex) | 5 | 3 | 2 | 6 | 4.0 | 3 | partial |
+| Angles (folding, rhombus/trapezium/parallelogram, reflex) | 5 | 3 | 2 | 6 | 4.0 | 3 | partial (1-markers since EXA-220: angles in a right angle, angles of a parallelogram, rhombus or trapezium) |
 | Area & perimeter (rectilinear, overlap, tiles) | 3 | 2 | 2 | 1 | 2.0 | 3 | partial |
 | Circles (semi/quarter composites, π terms, π = 3.14) | 2 | 2 | 2 | 2 | 2.0 | 1 | weak (one rung, π = 22/7) |
 | Volume (tanks, transfer, taps, upside-down container) | 3 | 2 | 1 | 2 | 2.0 | 4 | yes |
-| Data (tables, bar/line/pie, chart matching, T/F/NPT) | 4 | 5 | 1 | 5 | 3.8 | 3 | partial (chart readings, tables, tank graphs and fraction pies since EXA-148/158; no chart matching) |
+| Data (tables, bar/line/pie, chart matching, T/F/NPT) | 4 | 5 | 1 | 5 | 3.8 | 3 | partial (chart readings, tables, tank graphs and fraction pies since EXA-148/158; chart matching since EXA-199; the change on a line graph as a 1-marker since EXA-220) |
 | **Nets / solids / views / cube counting** | 2 | 2 | 2 | 1 | 1.8 | 0 | **none** (cube_stack renderer exists) |
 | **Grid geometry** (∥/⊥, symmetry, 8-point directions, draw/measure) | 2 | 5 | 4 | 2 | 3.3 | 0 | **none** |
 | Measurement & conversion (scales, ruler, estimate, ℓ/mℓ, kg/g, ordering) | 3 | 3 | 3 | 2 | 2.8 | 0 | partial (conversion since EXA-145, ordering mixed units since EXA-196; no scales, ruler or estimating) |
@@ -272,6 +272,18 @@ full). The P6 set's distance from its targets went 8.5 → 6.1, the P5 set's 13.
 (re-measured with EXA-195's blueprints; the table above is EXA-200's). `money_change` lists
 `overlaps: [decimals_hard]` (both ask what is left of a note after buying), so no paper has
 both; before that they shared a P5 Paper 2 in 18 of 60 sets.
+
+Since EXA-220 Fractions, Statistics (Charts) and Geometry (Angles) have more 1-mark
+blueprints, none on a ladder: `fractions_of_set`, `fractions_equivalent`, `fractions_compute`
+(P5) and `fractions_divide` (P6); `line_graph_read` (P5); `geometry_angle_right` and
+`geometry_angle_quadrilateral` (P5). Before, P5 Booklet A's 1-mark slots ran out of unused
+content in those topics and spilled onto full ones. Exam sets, seeds 0–59, before → after: P5
+distance from the targets 6.45 → 4.17 (Measurement 3.75 → 3.37 against 3.18, Fractions 4.43
+→ 5.00 against 5.45, Angles 3.93 → 5.02 against 4.54), blueprints repeated within a set 10.3
+→ 7.9; P6 distance 5.78 → 3.12, repeats 5.3 → 4.4 (Fractions 4.13 → 5.00 against 4.74, Angles
+3.18 → 4.05 against 3.95). The repeats left are 2-mark ones (`grid_area`,
+`geometry_angle_opposite`, `measure_left_mixed`, `percentage_remainder` at P5): topics with a
+single blueprint at the medium rung a 2-mark slot asks for.
 
 ## 3. Question style
 

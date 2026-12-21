@@ -1,0 +1,49 @@
+code: line_graph_read
+# EXA-220: a 1-mark Booklet A / B question on a line graph, not on the statistics_chart ladder.
+# tank_graph asks the same problem (the water in a tank, the change between two times on a
+# line graph), so a paper never has both (read both ways by paper.overlapping). Not
+# statistics_chart_easy: a bar graph of counts, another picture to read.
+overlaps: [tank_graph]
+syllabus:
+  level: P5
+  strand: "Data Analysis"
+  topic: "Statistics (Charts)"
+  subtopic: "Reading a line graph (the change between two points)"
+  skill_codes: ["DATA.LINE.READ"]       # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: easy
+  cognitive_level: routine_procedural
+  difficulty_levers: ["Representation translation"]
+marks: 1
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [context, step, values, a, b]
+  properties:
+    context: { type: string, enum: [plant, puppy, tank, visitors] }
+    step: { type: integer, enum: [1, 2, 5, 10, 20, 50, 100] }
+    # the five readings, each a multiple of step (on a gridline)
+    values: { type: array, minItems: 5, maxItems: 5, items: { type: integer, minimum: 1 } }
+    # the two points the question names, a before b
+    a: { type: integer, minimum: 0, maximum: 4 }
+    b: { type: integer, minimum: 0, maximum: 4 }
+param_roles:
+  context: { role: choice }
+  step:    { role: number }
+  values:  { role: number }
+  a:       { role: number }
+  b:       { role: number }
+story_templates:
+  - stem: null
+    text: "{question_text}"
+solution_template:
+  steps:
+    - text: "{step1}"
+    - text: "{step2}"
+marking_scheme:
+  - { mark: 1, type: A, description: "Reads both points correctly and gives the change between them." }
+answer:
+  type: integer
+  # the unit follows the graph (cm, kg, ℓ or none); this is the type's default
+  unit: ""
+diagram: chart

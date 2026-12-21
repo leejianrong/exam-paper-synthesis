@@ -1,0 +1,42 @@
+code: geometry_angle_right
+# EXA-220: a 1-mark Booklet A / B angle question, not on the geometry_angle ladder. The figure
+# is drawn to scale.
+syllabus:
+  level: P5
+  strand: "Geometry"
+  topic: "Geometry (Angles)"
+  subtopic: "Angles that make up a right angle (a right angle, a corner of a rectangle)"
+  skill_codes: ["GEO.ANG.RIGHT"]        # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: easy
+  cognitive_level: routine_procedural
+  difficulty_levers: ["Reasoning depth"]
+marks: 1
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [template, a, angles]
+  properties:
+    template: { type: string, enum: [right_angle, rectangle] }
+    a: { type: integer, minimum: 15, maximum: 75 }
+    angles:                             # given-angle contract map (see check docstring)
+      type: object
+      additionalProperties:
+        type: integer
+param_roles:
+  template: { role: choice }
+  a:        { role: number }
+  angles:   { role: number }
+story_templates:
+  - stem: null
+    text: "{question_text}"
+solution_template:
+  steps:
+    - text: "{step1}"
+    - text: "{step2}"
+marking_scheme:
+  - { mark: 1, type: A, description: "Correct angle in degrees (90° minus the given angle)." }
+answer:
+  type: integer
+  unit: "degrees"
+diagram: geometry_figure
