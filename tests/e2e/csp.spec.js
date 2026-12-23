@@ -62,12 +62,15 @@ test('editor, KaTeX preview, PDF export and the classic tray work under the poli
   await expect(frame.locator('html[data-katex-rendered="true"]')).toBeAttached()
   // all three hashed inline scripts executed: KaTeX itself is loaded in the frame
   expect(await frame.locator('html').evaluate(() => typeof window.katex?.renderToString)).toBe('function')
+  // the preview iframe goes away on close, taking its recorded violations with it: read them now
+  expect(await violations()).toEqual([])
   await page.getByRole('button', { name: 'Close preview' }).click()
 
   // The answer key view (EXA-162): the same printed HTML in a srcdoc iframe, typeset in place.
   await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Answer key' }).click()
   const key = page.frameLocator('.keyview iframe.ready')
   await expect(key.locator('html[data-katex-rendered="true"]')).toBeAttached()
+  expect(await violations()).toEqual([]) // before leaving the key view removes its iframe
   await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Paper' }).click()
 
   // PDF export (Chromium renders it server-side; the download must still arrive).
@@ -94,4 +97,60 @@ test('editor, KaTeX preview, PDF export and the classic tray work under the poli
     for (const f of popup.frames()) out.push(...(await f.evaluate(() => window.__csp ?? []).catch(() => [])))
     return out
   })()).toEqual([])
+})
+
+// EXA-188: the editor typesets maths itself with the fragment script (GET /render/katex.js,
+// installed as an inline <script>), which only a hash in script-src lets run. The test above
+// never reaches it (its question has no maths in the editor), which is how PR #289's production
+// bug got past it: every formula stayed as LaTeX source and the browser logged a violation.
+test('the editor typesets an MCQ fraction option with its own KaTeX under the policy', async ({ page }) => {
+  const violations = await collectViolations(page)
+
+  // A seeded P5 Booklet A whose multiple-choice options include a fraction.
+  let paper = null
+  for (let seed = 1; seed <= 20 && !paper; seed++) {
+    const made = await page.request.post(`${ORIGIN}/documents/generate`, {
+      data: { template: 'p1_booklet_a', level: 'P5', seed },
+    })
+    expect(made.ok()).toBeTruthy()
+    const rec = await made.json()
+    const fractionOption = rec.document.content.content.some(
+      (n) =>
+        n.type === 'templatedQuestion' &&
+        n.attrs.question.question.parts.some((p) =>
+          (p.answer?.options ?? []).some((o) => (o.text ?? '').includes('\\frac')),
+        ),
+    )
+    if (fractionOption) paper = rec
+    else await page.request.delete(`${ORIGIN}/documents/${rec.id}`)
+  }
+  expect(paper, 'no seed in 1..20 gave a fraction option').not.toBeNull()
+
+  try {
+    await page.goto(`${ORIGIN}/app/#/docs/${paper.id}`)
+    await expect(page.getByLabel('Paper title')).toBeVisible()
+    const option = page.locator('ol[aria-label="options"] .math-host[data-latex*="frac"]').first()
+    await option.scrollIntoViewIfNeeded()
+    // KaTeX ran: the formula is typeset in the host's shadow root, not left as LaTeX source.
+    await expect
+      .poll(() => option.evaluate((el) => !!el.shadowRoot?.querySelector('.katex')))
+      .toBe(true)
+    expect(await page.evaluate(() => typeof window.renderMathInElement)).toBe('function')
+
+    await page.getByRole('button', { name: 'Preview' }).click()
+    const frame = page.frameLocator('iframe[title="Print preview"]')
+    await expect(frame.locator('html[data-katex-rendered="true"]')).toBeAttached()
+    // the preview iframe goes away on close, taking its recorded violations with it: read them now
+    expect(await violations()).toEqual([])
+    await page.getByRole('button', { name: 'Close preview' }).click()
+
+    await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Answer key' }).click()
+    const key = page.frameLocator('.keyview iframe.ready')
+    await expect(key.locator('html[data-katex-rendered="true"]')).toBeAttached()
+
+    expect(await violations()).toEqual([])
+  } finally {
+    // also on a failure or retry, so the shared store does not collect these papers
+    await page.request.delete(`${ORIGIN}/documents/${paper.id}`)
+  }
 })

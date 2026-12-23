@@ -2,6 +2,9 @@ name: E2E (Playwright)
 
 # Browser acceptance check: boots the real API + Vite SPA and drives the
 # Generate flow in headless Chromium (ADR-0008). See tests/e2e/.
+# playwright.config.js also boots a production-shaped server (the SPA built with VITE_API=,
+# served by the API on one origin, so the real Content-Security-Policy applies); csp.spec.js
+# fails on any CSP violation there (EXA-188).
 
 on:
   pull_request:

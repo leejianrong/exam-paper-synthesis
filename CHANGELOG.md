@@ -35,6 +35,11 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
   editor (MCQ fraction options, for one) showed as LaTeX source while the preview and the PDF
   were fine. The policy now allows that script by its hash too (`api/app/csp.py`, tested in
   `tests/test_csp.py`).
+  The browser check now covers it too (EXA-188): `tests/e2e/csp.spec.js` opens a generated
+  Booklet A with a fraction option in the editor on the production-shaped server (the SPA built
+  with `VITE_API=` and served by the API, one origin, the real policy), and fails unless KaTeX
+  typesets the option and no frame reports a CSP violation. The earlier spec never reached the
+  editor's own KaTeX, which is how the bug got past it.
 
 ### Added
 
