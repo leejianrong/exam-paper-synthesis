@@ -279,15 +279,21 @@ set `EXAM_EXPORT_CONCURRENCY=2`, and run `docker compose up -d`.
 
 | Task | Command (in `/opt/exam/deploy`) |
 |------|------|
-| Deploy the latest main | `git pull && docker compose pull --ignore-buildable && docker compose up -d --build` |
+| Deploy the latest main | `git pull && docker compose pull --ignore-buildable && docker compose up -d --build && docker image prune -f` |
 | Roll back | set `APP_TAG=sha-<commit>` in `.env`, then `docker compose up -d app` |
 | Status | `docker compose ps` |
 | Logs | `docker compose logs -f --tail 100 app` (or `caddy`, `db`) |
 | Restart the app | `docker compose restart app` |
 | Change the hostname | edit `SITE_ADDRESS`, `EXAM_PUBLIC_URL`, `EXAM_WEB_URL` in `.env`, `docker compose up -d`, then update the OAuth apps (step 7) and the uptime check |
-| Disk use | `df -h /` and `docker system df`; `docker image prune -a` removes old images |
+| Disk use | `df -h /` and `docker system df`; `docker image prune -f` removes the superseded app images (each deploy leaves the old one, 2.5 GB, untagged); it never touches volumes or an image a container uses |
 
 Every merge to main publishes `:latest` and `:sha-<commit>`; nothing deploys by itself.
+
+Each deploy leaves the image it replaced on the disk, untagged. On 2026-12-23 seven of them
+(16 GB) filled the 24 GB disk and the next pull failed with "no space left on device"; the site
+stayed up on the old image. Hence the `docker image prune -f` after every deploy. Rolling back
+still works after a prune: `APP_TAG=sha-<commit>` pulls that image from GHCR again. The
+disk alert at 80% (step 9) is the backstop.
 
 **Upgrading from before the front page** (December 2026): `/` became the public front page and
 the app moved to `/app/`. Set `EXAM_WEB_URL=https://HOST/app` in `.env` before deploying; the app
