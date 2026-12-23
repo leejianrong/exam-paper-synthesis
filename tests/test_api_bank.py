@@ -123,13 +123,28 @@ def test_render_fragment_takes_a_section_placement_including_none():
 def test_fragment_assets_are_cacheable_and_scoped_for_a_shadow_root():
     css = client.get("/render/question.css")
     assert css.status_code == 200 and css.headers["content-type"].startswith("text/css")
-    assert "max-age" in css.headers["cache-control"]
+    assert css.headers["cache-control"] == "no-cache" and css.headers["etag"]
     assert ":host {" in css.text and ":root {" not in css.text
     assert "@font-face" in css.text and ".katex" in css.text
 
     js = client.get("/render/katex.js")
     assert js.status_code == 200 and "javascript" in js.headers["content-type"]
     assert "renderMathInElement" in js.text and "katex" in js.text
+
+
+def test_fragment_assets_revalidate_so_the_csp_hash_never_meets_a_stale_script():
+    """EXA-189: the CSP pins katex.js's hash; a cached copy is checked against its ETag on every
+    use, so after an upgrade the browser fetches the new script instead of running the old one."""
+    for path in ("/render/katex.js", "/render/question.css"):
+        first = client.get(path)
+        etag = first.headers["etag"]
+        assert first.headers["cache-control"] == "no-cache"
+        again = client.get(path, headers={"If-None-Match": etag})
+        assert again.status_code == 304 and again.content == b"" and again.headers["etag"] == etag
+        stale = client.get(path, headers={"If-None-Match": '"an-older-build"'})
+        assert stale.status_code == 200 and stale.text == first.text
+    js, css = client.get("/render/katex.js"), client.get("/render/question.css")
+    assert js.headers["etag"] != css.headers["etag"]
 
 
 # --- POST /bank/import (W2c) -----------------------------------------------------------

@@ -9,6 +9,11 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
 ### Fixed
+- **The editor's maths script can no longer go stale against the security policy** (EXA-189).
+  The policy pins the SHA-256 of `GET /render/katex.js`, which browsers cached for a day; after a
+  KaTeX upgrade a cached copy would have been blocked, leaving formulas as LaTeX source, until it
+  expired. The script and `GET /render/question.css` are now `Cache-Control: no-cache` with an
+  ETag: the browser keeps its copy and checks it on every use (a 304 when unchanged).
 
 - **Small fixes after launch.**
   - The front page's hashed build files (`/static/*`) are cached by browsers for a year
