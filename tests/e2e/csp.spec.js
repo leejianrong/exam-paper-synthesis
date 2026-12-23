@@ -62,12 +62,15 @@ test('editor, KaTeX preview, PDF export and the classic tray work under the poli
   await expect(frame.locator('html[data-katex-rendered="true"]')).toBeAttached()
   // all three hashed inline scripts executed: KaTeX itself is loaded in the frame
   expect(await frame.locator('html').evaluate(() => typeof window.katex?.renderToString)).toBe('function')
+  // the preview iframe goes away on close, taking its recorded violations with it: read them now
+  expect(await violations()).toEqual([])
   await page.getByRole('button', { name: 'Close preview' }).click()
 
   // The answer key view (EXA-162): the same printed HTML in a srcdoc iframe, typeset in place.
   await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Answer key' }).click()
   const key = page.frameLocator('.keyview iframe.ready')
   await expect(key.locator('html[data-katex-rendered="true"]')).toBeAttached()
+  expect(await violations()).toEqual([]) // before leaving the key view removes its iframe
   await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Paper' }).click()
 
   // PDF export (Chromium renders it server-side; the download must still arrive).
@@ -123,25 +126,31 @@ test('the editor typesets an MCQ fraction option with its own KaTeX under the po
   }
   expect(paper, 'no seed in 1..20 gave a fraction option').not.toBeNull()
 
-  await page.goto(`${ORIGIN}/app/#/docs/${paper.id}`)
-  await expect(page.getByLabel('Paper title')).toBeVisible()
-  const option = page.locator('ol[aria-label="options"] .math-host[data-latex*="frac"]').first()
-  await option.scrollIntoViewIfNeeded()
-  // KaTeX ran: the formula is typeset in the host's shadow root, not left as LaTeX source.
-  await expect
-    .poll(() => option.evaluate((el) => !!el.shadowRoot?.querySelector('.katex')))
-    .toBe(true)
-  expect(await page.evaluate(() => typeof window.renderMathInElement)).toBe('function')
+  try {
+    await page.goto(`${ORIGIN}/app/#/docs/${paper.id}`)
+    await expect(page.getByLabel('Paper title')).toBeVisible()
+    const option = page.locator('ol[aria-label="options"] .math-host[data-latex*="frac"]').first()
+    await option.scrollIntoViewIfNeeded()
+    // KaTeX ran: the formula is typeset in the host's shadow root, not left as LaTeX source.
+    await expect
+      .poll(() => option.evaluate((el) => !!el.shadowRoot?.querySelector('.katex')))
+      .toBe(true)
+    expect(await page.evaluate(() => typeof window.renderMathInElement)).toBe('function')
 
-  await page.getByRole('button', { name: 'Preview' }).click()
-  const frame = page.frameLocator('iframe[title="Print preview"]')
-  await expect(frame.locator('html[data-katex-rendered="true"]')).toBeAttached()
-  await page.getByRole('button', { name: 'Close preview' }).click()
+    await page.getByRole('button', { name: 'Preview' }).click()
+    const frame = page.frameLocator('iframe[title="Print preview"]')
+    await expect(frame.locator('html[data-katex-rendered="true"]')).toBeAttached()
+    // the preview iframe goes away on close, taking its recorded violations with it: read them now
+    expect(await violations()).toEqual([])
+    await page.getByRole('button', { name: 'Close preview' }).click()
 
-  await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Answer key' }).click()
-  const key = page.frameLocator('.keyview iframe.ready')
-  await expect(key.locator('html[data-katex-rendered="true"]')).toBeAttached()
+    await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Answer key' }).click()
+    const key = page.frameLocator('.keyview iframe.ready')
+    await expect(key.locator('html[data-katex-rendered="true"]')).toBeAttached()
 
-  expect(await violations()).toEqual([])
-  await page.request.delete(`${ORIGIN}/documents/${paper.id}`)
+    expect(await violations()).toEqual([])
+  } finally {
+    // also on a failure or retry, so the shared store does not collect these papers
+    await page.request.delete(`${ORIGIN}/documents/${paper.id}`)
+  }
 })
