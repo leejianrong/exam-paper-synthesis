@@ -382,6 +382,7 @@ def distractor_candidates(obj: dict) -> list[tuple[Fraction, str]]:
     kind = _kind(answer_obj)
     whole_only = _solver_flag(obj, "mcq_whole", False)
     most = _solver_max(obj)
+    printed = _printed_values(obj)
     out: list[tuple[Fraction, str]] = []
 
     def add(v: Fraction | None, why: str, *, vouched: bool = False) -> None:
@@ -393,6 +394,8 @@ def distractor_candidates(obj: dict) -> list[tuple[Fraction, str]]:
         if whole_only and v.denominator != 1:  # e.g. whole hours of rental: never "3.5 h"
             return
         if most is not None and v > most:  # a share of a whole: never "152%" (EXA-198)
+            return
+        if v in printed:  # a number from the question itself (EXA-220)
             return
         if all(v != have for have, _ in out):
             out.append((v, why))
@@ -515,6 +518,16 @@ def _solver_max(obj: dict) -> Fraction | None:
     return None if most is None else Fraction(most)
 
 
+def _printed_values(obj: dict) -> set[Fraction]:
+    """Values no option may take: a solver's optional ``mcq_printed(params)``, the numbers
+    its question prints (EXA-220: "1/2 + 1/4" never offers 1/4). Empty without the hook."""
+    try:
+        hook = getattr(get_solver(obj.get("blueprint_code") or ""), "mcq_printed", None)
+    except Exception:  # a sourced or unknown blueprint
+        return set()
+    return {Fraction(v) for v in hook(obj.get("parameters") or {})} if hook else set()
+
+
 def _ascending(obj: dict) -> bool:
     """Options print in ascending order unless the solver opts out (``mcq_ascending = False``:
     "which is the greatest?", whose answer would then always be (1) or (4))."""
@@ -539,14 +552,26 @@ def _last_pick(answer: Any, chosen: list[Any], fits: list[_Option], rng: random.
     return next(f for f in fits if below + (f[0] < answer) == place)
 
 
+def mixed_text(v: Fraction) -> str:
+    """A fraction option over 1 as PSLE prints it: a whole number, or a mixed number."""
+    whole, rest = divmod(v.numerator, v.denominator)
+    if rest == 0:
+        return str(whole)
+    return rf"\({whole}\frac{{{rest}}}{{{v.denominator}}}\)"
+
+
 def _number_options(obj: dict, answer: dict) -> tuple[Fraction, list[_Option]]:
-    """A numeric or fraction answer's order key and its candidate options, best first."""
+    """A numeric or fraction answer's order key and its candidate options, best first. A
+    solver with ``mcq_mixed = True`` (EXA-220) prints a fraction option over 1 as a mixed
+    number, as real papers do; its answer itself is a proper fraction, printed as before."""
+    mixed = answer["type"] == "fraction" and _solver_flag(obj, "mcq_mixed", False)
     out: list[_Option] = []
     for v, reason in distractor_candidates(obj):
         shown = _with_value(answer, v)
         if _value(shown) != v:  # printed rounded: its reason would not match what is shown
             continue
-        out.append((v, v, answer_text(shown), reason))
+        text = mixed_text(v) if mixed and v >= 1 else answer_text(shown)
+        out.append((v, v, text, reason))
     return _value(answer), out
 
 

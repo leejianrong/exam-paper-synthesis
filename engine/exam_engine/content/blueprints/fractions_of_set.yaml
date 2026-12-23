@@ -1,0 +1,41 @@
+code: fractions_of_set
+# EXA-220: a 1-mark Booklet A / B question, not on the fractions ladder.
+syllabus:
+  level: P5
+  strand: "Fractions"
+  topic: "Fractions"
+  subtopic: "Fraction of a set of objects"
+  skill_codes: ["FRAC.OF.SET"]          # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: easy
+  cognitive_level: routine_procedural
+  difficulty_levers: ["Number type / magnitude"]
+marks: 1
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [context, whole, numerator, denominator]
+  properties:
+    context: { type: string, enum: [marbles, pupils, stamps, apples, beads] }
+    whole: { type: integer, minimum: 6, maximum: 120 }
+    numerator: { type: integer, minimum: 2, maximum: 11 }
+    denominator: { type: integer, minimum: 3, maximum: 12 }
+# Every parameter_schema property needs a role (W1a). number|choice drive the maths and are
+# not cosmetically editable.
+param_roles:
+  context:     { role: choice }
+  whole:       { role: number }
+  numerator:   { role: number }
+  denominator: { role: number }
+story_templates:
+  - stem: null
+    text: "{question_text}"
+solution_template:
+  steps:
+    - text: "{step1}"
+    - text: "{step2}"
+marking_scheme:
+  - { mark: 1, type: A, description: "Correct number (one part, then the parts asked for)." }
+answer:
+  type: integer
+  unit: ""

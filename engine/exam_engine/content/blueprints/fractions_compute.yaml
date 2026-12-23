@@ -1,0 +1,45 @@
+code: fractions_compute
+# EXA-220: a 1-mark Booklet A / B question, not on the fractions ladder.
+syllabus:
+  level: P5
+  strand: "Fractions"
+  topic: "Fractions"
+  subtopic: "Adding and subtracting fractions with related denominators; multiplying fractions"
+  skill_codes: ["FRAC.COMPUTE"]         # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: easy
+  cognitive_level: routine_procedural
+  difficulty_levers: ["Number type / magnitude"]
+marks: 1
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [op, first, second]
+  properties:
+    op: { type: string, enum: [add, subtract, multiply] }
+    # proper fractions in lowest terms, [numerator, denominator], in print order
+    first:
+      type: array
+      minItems: 2
+      maxItems: 2
+      items: { type: integer, minimum: 1, maximum: 24 }
+    second:
+      type: array
+      minItems: 2
+      maxItems: 2
+      items: { type: integer, minimum: 1, maximum: 24 }
+param_roles:
+  op:     { role: choice }
+  first:  { role: number }
+  second: { role: number }
+story_templates:
+  - stem: null
+    text: "{question_text}"
+solution_template:
+  steps:
+    - text: "{step1}"
+    - text: "{step2}"
+marking_scheme:
+  - { mark: 1, type: A, description: "Correct fraction in its simplest form." }
+answer:
+  type: fraction

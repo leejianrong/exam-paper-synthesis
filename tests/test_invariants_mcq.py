@@ -83,7 +83,12 @@ def _value(text: str) -> Fraction | None:
         return letter[0] * 100 * Fraction(math.pi) + letter[1]
     if "frac" in text:
         num, den = text.split("{")[1].split("}")[0], text.split("{")[2].split("}")[0]
-        return Fraction(int(num), int(den))
+        whole = re.match(r"\\\((\d*)\\frac", text)  # a mixed number: 1 1/3 (EXA-220)
+        return (
+            int(whole[1] or 0) + Fraction(int(num), int(den))
+            if whole
+            else Fraction(int(num), int(den))
+        )
     digits = "".join(ch for ch in text.split(" ")[0] if ch.isdigit() or ch == ".")
     return Fraction(digits) if digits else None
 

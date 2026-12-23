@@ -1,0 +1,45 @@
+code: fractions_divide
+# EXA-220: a 1-mark Booklet A / B question, not on the fractions ladder.
+syllabus:
+  level: P6
+  strand: "Fractions"
+  topic: "Fractions"
+  subtopic: "Dividing a proper fraction by a whole number or by a proper fraction"
+  skill_codes: ["FRAC.DIVIDE"]          # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: easy
+  cognitive_level: routine_procedural
+  difficulty_levers: ["Number type / magnitude"]
+marks: 1
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [kind, first, second]
+  properties:
+    kind: { type: string, enum: [by_whole, by_fraction] }
+    # [numerator, denominator]; the divisor is [k, 1] for a whole number k
+    first:
+      type: array
+      minItems: 2
+      maxItems: 2
+      items: { type: integer, minimum: 1, maximum: 9 }
+    second:
+      type: array
+      minItems: 2
+      maxItems: 2
+      items: { type: integer, minimum: 1, maximum: 9 }
+param_roles:
+  kind:   { role: choice }
+  first:  { role: number }
+  second: { role: number }
+story_templates:
+  - stem: null
+    text: "{question_text}"
+solution_template:
+  steps:
+    - text: "{step1}"
+    - text: "{step2}"
+marking_scheme:
+  - { mark: 1, type: A, description: "Correct fraction in its simplest form." }
+answer:
+  type: fraction

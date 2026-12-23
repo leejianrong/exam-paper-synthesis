@@ -1,0 +1,3 @@
+{"params": {"template": "numerator", "numerator": 1, "denominator": 12, "k": 6, "whole": 0}, "expected": {"answer": {"type": "integer", "value": 6, "unit": ""}, "total_marks": 1}}
+{"params": {"template": "mixed", "numerator": 6, "denominator": 7, "k": 1, "whole": 6}, "expected": {"answer": {"type": "integer", "value": 48, "unit": ""}, "total_marks": 1}}
+{"params": {"template": "denominator", "numerator": 4, "denominator": 5, "k": 2, "whole": 0}, "expected": {"answer": {"type": "integer", "value": 10, "unit": ""}, "total_marks": 1}}

@@ -8,3 +8,7 @@ skills:
   FRAC.REVERSE: "Successive fractions of a remainder; unknown whole (inverse)"  # used by fractions_hard
   FRAC.COMPARE: "Compare and order fractions with different denominators"   # used by fractions_compare (no ladder)
   FRAC.NUMBER.LINE: "Place a fraction or mixed number on a number line"   # used by fractions_number_line (no ladder)
+  FRAC.OF.SET: "Find a fraction of a set of objects"                    # used by fractions_of_set (no ladder)
+  FRAC.EQUIVALENT: "Equivalent fractions; mixed numbers as improper fractions"  # used by fractions_equivalent (no ladder)
+  FRAC.COMPUTE: "Add, subtract (related denominators) and multiply proper fractions"  # used by fractions_compute (no ladder)
+  FRAC.DIVIDE: "Divide a proper fraction by a whole number or a proper fraction"  # used by fractions_divide (no ladder)

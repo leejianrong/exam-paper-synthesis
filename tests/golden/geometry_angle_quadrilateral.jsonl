@@ -1,0 +1,3 @@
+{"params": {"shape": "parallelogram", "ask": "adjacent", "a": 65, "angles": {"B-A-D": 65}}, "expected": {"answer": {"type": "integer", "value": 115, "unit": "degrees"}, "total_marks": 1}}
+{"params": {"shape": "parallelogram", "ask": "opposite", "a": 63, "angles": {"B-A-D": 63}}, "expected": {"answer": {"type": "integer", "value": 63, "unit": "degrees"}, "total_marks": 1}}
+{"params": {"shape": "trapezium", "ask": "adjacent", "a": 117, "angles": {"B-A-D": 117}}, "expected": {"answer": {"type": "integer", "value": 63, "unit": "degrees"}, "total_marks": 1}}
