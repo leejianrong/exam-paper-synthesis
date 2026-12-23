@@ -23,7 +23,6 @@ from .ops import strip_ui_hints
 
 router = APIRouter(prefix="/render")
 
-# Assets only change with an engine release; a day is plenty for a dev/SaaS first cut.
 # The fragment script's SHA-256 is pinned in the CSP (csp.py), so a browser must never run a copy
 # older than the server's policy: after a KaTeX upgrade a day-cached script would be blocked until
 # it expired (EXA-189). "no-cache" keeps the copy but revalidates it on every use; an unchanged
@@ -31,15 +30,32 @@ router = APIRouter(prefix="/render")
 _REVALIDATE = "no-cache"
 
 
-@lru_cache(maxsize=2)
 def _etag(body: str) -> str:
     return '"' + hashlib.sha256(body.encode("utf-8")).hexdigest()[:32] + '"'
 
 
-def _asset(request: Request, body: str, media_type: str) -> Response:
-    etag = _etag(body)
+@lru_cache(maxsize=1)
+def _katex_js() -> tuple[str, str]:
+    body = fragment_js()
+    return body, _etag(body)
+
+
+@lru_cache(maxsize=1)
+def _question_css() -> tuple[str, str]:
+    body = fragment_css()
+    return body, _etag(body)
+
+
+def _matches(if_none_match: str, etag: str) -> bool:
+    """RFC 9110 weak comparison: a proxy may have weakened the tag to W/"…"."""
+    tags = {t.strip().removeprefix("W/") for t in if_none_match.split(",")}
+    return "*" in tags or etag in tags
+
+
+def _asset(request: Request, asset: tuple[str, str], media_type: str) -> Response:
+    body, etag = asset
     headers = {"Cache-Control": _REVALIDATE, "ETag": etag}
-    if etag in {t.strip() for t in request.headers.get("if-none-match", "").split(",")}:
+    if _matches(request.headers.get("if-none-match", ""), etag):
         return Response(status_code=304, headers=headers)
     return Response(content=body, media_type=media_type, headers=headers)
 
@@ -75,9 +91,9 @@ def render_diagram(req: RenderDiagramRequest) -> dict:
 
 @router.get("/question.css")
 def question_css(request: Request) -> Response:
-    return _asset(request, fragment_css(), "text/css")
+    return _asset(request, _question_css(), "text/css")
 
 
 @router.get("/katex.js")
 def katex_js(request: Request) -> Response:
-    return _asset(request, fragment_js(), "text/javascript")
+    return _asset(request, _katex_js(), "text/javascript")

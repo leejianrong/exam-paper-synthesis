@@ -141,6 +141,8 @@ def test_fragment_assets_revalidate_so_the_csp_hash_never_meets_a_stale_script()
         assert first.headers["cache-control"] == "no-cache"
         again = client.get(path, headers={"If-None-Match": etag})
         assert again.status_code == 304 and again.content == b"" and again.headers["etag"] == etag
+        for listed in (f'"an-older-build", {etag}', f"W/{etag}"):  # a list; a weakened tag
+            assert client.get(path, headers={"If-None-Match": listed}).status_code == 304
         stale = client.get(path, headers={"If-None-Match": '"an-older-build"'})
         assert stale.status_code == 200 and stale.text == first.text
     js, css = client.get("/render/katex.js"), client.get("/render/question.css")
