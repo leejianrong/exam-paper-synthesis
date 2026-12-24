@@ -47,6 +47,18 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
 ### Added
 
+- **Topic worksheets, engine and API** (EXA-226, slice W1 of
+  `docs/planning/editor/WORKSHEETS-SHAPING.md`). `engine/exam_engine/worksheet.py` makes a
+  practice sheet on one topic at P5 or P6: 8, 12 or 16 questions, easy to hard by rung (about a
+  third per rung), then up to two multi-part questions of the sheet's level on a standard or
+  long sheet. A blueprint may repeat, never with the same numbers, and every blueprint of a rung
+  is used before one repeats; no multiple choice unless a rung has nothing else. The sheet has
+  no cover; its header prints "Score: ____ / N" (also in the Word export) and its key is worked
+  solutions. Document schema 1.19.0 adds `settings.worksheet = {level, topic}`, which makes
+  swap and regenerate keep to the topic: "another like this" is any blueprint of the same topic
+  and rung, the same one included with new numbers; "another topic" is refused. API:
+  `GET /worksheets/topics?level=` and `POST /documents/worksheet`. Nets count as Solids. No web
+  yet (W2).
 - **More 1-mark questions in Fractions, Charts and Angles** (EXA-220). Seven blueprints on no
   ladder, each answered as a number or a fraction, so they fill Booklet A's multiple-choice
   slots and Booklet B's 1-mark short answers alike:

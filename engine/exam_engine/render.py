@@ -1221,6 +1221,13 @@ def _time_field(doc: dict) -> str:
     return f'<span class="field-time">Time: {label}</span>' if label else ""
 
 
+def _marks_field(doc: dict, marks: int) -> str:
+    """The header's marks: a worksheet's score box (EXA-226), else the paper's total."""
+    if (doc.get("settings") or {}).get("worksheet"):
+        return f'<span class="field-marks field-score">Score: ______ / {marks}</span>'
+    return f'<span class="field-marks">Total: {marks} marks</span>'
+
+
 _BLANK_TEXT = {
     "blank": "This page is intentionally left blank.",
     "rough": "Rough work",
@@ -1737,7 +1744,7 @@ def render_document_html(
             '<p class="sheet-meta">'
             '<span class="field-name">Name: ______________</span>'
             f"{_time_field(doc)}"
-            f'<span class="field-marks">Total: {marks} marks</span>'
+            f"{_marks_field(doc, marks)}"
             "</p>"
             "</header>"
         )

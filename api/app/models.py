@@ -64,6 +64,17 @@ class GeneratePaperRequest(BaseModel):
     )
 
 
+class GenerateWorksheetRequest(BaseModel):
+    """EXA-226: a practice sheet on one topic at one level."""
+
+    level: Literal["P5", "P6"]
+    topic: str = Field(min_length=1, max_length=100)
+    length: Literal["short", "standard", "long"] = "standard"
+    seed: int | None = Field(default=None, ge=1, lt=2**31)
+    folder_id: str | None = None
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+
+
 class SwapQuestionRequest(BaseModel):
     """P8d: replace one question of a paper (another like this / another topic / my own), or
     (EXA-33) put the owner's bank question ``bank_id`` in its place (mode ``bank``)."""

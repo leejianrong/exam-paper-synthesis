@@ -315,6 +315,11 @@ field of a question: text and figures before the next `count` questions, with a 
 from their numbers. The questions it covers are ordinary canonical objects (or free-form blocks);
 nothing in the canonical schema changes. See `docs/planning/editor/SHARED-STEM-SHAPING.md`.
 
+A topic worksheet (document schema 1.19.0, EXA-226) is a document whose `settings.worksheet`
+is `{level, topic}`: swap and regenerate keep to that topic, and the student sheet's header
+prints a score box instead of the total. Its questions are ordinary canonical objects. See
+`docs/planning/editor/WORKSHEETS-SHAPING.md`.
+
 ---
 
 ## Example 1 — generated, multi-part, with a bar-model aid

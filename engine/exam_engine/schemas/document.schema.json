@@ -30,7 +30,16 @@
           }
         },
         "time_min": { "type": ["integer", "null"], "minimum": 1, "maximum": 600, "description": "Paper time in minutes (1.6.0); printed in the paper header." },
-        "number_from": { "type": ["integer", "null"], "minimum": 1, "maximum": 999, "description": "The first question's number (1.12.0, EXA-134); null or absent = 1. Paper 1 Booklet B continues Booklet A's numbering (16 onwards)." }
+        "number_from": { "type": ["integer", "null"], "minimum": 1, "maximum": 999, "description": "The first question's number (1.12.0, EXA-134); null or absent = 1. Paper 1 Booklet B continues Booklet A's numbering (16 onwards)." },
+        "worksheet": {
+          "type": "object", "additionalProperties": false,
+          "required": ["level", "topic"],
+          "description": "1.19.0 (EXA-226): this document is a topic worksheet (exam_engine.worksheet): swap and regenerate keep to its topic and level, and the student sheet's header prints a score box. Absent = a paper.",
+          "properties": {
+            "level": { "enum": ["P5", "P6"] },
+            "topic": { "type": "string", "minLength": 1, "maxLength": 100 }
+          }
+        }
       }
     },
     "doc": {

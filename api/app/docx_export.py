@@ -603,7 +603,8 @@ class _Writer:
         bits = [] if key else ["Name: ____________________"]
         if not key and _time_label(self.doc):
             bits.append(f"Time: {_time_label(self.doc)}")
-        bits.append(f"Total: {marks} marks")
+        score = not key and (self.doc.get("settings") or {}).get("worksheet")  # EXA-226
+        bits.append(f"Score: ______ / {marks}" if score else f"Total: {marks} marks")
         self.para().add_run("    ".join(bits))
 
     def section(self, info: dict) -> None:

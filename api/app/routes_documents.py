@@ -15,7 +15,7 @@ from datetime import UTC, datetime
 from typing import Annotated, Literal
 
 from exam_engine import document as docs
-from exam_engine import paper, paper_swap
+from exam_engine import paper, paper_swap, worksheet
 from exam_engine.errors import BankObjectNotFound
 from exam_engine.render import render_document_html
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -36,6 +36,7 @@ from .docx_export import build_docx
 from .models import (
     CreateDocumentRequest,
     GeneratePaperRequest,
+    GenerateWorksheetRequest,
     MoveDocumentRequest,
     RegeneratePaperRequest,
     SaveDocumentRequest,
@@ -163,13 +164,38 @@ def generate_paper(
     except paper.UnknownPaperTemplate:
         raise HTTPException(status_code=404, detail="unknown paper template") from None
     document = _with_defaults(document, prefs)
+    return _store_generated(store, owner, document, report, req.folder_id)
+
+
+def _store_generated(
+    store: DocumentStore, owner: str, document: dict, report: dict, folder_id: str | None
+) -> dict:
     stamp = datetime.now(UTC).isoformat()
     for node in document["content"]["content"]:
         if node["type"] == "templatedQuestion":
             node["attrs"]["question"]["provenance"]["created_at"] = stamp
     document = _valid_or_422(document)
-    record = _store_new(store, owner, document, docs.total_marks(document), req.folder_id)
+    record = _store_new(store, owner, document, docs.total_marks(document), folder_id)
     return {**with_document_hints(record), "report": report}
+
+
+@router.post("/worksheet", status_code=201)
+def generate_worksheet(
+    req: GenerateWorksheetRequest, owner: Owner, store: Store, settings: Settings
+) -> dict:
+    """EXA-226: a topic worksheet, generated and stored like POST /documents/generate. Its key
+    stays worked solutions (the account's key style is for papers); where marks print follows
+    the account's setting."""
+    seed = req.seed if req.seed is not None else random.randrange(1, _SEED_CEIL)
+    try:
+        document, report = worksheet.generate_worksheet(req.level, req.topic, req.length, seed)
+    except worksheet.UnknownTopic:
+        raise HTTPException(status_code=404, detail="unknown worksheet topic") from None
+    if req.title:
+        document["title"] = req.title
+    prefs = settings.get(owner)
+    document = paper.with_paper_defaults(document, marks_placement=str(prefs["marks_placement"]))
+    return _store_generated(store, owner, document, report, req.folder_id)
 
 
 def _conflict(current: int) -> HTTPException:

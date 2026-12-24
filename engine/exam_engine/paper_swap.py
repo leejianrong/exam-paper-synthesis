@@ -47,6 +47,13 @@ slots with multi-part questions first, one a topic as the generator does (EXA-20
 a topic only when no stand-in fits the slot), then stand-ins. A single-part question in a structured
 slot is flagged ``stand_in``; a multi-part one is not.
 
+A **worksheet** (``settings.worksheet``, EXA-226) has one topic and no slots to fill, so both
+work the worksheet way (:mod:`worksheet`): ``like`` takes any blueprint of the sheet's topic and
+the question's rung (a multi-part question stays multi-part), the same one included, with
+parameters the sheet doesn't have, the blueprint least used in the sheet first; a placeholder
+takes the rung its marks ask for (``paper.min_rung``, else the nearest the topic has).
+``topic`` is refused; ``own`` works as on a paper. ``regenerate_unlocked`` refills the same way.
+
 Pure and deterministic: the API chooses the seed and stamps ``created_at``.
 """
 
@@ -55,7 +62,7 @@ from __future__ import annotations
 import copy
 import random
 
-from . import own_question
+from . import own_question, worksheet
 from .document import (
     GROUP_STEM,
     QUESTION_TYPES,
@@ -66,18 +73,20 @@ from .document import (
 from .paper import (
     KINDS,
     LEVELS,
+    RUNGS,
     TOPIC_CAP,
     Candidate,
     _fits,
     as_slot_question,
     candidates,
+    min_rung,
     paper_levels_of,
     rung_shortfall,
     topic_priority,
     topic_starts,
     uses,
 )
-from .pipeline import generate
+from .pipeline import generate, param_hash
 
 MODES = ("like", "topic", "own")
 _LEVEL_BY_NAME = {"primary 5": "P5", "primary 6": "P6", "p5": "P5", "p6": "P6"}
@@ -333,6 +342,60 @@ def _describe(c: Candidate) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# Worksheets (EXA-226)
+# ---------------------------------------------------------------------------
+
+
+def _worksheet(doc: dict) -> dict | None:
+    return (doc.get("settings") or {}).get("worksheet")
+
+
+def _worksheet_options(node: dict, ws: dict) -> list[Candidate]:
+    """What may take ``node``'s place in the worksheet ``ws``: its rung and kind of the sheet's
+    topic, else (a placeholder, or a question of a rung the topic lacks) the single-part rung
+    nearest the one its marks ask for."""
+    level, topic = ws["level"], ws["topic"]
+    if node["type"] == "templatedQuestion":
+        q = node["attrs"]["question"]
+        multi = len(q["question"]["parts"]) > 1
+        options = worksheet.pool(
+            level, topic, None if multi else q["cognitive"]["difficulty"], multi
+        )
+        if options:
+            return options
+    want = RUNGS.index(min_rung(_marks(node)))
+    for rung in sorted(RUNGS, key=lambda r: abs(RUNGS.index(r) - want)):
+        if options := worksheet.pool(level, topic, rung, False):
+            return options
+    return []
+
+
+def _sheet_params(blocks: list[dict], skip: set[int]) -> tuple[list[str], set[tuple[str, str]]]:
+    """The blueprints of the sheet's generated questions outside ``skip``, and the parameters of
+    all of them (a refilled question takes new numbers too)."""
+    used = [b for i, n in enumerate(blocks) if i not in skip and (b := _blueprint(n))]
+    seen = {(b, param_hash(n["attrs"]["question"])) for n in blocks if (b := _blueprint(n))}
+    return used, seen
+
+
+def _worksheet_fill(
+    blocks: list[dict], i: int, ws: dict, used: list[str], seen: set, rng: random.Random
+) -> Candidate | None:
+    """Put a new worksheet question in ``blocks[i]``; None (unchanged) if nothing fits."""
+    options = _worksheet_options(blocks[i], ws)
+    if not options:
+        return None
+    try:
+        c, obj = worksheet.fresh(options, used, seen, ws["level"], rng)
+    except worksheet.NoNewQuestion:
+        return None
+    used.append(c.code)
+    seen.add((c.code, param_hash(obj)))
+    blocks[i] = _question_block(blocks[i], obj, None)
+    return c
+
+
+# ---------------------------------------------------------------------------
 # Swap
 # ---------------------------------------------------------------------------
 
@@ -375,7 +438,10 @@ def swap_question(
     free-form questions are never swapped."""
     if mode not in MODES:
         raise ValueError(f"mode must be one of {MODES}, not {mode!r}")
-    level = paper_level(doc, level)
+    ws = _worksheet(doc)
+    if ws and mode == "topic":
+        raise SwapNotPossible("A worksheet keeps to its topic: swap in another question like it.")
+    level = ws["level"] if ws else paper_level(doc, level)
     out = copy.deepcopy(doc)
     blocks = out["content"]["content"]
     idx = _target(blocks, block_id)
@@ -391,6 +457,12 @@ def swap_question(
     if mode == "own":
         blocks[idx] = _placeholder_block(node, slot)
         return out, {**report, "placeholder": True}
+    if ws:
+        used, seen = _sheet_params(blocks, {idx})
+        c = _worksheet_fill(blocks, idx, ws, used, seen, rng)
+        if c is None:
+            raise SwapNotPossible("No other question of this kind fits this worksheet.")
+        return out, {**report, **_describe(c), "placeholder": False}
 
     current, topic = _blueprint(node), _topic(node)
     options = paper.options(slot)
@@ -568,7 +640,8 @@ def _refillable(node: dict) -> bool:
 def regenerate_unlocked(doc: dict, level: str | None, seed: int) -> tuple[dict, dict]:
     """Refill every unlocked generated question and empty placeholder (see the module
     docstring). Returns ``(document, report)``; ``doc`` itself is not changed."""
-    level = paper_level(doc, level)
+    ws = _worksheet(doc)
+    level = ws["level"] if ws else paper_level(doc, level)
     out = copy.deepcopy(doc)
     blocks = out["content"]["content"]
     modes = _section_modes(blocks)
@@ -578,10 +651,16 @@ def regenerate_unlocked(doc: dict, level: str | None, seed: int) -> tuple[dict, 
         m for i, n in enumerate(blocks) if n["type"] == GROUP_STEM for m in stem_members(blocks, i)
     }
     targets = [i for i, n in enumerate(blocks) if _refillable(n) and i not in grouped]
-    paper = _Paper(blocks, level, skip=set(targets))
     rng = random.Random(f"regenerate|{level}|{seed}")
     report = {"replaced": 0, "placeholders": 0, "kept": 0}
     report["kept"] = sum(1 for n in blocks if n["type"] in QUESTION_TYPES) - len(targets)
+    if ws:
+        used, seen = _sheet_params(blocks, set(targets))
+        for i in targets:
+            filled = _worksheet_fill(blocks, i, ws, used, seen, rng) is not None
+            report["replaced" if filled else "kept"] += 1  # nothing fits: left as it is
+        return out, report
+    paper = _Paper(blocks, level, skip=set(targets))
 
     # P8c: like generate_paper, structured slots take multi-part questions first, so a later
     # stand-in slot can't use up a multi-part blueprint an earlier slot could have had. The
