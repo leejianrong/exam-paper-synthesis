@@ -187,13 +187,20 @@ def generate_worksheet(
     stays worked solutions (the account's key style is for papers); where marks print follows
     the account's setting."""
     seed = req.seed if req.seed is not None else random.randrange(1, _SEED_CEIL)
+    prefs = settings.get(owner)
+    level = req.level or str(prefs["default_level"]) or "P6"  # as for POST /documents/generate
     try:
-        document, report = worksheet.generate_worksheet(req.level, req.topic, req.length, seed)
+        document, report = worksheet.generate_worksheet(level, req.topic, req.length, seed)
     except worksheet.UnknownTopic:
         raise HTTPException(status_code=404, detail="unknown worksheet topic") from None
+    except worksheet.NoNewQuestion:
+        raise HTTPException(
+            status_code=409,
+            detail="This topic has too few different questions for a sheet that long. "
+            "Try a shorter sheet.",
+        ) from None
     if req.title:
         document["title"] = req.title
-    prefs = settings.get(owner)
     document = paper.with_paper_defaults(document, marks_placement=str(prefs["marks_placement"]))
     return _store_generated(store, owner, document, report, req.folder_id)
 

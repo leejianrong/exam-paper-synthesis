@@ -67,7 +67,7 @@ class GeneratePaperRequest(BaseModel):
 class GenerateWorksheetRequest(BaseModel):
     """EXA-226: a practice sheet on one topic at one level."""
 
-    level: Literal["P5", "P6"]
+    level: Literal["P5", "P6"] | None = None  # None = the account's default level, else P6
     topic: str = Field(min_length=1, max_length=100)
     length: Literal["short", "standard", "long"] = "standard"
     seed: int | None = Field(default=None, ge=1, lt=2**31)

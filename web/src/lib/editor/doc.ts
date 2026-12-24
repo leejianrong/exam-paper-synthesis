@@ -5,7 +5,7 @@ import type { Question } from '../types'
 import { assetUrl } from './assets'
 import type { PaperSettings } from './layout'
 
-export const DOCUMENT_SCHEMA_VERSION = '1.18.0'
+export const DOCUMENT_SCHEMA_VERSION = '1.19.0'
 
 export interface DocNode {
   type: string

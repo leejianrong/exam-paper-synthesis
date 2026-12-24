@@ -50,9 +50,13 @@ slot is flagged ``stand_in``; a multi-part one is not.
 A **worksheet** (``settings.worksheet``, EXA-226) has one topic and no slots to fill, so both
 work the worksheet way (:mod:`worksheet`): ``like`` takes any blueprint of the sheet's topic and
 the question's rung (a multi-part question stays multi-part), the same one included, with
-parameters the sheet doesn't have, the blueprint least used in the sheet first; a placeholder
-takes the rung its marks ask for (``paper.min_rung``, else the nearest the topic has).
-``topic`` is refused; ``own`` works as on a paper. ``regenerate_unlocked`` refills the same way.
+parameters the sheet doesn't have, the blueprint least used in the sheet first. ``own``
+records the position's rung and kind on the placeholder's slot, so filling it again keeps them
+(a hand-added placeholder takes the rung its marks ask for, ``paper.min_rung``; a rung the
+topic lacks, the nearest it has). ``topic`` is refused. ``regenerate_unlocked`` refills the
+same way. A bank question fits a worksheet position when it is on the sheet's topic, at or
+below its level, multi-part exactly where the position is, and not already in the sheet; its
+marks may differ.
 
 Pure and deterministic: the API chooses the seed and stamps ``created_at``.
 """
@@ -312,6 +316,8 @@ def _placeholder_block(node: dict, slot: dict) -> dict:
     attrs = _kept(node)
     attrs["marks"] = slot["marks"]
     attrs["slot"] = {"marks": slot["marks"], "kind": slot["kind"], "placeholder": True}
+    if "rung" in slot:  # a worksheet position (EXA-226)
+        attrs["slot"]["rung"] = slot["rung"]
     return {"type": "freeformQuestion", "attrs": attrs, "content": [{"type": "paragraph"}]}
 
 
@@ -350,20 +356,26 @@ def _worksheet(doc: dict) -> dict | None:
     return (doc.get("settings") or {}).get("worksheet")
 
 
-def _worksheet_options(node: dict, ws: dict) -> list[Candidate]:
-    """What may take ``node``'s place in the worksheet ``ws``: its rung and kind of the sheet's
-    topic, else (a placeholder, or a question of a rung the topic lacks) the single-part rung
-    nearest the one its marks ask for."""
-    level, topic = ws["level"], ws["topic"]
+def _position(node: dict) -> tuple[str, bool]:
+    """A worksheet position's (rung, multi-part): its question's, else the rung and kind ``own``
+    recorded on its placeholder, else (a hand-added placeholder) the rung its marks ask for."""
     if node["type"] == "templatedQuestion":
         q = node["attrs"]["question"]
-        multi = len(q["question"]["parts"]) > 1
-        options = worksheet.pool(
-            level, topic, None if multi else q["cognitive"]["difficulty"], multi
-        )
-        if options:
-            return options
-    want = RUNGS.index(min_rung(_marks(node)))
+        return q["cognitive"]["difficulty"], len(q["question"]["parts"]) > 1
+    slot = node["attrs"].get("slot") or {}
+    if slot.get("rung"):
+        return slot["rung"], slot["kind"] == "structured"
+    return min_rung(_marks(node)), False
+
+
+def _worksheet_options(node: dict, ws: dict) -> list[Candidate]:
+    """What may take ``node``'s place in the worksheet ``ws``: the sheet's topic, the position's
+    kind and rung (:func:`_position`), else the single-part rung nearest it."""
+    level, topic = ws["level"], ws["topic"]
+    rung, multi = _position(node)
+    if multi and (options := worksheet.pool(level, topic, None, True)):
+        return options
+    want = RUNGS.index(rung)
     for rung in sorted(RUNGS, key=lambda r: abs(RUNGS.index(r) - want)):
         if options := worksheet.pool(level, topic, rung, False):
             return options
@@ -451,10 +463,12 @@ def swap_question(
 
     slot = _slot_of(node, _section_modes(blocks)[idx])
     rng = random.Random(f"swap|{block_id}|{mode}|{level}|{seed}")
-    paper = _Paper(blocks, level, skip={idx})
     report: dict = {"block_id": block_id, "mode": mode, "marks": slot["marks"]}
 
     if mode == "own":
+        if ws:  # the placeholder keeps the position's rung and kind for when it is filled again
+            rung, multipart = _position(node)
+            slot = {**slot, "kind": "structured" if multipart else "short", "rung": rung}
         blocks[idx] = _placeholder_block(node, slot)
         return out, {**report, "placeholder": True}
     if ws:
@@ -462,7 +476,9 @@ def swap_question(
         c = _worksheet_fill(blocks, idx, ws, used, seen, rng)
         if c is None:
             raise SwapNotPossible("No other question of this kind fits this worksheet.")
-        return out, {**report, **_describe(c), "placeholder": False}
+        return out, {**report, **_describe(c), "topic": ws["topic"], "placeholder": False}
+
+    paper = _Paper(blocks, level, skip={idx})
 
     current, topic = _blueprint(node), _topic(node)
     options = paper.options(slot)
@@ -526,19 +542,39 @@ def _reviewed(obj: dict) -> bool:
     return bool(obj.get("validation", {}).get("checks", {}).get("human_reviewed"))
 
 
-def _bank_refusal(blocks: list[dict], idx: int, slot: dict, obj: dict, level: str) -> str | None:
-    """Why the bank question ``obj`` can't take the place of ``blocks[idx]`` (None: it can).
-    The paper's rules hold: the slot's marks and kind, nothing above the paper's level (nor a
-    generated question its blueprint keeps out of this level of paper, EXA-217), no
-    question (or blueprint, or two that overlap) twice."""
-    in_paper = {
+def _ids_in(blocks: list[dict]) -> set:
+    """The ids of the questions in ``blocks`` (a teacher's own question: its bank id)."""
+    return {
         n["attrs"]["question"]["id"]
         if n["type"] == "templatedQuestion"
         else n["attrs"].get("bank_id")
         for n in blocks
         if n["type"] in QUESTION_TYPES
     }
-    if obj["id"] in in_paper:
+
+
+def _worksheet_bank_refusal(blocks: list[dict], idx: int, obj: dict, ws: dict) -> str | None:
+    """Why the bank question ``obj`` can't take the place of ``blocks[idx]`` in the worksheet
+    ``ws`` (None: it can). See the module docstring."""
+    if obj["id"] in _ids_in(blocks):
+        return "That question is already in this worksheet."
+    if worksheet.topic_of(obj.get("syllabus", {}).get("topic", "")) != ws["topic"]:
+        return f"This worksheet is on {ws['topic']}."
+    obj_level = obj.get("syllabus", {}).get("level")
+    if obj_level in LEVELS and LEVELS.index(obj_level) > LEVELS.index(ws["level"]):
+        return f"That is a {obj_level} question and this is a {ws['level']} worksheet."
+    multi = _position(blocks[idx])[1]
+    if (len(obj["question"]["parts"]) > 1) != multi:
+        return f"This place needs a {'multi-part' if multi else 'single-part'} question."
+    return None
+
+
+def _bank_refusal(blocks: list[dict], idx: int, slot: dict, obj: dict, level: str) -> str | None:
+    """Why the bank question ``obj`` can't take the place of ``blocks[idx]`` (None: it can).
+    The paper's rules hold: the slot's marks and kind, nothing above the paper's level (nor a
+    generated question its blueprint keeps out of this level of paper, EXA-217), no
+    question (or blueprint, or two that overlap) twice."""
+    if obj["id"] in _ids_in(blocks):
         return "That question is already in this paper."
     code = obj.get("blueprint_code")
     if code and any(_blueprint(n) in uses(code) for i, n in enumerate(blocks) if i != idx):
@@ -567,18 +603,27 @@ def _bank_refusal(blocks: list[dict], idx: int, slot: dict, obj: dict, level: st
     return None
 
 
+def _refusal(
+    blocks: list[dict], idx: int, slot: dict, obj: dict, level: str, ws: dict | None
+) -> str | None:
+    if ws:
+        return _worksheet_bank_refusal(blocks, idx, obj, ws)
+    return _bank_refusal(blocks, idx, slot, obj, level)
+
+
 def bank_options(
     doc: dict, block_id: str, bank: list[dict], level: str | None = None
 ) -> list[dict]:
     """The questions of ``bank`` (the owner's) that could replace ``block_id``, best first:
     the block's topic, then reviewed ones, then in bank order. Raises like ``swap_question``
     when the block can't be swapped at all."""
-    level = paper_level(doc, level)
+    ws = _worksheet(doc)
+    level = ws["level"] if ws else paper_level(doc, level)
     blocks = doc["content"]["content"]
     idx = _target(blocks, block_id)
     slot = _slot_of(blocks[idx], _section_modes(blocks)[idx])
     topic = _topic(blocks[idx])
-    fit = [o for o in bank if _bank_refusal(blocks, idx, slot, o, level) is None]
+    fit = [o for o in bank if _refusal(blocks, idx, slot, o, level, ws) is None]
     return sorted(
         fit, key=lambda o: (o.get("syllabus", {}).get("topic") != topic, not _reviewed(o))
     )
@@ -591,17 +636,19 @@ def swap_from_bank(
     one from the bank (its snapshot, unchanged). The position keeps its slot, layout and key
     setting; a generated one is locked, so regenerating the paper keeps it. Raises
     ``SwapNotPossible`` when ``obj`` doesn't fit (see ``_bank_refusal``)."""
-    level = paper_level(doc, level)
+    ws = _worksheet(doc)
+    level = ws["level"] if ws else paper_level(doc, level)
     out = copy.deepcopy(doc)
     blocks = out["content"]["content"]
     idx = _target(blocks, block_id)
     node = blocks[idx]
     slot = _slot_of(node, _section_modes(blocks)[idx])
-    why = _bank_refusal(blocks, idx, slot, obj, level)
+    why = _refusal(blocks, idx, slot, obj, level, ws)
     if why:
         raise SwapNotPossible(why)
     multipart = len(obj["question"]["parts"]) > 1
-    new_slot = _filled_slot(slot, multipart) if node["attrs"].get("slot") else None
+    # a worksheet has no slots to keep (a placeholder's goes with it)
+    new_slot = _filled_slot(slot, multipart) if node["attrs"].get("slot") and not ws else None
     topic = obj.get("syllabus", {}).get("topic")
     report = {"block_id": block_id, "mode": "bank", "marks": slot["marks"], "bank_id": obj["id"]}
     if obj.get("freeform"):  # the teacher's own question goes back in as they wrote it (EXA-90)
@@ -657,8 +704,11 @@ def regenerate_unlocked(doc: dict, level: str | None, seed: int) -> tuple[dict, 
     if ws:
         used, seen = _sheet_params(blocks, set(targets))
         for i in targets:
-            filled = _worksheet_fill(blocks, i, ws, used, seen, rng) is not None
-            report["replaced" if filled else "kept"] += 1  # nothing fits: left as it is
+            placeholder = blocks[i]["type"] == "freeformQuestion"
+            if _worksheet_fill(blocks, i, ws, used, seen, rng) is not None:
+                report["replaced"] += 1
+            else:  # nothing fits: left as it is
+                report["placeholders" if placeholder else "kept"] += 1
         return out, report
     paper = _Paper(blocks, level, skip=set(targets))
 

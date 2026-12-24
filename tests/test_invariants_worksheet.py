@@ -75,9 +75,18 @@ CASES = [
 
 def test_topics_are_every_topic_the_level_has():
     for level in LEVELS:
-        want = Counter(META[c]["topic"] for c in META if _may_use(c, level))
+        topics = {META[c]["topic"] for c in META if _may_use(c, level)}
+        want = {
+            t: len(
+                set().union(*(_rung_options(level, t, r) for r in RUNG_ORDER))
+                | {c for c, m in META.items() if m["multipart"] and m["topic"] == t}
+                & {c for c in META if _may_use(c, level)}
+            )
+            for t in topics
+        }
         got = {t["topic"]: t["blueprints"] for t in worksheet_topics(level)}
-        assert got == dict(want)
+        assert got == want
+        assert got["Solids"] == 2  # the picture MCQs (and the net) do not count
 
 
 @pytest.mark.parametrize(("level", "topic", "length"), CASES)
@@ -138,6 +147,7 @@ def test_the_student_sheet_has_a_score_box_and_the_key_is_worked():
     doc, report = generate_worksheet("P5", "Ratio", "standard", 7)
     student = render_document_html(doc["title"], doc, mode="student")
     assert f"Score: ______ / {report['marks']}" in student
+    assert "Class: ________" in student and "Date: ____________" in student
     assert "Total:" not in student
     key = render_document_html(doc["title"], doc, mode="key")
     assert "Score:" not in key

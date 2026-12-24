@@ -22,7 +22,7 @@ from .blueprints.registry import get_solver, load_blueprint
 from .errors import ExamSetError, UnknownBlueprint
 from .schema import validate_object
 
-# 1.19.0 (EXA-226): + settings.worksheet ({level, topic}: a topic worksheet, not a paper).
+# 1.19.0 (EXA-226): + settings.worksheet ({level, topic}: a topic worksheet), slot.rung.
 # 1.18.0 (EXA-90): + groupStem blocks (a shared stem for the next `count` questions).
 # 1.17.0 (EXA-90): + freeformQuestion `bank_id` (the bank question it was saved as).
 # 1.16.0 (EXA-159): + key_options.show_marks and key_options.one_mark_working (school key).

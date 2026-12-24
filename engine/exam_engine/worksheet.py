@@ -40,8 +40,9 @@ class NoNewQuestion(RuntimeError):
     """Every blueprint offered has run out of parameters the sheet doesn't have."""
 
 
-def topic_of(c: Candidate) -> str:
-    return _ALIASES.get(c.topic, c.topic)
+def topic_of(topic: str) -> str:
+    """The worksheet topic a blueprint's (or bank question's) syllabus topic belongs to."""
+    return _ALIASES.get(topic, topic)
 
 
 def _usable(level: str) -> list[Candidate]:
@@ -50,13 +51,15 @@ def _usable(level: str) -> list[Candidate]:
 
 
 def worksheet_topics(level: str) -> list[dict]:
-    """The topics a worksheet of ``level`` can take, with how many blueprints each has."""
+    """The topics a worksheet of ``level`` can take, with how many blueprints its sheets draw
+    on (:func:`pool`: a ``choice`` blueprint only counts where its rung has nothing else)."""
     if level not in LEVELS:
         raise ValueError(f"level must be one of {LEVELS}, not {level!r}")
-    counts: dict[str, int] = {}
-    for c in _usable(level):
-        counts[topic_of(c)] = counts.get(topic_of(c), 0) + 1
-    return [{"topic": t, "blueprints": n} for t, n in sorted(counts.items())]
+    out = []
+    for t in sorted({topic_of(c.topic) for c in _usable(level)}):
+        drawn = [*(pool(level, t, r, False) for r in RUNGS), pool(level, t, None, True)]
+        out.append({"topic": t, "blueprints": len({c.code for p in drawn for c in p})})
+    return out
 
 
 def pool(level: str, topic: str, rung: str | None, multipart: bool) -> list[Candidate]:
@@ -65,7 +68,9 @@ def pool(level: str, topic: str, rung: str | None, multipart: bool) -> list[Cand
     found = [
         c
         for c in _usable(level)
-        if topic_of(c) == topic and rung in (None, c.rung) and (c.kind == "multipart") == multipart
+        if topic_of(c.topic) == topic
+        and rung in (None, c.rung)
+        and (c.kind == "multipart") == multipart
     ]
     written = [c for c in found if "choice" not in c.answer_types]
     return written or found

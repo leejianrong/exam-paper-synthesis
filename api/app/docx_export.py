@@ -601,10 +601,12 @@ class _Writer:
     def header(self, marks: int, key: bool = False) -> None:
         self.heading(f"{self.title} — Answer Key" if key else self.title, 1)
         bits = [] if key else ["Name: ____________________"]
+        sheet = not key and (self.doc.get("settings") or {}).get("worksheet")  # EXA-226
+        if sheet:
+            bits += ["Class: ________", "Date: ____________"]
         if not key and _time_label(self.doc):
             bits.append(f"Time: {_time_label(self.doc)}")
-        score = not key and (self.doc.get("settings") or {}).get("worksheet")  # EXA-226
-        bits.append(f"Score: ______ / {marks}" if score else f"Total: {marks} marks")
+        bits.append(f"Score: ______ / {marks}" if sheet else f"Total: {marks} marks")
         self.para().add_run("    ".join(bits))
 
     def section(self, info: dict) -> None:

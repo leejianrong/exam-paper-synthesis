@@ -338,7 +338,8 @@
         "marks": { "type": "integer", "minimum": 1, "maximum": 20 },
         "kind": { "enum": ["mcq", "short", "structured"] },
         "stand_in": { "type": "boolean" },
-        "placeholder": { "type": "boolean" }
+        "placeholder": { "type": "boolean" },
+        "rung": { "enum": ["easy", "medium", "hard"], "description": "1.19.0 (EXA-226), worksheets only: the rung of the question a placeholder replaced, so filling it again keeps the rung (kind structured = multi-part)." }
       }
     },
     "remark": { "type": "string", "maxLength": 2000, "description": "The author's private note on a question (1.3.0). Shown in the inspector only; never rendered into any preview or export." },

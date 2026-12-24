@@ -62,6 +62,24 @@ def test_title_folder_seed_and_marks_placement():
     assert _make(level="P6", topic="Speed", folder_id="nope").status_code == 404
 
 
+def test_the_level_defaults_to_the_accounts_then_p6():
+    assert _make(topic="Speed", length="short").json()["report"]["level"] == "P6"
+    client.put("/settings", json={"default_level": "P5"}, headers=ALICE)
+    assert _make(topic="Ratio", length="short").json()["report"]["level"] == "P5"
+    assert _make(level="P6", topic="Ratio", length="short").json()["report"]["level"] == "P6"
+
+
+def test_a_topic_out_of_new_questions_is_a_409(monkeypatch):
+    from exam_engine import worksheet
+
+    def boom(*_args):
+        raise worksheet.NoNewQuestion("none left")
+
+    monkeypatch.setattr(worksheet, "generate_worksheet", boom)
+    resp = _make(level="P5", topic="Ratio")
+    assert resp.status_code == 409 and "shorter sheet" in resp.json()["detail"]
+
+
 def test_bad_requests(monkeypatch):
     assert _make(level="P5", topic="Speed").status_code == 404  # a P6 topic
     assert _make(level="P4", topic="Ratio").status_code == 422
@@ -97,5 +115,7 @@ def test_the_word_export_has_the_score_box_too():
         )
         return "\n".join(p.text for p in Document(io.BytesIO(data)).paragraphs)
 
-    assert f"Score: ______ / {report['marks']}" in text("student")
-    assert "Score:" not in text("key")
+    student = text("student")
+    assert f"Score: ______ / {report['marks']}" in student
+    assert "Class: ________" in student and "Date: ____________" in student
+    assert "Score:" not in text("key") and "Class:" not in text("key")
