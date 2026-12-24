@@ -1,9 +1,12 @@
 """P8a — the paper templates (engine content), for the template buttons and the generate
-dialog. Public: they are product content, not anyone's data."""
+dialog, and (EXA-226) the worksheet topics. Public: they are product content, not anyone's
+data."""
 
 from __future__ import annotations
 
-from exam_engine import paper
+from typing import Literal
+
+from exam_engine import paper, worksheet
 from fastapi import APIRouter
 
 router = APIRouter()
@@ -32,3 +35,9 @@ def list_paper_templates() -> dict:
         ],
         "levels": list(paper.LEVELS),
     }
+
+
+@router.get("/worksheets/topics")
+def list_worksheet_topics(level: Literal["P5", "P6"]) -> dict:
+    """The topics a worksheet of ``level`` can take, each with its number of blueprints."""
+    return {"level": level, "topics": worksheet.worksheet_topics(level)}

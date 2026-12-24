@@ -1221,6 +1221,23 @@ def _time_field(doc: dict) -> str:
     return f'<span class="field-time">Time: {label}</span>' if label else ""
 
 
+def _worksheet_fields(doc: dict) -> str:
+    """A worksheet's Class and Date fields beside Name (EXA-226); a paper has none."""
+    if not (doc.get("settings") or {}).get("worksheet"):
+        return ""
+    return (
+        '<span class="field-class">Class: ________</span>'
+        '<span class="field-date">Date: ____________</span>'
+    )
+
+
+def _marks_field(doc: dict, marks: int) -> str:
+    """The header's marks: a worksheet's score box (EXA-226), else the paper's total."""
+    if (doc.get("settings") or {}).get("worksheet"):
+        return f'<span class="field-marks field-score">Score: ______ / {marks}</span>'
+    return f'<span class="field-marks">Total: {marks} marks</span>'
+
+
 _BLANK_TEXT = {
     "blank": "This page is intentionally left blank.",
     "rough": "Rough work",
@@ -1736,8 +1753,9 @@ def render_document_html(
             f'<h1 class="sheet-title">{_esc(title)}</h1>'
             '<p class="sheet-meta">'
             '<span class="field-name">Name: ______________</span>'
+            f"{_worksheet_fields(doc)}"
             f"{_time_field(doc)}"
-            f'<span class="field-marks">Total: {marks} marks</span>'
+            f"{_marks_field(doc, marks)}"
             "</p>"
             "</header>"
         )

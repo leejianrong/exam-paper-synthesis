@@ -66,6 +66,8 @@ export interface PaperSettings {
   key_options?: KeyOptions;
   /** The first question's number (EXA-134); Booklet B carries on from Booklet A at 16. */
   number_from?: number | null;
+  /** A topic worksheet (EXA-226, document schema 1.19.0); absent on a paper. */
+  worksheet?: { level: string; topic: string };
 }
 
 /** The paper's first question number (the engine's `number_from`). */
