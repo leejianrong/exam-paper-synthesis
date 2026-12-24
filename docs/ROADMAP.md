@@ -188,6 +188,18 @@ database. The homelab k8s idea stays a possible later move.
 - **done** Privacy notice and terms pages at `/privacy` and `/terms` (EXA-185)
 - **todo** (owner) Provision the droplet, first deploy and smoke test (EXA-184)
 
+## Levels: worksheets, then P3–P4 (in progress)
+
+Owner's order (2026-12-12, restated 2026-12-24): worksheets for P5–P6 first, which nothing
+blocks; P3–P4 papers and worksheets once the owner has real P3–P4 papers (EXA-215). Shaping:
+[`planning/editor/WORKSHEETS-SHAPING.md`](planning/editor/WORKSHEETS-SHAPING.md).
+
+- **todo** W1: `generate_worksheet` (one topic, easy to hard, repeats with new numbers), worksheet swap, API (EXA-226)
+- **todo** W2: Worksheet in the New wizard, editor side panel, e2e (EXA-227)
+- **todo** W3: blueprints for the thin P5–P6 topics (EXA-228)
+- **todo** W4: mixed revision worksheets (EXA-229)
+- **todo** (owner) Find real P3 and P4 papers (EXA-215), then shape P3–P4 (EXA-216)
+
 ## Ongoing: Foundation & CI/CD (in progress)
 
 Cross-cutting engineering foundation. Open PRs #8-10.
