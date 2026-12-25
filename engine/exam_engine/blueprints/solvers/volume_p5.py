@@ -52,7 +52,7 @@ class VolumeCuboidEdgeSolver:
                 "width": rng.randint(3, 20),
                 "height": rng.randint(3, 20),
             }
-            need = 2 if tries < 40 else 1
+            need = 2 if tries < 3 else 1
             if self._ok(params) and each_side(self._slips(params), params[unknown], need):
                 return params
         raise AssertionError("unreachable: the 1-each-side space is wide")
@@ -157,7 +157,7 @@ class VolumeLiquidSolver:
                 "depth": depth,
             }
             litres = Fraction(self._cm3(params), 1000)
-            if self._ok(params) and each_side(self._slips(params), litres, 2 if tries < 40 else 1):
+            if self._ok(params) and each_side(self._slips(params), litres, 2 if tries < 3 else 1):
                 return params
         raise AssertionError("unreachable")
 
@@ -197,7 +197,7 @@ class VolumeLiquidSolver:
                 + "How many litres of water are there in the tank? (1 ℓ = 1000 cm³)",
                 "step1": step1,
                 "expr1": expr1,
-                "step2": f"{cm3} cm³ = {cm3} ÷ 1000 ℓ = {litres} ℓ.",
+                "step2": f"1 ℓ = 1000 cm³, so {cm3} cm³ = ({cm3} ÷ 1000) ℓ = {litres} ℓ.",
                 "expr2": f"{cm3}/1000",
             },
         }
@@ -378,7 +378,8 @@ class VolumePourSolver:
         if params["form"] == "pour":
             a, b, c = params["container"]
             panels = [
-                {"title": "Container A", "figure": tank_spec(a, b, c, c)},
+                # full: drawn closed, not with a water line that repeats its height
+                {"title": "Container A (full of water)", "figure": cuboid_spec(a, b, c)},
                 {"title": "Tank B", "figure": after},
             ]
         else:

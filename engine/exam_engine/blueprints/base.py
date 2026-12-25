@@ -55,8 +55,8 @@ class Solver(Protocol):
     #   re-solving and refuses the edit with that sentence; `validate` should check it too.
     # Optional: mcq_whole = True  (EXA-148) every option is a whole number, even in a unit that
     #   allows 1 dp (rental for whole hours: never "3.5 h").
-    # Optional: mcq_three_places = True  (EXA-228) a decimal answer's options may have 3 places,
-    #   not 2 (3 kg 45 g = 3.045 kg, and its slip 0.045 kg, the kg left out).
+    # Optional: mcq_three_places = True  (EXA-228) a decimal answer with 3 places gets options of
+    #   up to 3 places, not 2 (3 kg 45 g = 3.045 kg, and its slip 0.045 kg, the kg left out).
     # Optional: mcq_max = 100  (EXA-198) no option above this value (a percentage of a whole:
     #   a pupil rules out "152%" at once).
     # Optional: mcq_slips_per_part = True  (EXA-197) an answer in terms of a letter: each of the
@@ -123,14 +123,14 @@ def spread_sides(
 
     @functools.wraps(hook)
     def wrapped(self: Any, params: dict, solution: dict) -> list[Slip]:
-        from ..mcq import _value, hook_value_prints  # mcq imports the registry, which imports us
+        from ..mcq import _value, hook_value_prints, option_places  # mcq imports the registry
 
         slips = hook(self, params, solution)
         a = solution.get("answer")
         if not a:  # called before solving (a sampler counting its slips)
             return slips
         answer = _value(a)  # a compound answer (EXA-198): its total in the smaller unit
-        places = 3 if getattr(self, "mcq_three_places", False) else 2
+        places = option_places(getattr(self, "mcq_three_places", False), answer)
         return spread(slips, answer, params, lambda v: hook_value_prints(v, a, places))
 
     return wrapped

@@ -180,7 +180,8 @@ def test_the_same_water_stands_at_the_answer_in_the_tank(seed):
 
         first = _drawn(panels[0]["figure"])
         assert [_cm(first["labels"][k]) for k in ("length", "width", "height")] == [a, b, c]
-        assert math.isclose(first["water"], first["height"], abs_tol=0.01)  # full
+        assert panels[0]["title"] == "Container A (full of water)"
+        assert panels[0]["figure"]["kind"] == "cuboid"  # full: no water line to label twice
     else:
         tl, tw, th, before, litres = (int(x) for x in add.groups())
 

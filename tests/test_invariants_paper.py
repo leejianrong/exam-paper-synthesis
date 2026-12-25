@@ -286,16 +286,19 @@ def test_generated_papers_keep_every_rule(code, level):
                             assert _marks(n) >= 2, where
                 assert [_marks(n) for n in nodes] == sorted(_marks(n) for n in nodes), where
                 # one multi-part question a topic (EXA-200: a second of a topic gives way to a
-                # stand-in; today's fit in any Section B). P5 takes all but one of the topics it
-                # has them for (EXA-228: with its 3-mark stand-ins one gives way so no stand-in is
-                # under 3 marks, EXA-217's order); P6 at least 9 of its 10 (EXA-217: a floor, so a
-                # 5-mark one can come in)
+                # stand-in; today's fit in any Section B). P5 takes every topic it has them for, or
+                # all but one when that buys a section with no stand-in under 3 marks (EXA-228,
+                # EXA-217's order); P6 at least 9 of its 10 (EXA-217: a floor, so a 5-mark one can
+                # come in)
                 mp_topics = [META[c]["topic"] for c in multipart]
                 assert len(mp_topics) == len(set(mp_topics)), (where, multipart)
                 all_topics = {META[c]["topic"] for c in MULTIPART[level]}
                 if level == "P5":
                     assert set(mp_topics) <= all_topics, where
                     assert len(mp_topics) >= len(all_topics) - 1, (where, multipart)
+                    if len(mp_topics) < len(all_topics):
+                        stand_ins = [_marks(n) for n in nodes if n["attrs"]["slot"].get("stand_in")]
+                        assert min(stand_ins) >= 3, (where, stand_ins)
                 else:
                     assert set(mp_topics) <= all_topics and len(mp_topics) >= 9, (where, multipart)
                 rep = next(s for s in report["sections"] if s["title"] == sec["title"])
@@ -652,6 +655,18 @@ def test_what_todays_content_fills():
     assert fill("p2", "P5") == (19, 0)
     _, r = generate_paper("p2", "P5", 1)
     assert [(s["multipart"], s["stand_ins"]) for s in r["sections"]] == [(0, 0), (5, 9)]
+
+
+@pytest.mark.parametrize("seed", [51, 72, 193])
+def test_a_multipart_question_gives_way_only_for_a_full_three_mark_section(seed):
+    """EXA-228: on these seeds the 3-mark stand-ins counted when the multi-part questions were
+    chosen are not all there when Section B is filled (Section A or the topic cap took some), so
+    the paper falls back to the choice with a multi-part question of every topic."""
+    _, report = generate_paper("p2", "P5", seed)
+    section_b = report["sections"][1]
+    topics = {META[c]["topic"] for c in section_b["blueprints"] if META[c]["parts"] > 1}
+    assert topics == {META[c]["topic"] for c in MULTIPART["P5"]}, seed
+    assert section_b["filled"] == 14 and section_b["placeholders"] == 0, seed
 
 
 def test_a_shortfall_the_content_cannot_fill_becomes_placeholders(monkeypatch):

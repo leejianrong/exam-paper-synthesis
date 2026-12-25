@@ -142,7 +142,11 @@ def _dist(line: tuple[float, float, float, float], box) -> float:
     return _seg_box_distance(line[:2], line[2:], box)
 
 
-@pytest.mark.parametrize("code", [c for c in DRAWING if c.startswith("geometry_area")])
+@pytest.mark.parametrize(
+    "code",
+    [c for c in DRAWING if c.startswith("geometry_area")]
+    + ["triangle_area", "shaded_area", "rectangle_missing_side"],  # EXA-228
+)
 def test_a_side_length_sits_beside_its_own_side(code):
     """A side's length is nearest a line running the same way as that side, so it
     cannot be read as another side's length (a narrow triangle's height label

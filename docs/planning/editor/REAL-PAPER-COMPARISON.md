@@ -288,8 +288,8 @@ single blueprint at the medium rung a 2-mark slot asks for.
 Since EXA-228 P5 Volume, Area & Perimeter and Measurement have eight more blueprints, none
 on a ladder: `volume_cuboid_edge`, `volume_liquid`, `volume_pour`, `triangle_area`,
 `shaded_area`, `rectangle_missing_side`, `measurement_compound`, `measurement_to_decimal`.
-Exam sets, seeds 0–59, before → after: P5 distance from the targets 4.17 → 3.20 (Volume 2.03 →
-2.32 against 2.27, Area & Perimeter 2.00 → 2.33 against 2.27, Measurement 3.37 → 3.33 against
+Exam sets, seeds 0–59, before → after: P5 distance from the targets 4.17 → 3.18 (Volume 2.03 →
+2.30 against 2.27, Area & Perimeter 2.00 → 2.33 against 2.27, Measurement 3.37 → 3.33 against
 3.18), repeats 7.9 → 6.4; P6 distance 3.12 → 2.67, repeats 4.4 → 3.4.
 
 ## 3. Question style

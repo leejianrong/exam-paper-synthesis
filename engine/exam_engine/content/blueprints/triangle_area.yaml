@@ -22,9 +22,9 @@ parameter_schema:                       # ADR-0014: sampled params validate agai
   required: [shape, base, height, offset, lengths]
   properties:
     shape: { type: string, enum: [right, acute, obtuse] }
-    base: { type: integer, minimum: 3, maximum: 20 }
-    height: { type: integer, minimum: 3, maximum: 16 }
-    offset: { type: integer, minimum: 0, maximum: 16 }
+    base: { type: integer, minimum: 3, maximum: 24 }
+    height: { type: integer, minimum: 3, maximum: 20 }
+    offset: { type: integer, minimum: 0, maximum: 24 }
     lengths:                            # labelled-length contract map (see check docstring)
       type: object
       additionalProperties:

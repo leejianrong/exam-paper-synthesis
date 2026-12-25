@@ -354,6 +354,12 @@ def pi_grid_sides(obj: dict) -> tuple[list[tuple[Fraction, str]], list[tuple[Fra
     )
 
 
+def option_places(three: bool, answer: Fraction) -> int:
+    """Decimal places an option may have: 2, or 3 when the solver sets ``mcq_three_places``
+    and the answer itself has 3 (3.045 kg; never 1.13 m, whose options keep 2, EXA-228)."""
+    return 3 if three and (answer * 100).denominator != 1 else 2
+
+
 def hook_value_prints(v: Fraction, answer_obj: dict, places: int = 2) -> bool:
     """Whether :func:`distractor_candidates` keeps a solver hook's value ``v`` for this answer:
     plausible, and (unless a fraction) within 20 times of it. ``blueprints.base.spread`` uses
@@ -388,7 +394,7 @@ def distractor_candidates(obj: dict) -> list[tuple[Fraction, str]]:
     whole_only = _solver_flag(obj, "mcq_whole", False)
     most = _solver_max(obj)
     printed = _printed_values(obj)
-    places = 3 if _solver_flag(obj, "mcq_three_places", False) else 2
+    places = option_places(_solver_flag(obj, "mcq_three_places", False), answer)
     out: list[tuple[Fraction, str]] = []
 
     def add(v: Fraction | None, why: str, *, vouched: bool = False) -> None:

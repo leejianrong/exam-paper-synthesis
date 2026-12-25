@@ -105,10 +105,12 @@ def test_triangle_area_is_the_drawn_triangles_area(seed):
     rest = _check_lengths(text, pts)
     assert rest.endswith("Find the area of triangle ABC."), text
     rest = rest[: -len("Find the area of triangle ABC.")]
-    if "∠ABC = 90°" in rest:
-        assert _right(pts, "A", "B", "C")
-        assert _only_joins(rest.replace("In triangle ABC, ∠ABC = 90°", "")), rest
-        height, slant = labels["AB"], labels["AC"]
+    if m := re.match(r"In triangle ABC, ∠A(B|C)(C|B) = 90°", rest):
+        at, far = m[1], m[2]
+        assert {at, far} == {"B", "C"}
+        assert _right(pts, "A", at, far)
+        assert _only_joins(rest[m.end() :]), rest
+        height, slant = labels["A" + at], labels["A" + far]
     else:
         acute = "D is a point on BC and AD is perpendicular to BC" in rest
         fact = (
@@ -192,6 +194,31 @@ def test_missing_side_is_measured_off_the_figure(seed):
             _rectangle(pts, "ABCD") and abs(_shoelace([pts[p] for p in "ABCD"]) - int(m[1])) < TOL
         )
         assert abs(_dist(pts, "A", "B") - _dist(pts, "B", "C")) < TOL
+        assert abs(_perimeter(pts, "ABCD") - ans) < TOL
+    elif m := re.fullmatch(
+        r"Rectangle ABCD is made up of (two|three|four) identical squares\. The area of each "
+        r"square is (\d+) cm²\. Find the perimeter of ABCD\.",
+        text,
+    ):
+        k = {"two": 2, "three": 3, "four": 4}[m[1]]
+        assert _rectangle(pts, "ABCD")
+        # the dividing lines cut ABCD into k squares, each of the stated area
+        xs = sorted({pts["A"][0], pts["B"][0]} | {p[0] for n, p in pts.items() if n[0] == "T"})
+        assert len(xs) == k + 1
+        side = _dist(pts, "B", "C")
+        assert all(abs((x2 - x1) - side) < TOL for x1, x2 in zip(xs, xs[1:], strict=False))
+        assert abs(side * side - int(m[2])) < TOL
+        assert abs(_perimeter(pts, "ABCD") - ans) < TOL
+    elif m := re.fullmatch(
+        r"PQRS is a square of side (\d+) cm\. Rectangle ABCD has the same area as the square, "
+        r"and AB = (\d+) cm\. Find the perimeter of ABCD\.",
+        text,
+    ):
+        assert _rectangle(pts, "PQRS") and _rectangle(pts, "ABCD")
+        _check_lengths(text, pts)
+        assert {round(_dist(pts, *s), 9) for s in ("PQ", "QR", "RS", "SP")} == {int(m[1])}
+        area = _shoelace([pts[p] for p in "PQRS"])
+        assert abs(_shoelace([pts[p] for p in "ABCD"]) - area) < TOL
         assert abs(_perimeter(pts, "ABCD") - ans) < TOL
     elif m := re.fullmatch(
         r"PQRS is a square of side (\d+) cm\. Rectangle ABCD has the same perimeter as the "

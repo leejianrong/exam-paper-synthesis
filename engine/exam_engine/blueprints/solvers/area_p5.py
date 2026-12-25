@@ -80,28 +80,40 @@ TRIPLES = [
     (12, 16, 20),
     (16, 12, 20),
 ]
+# (base, height, slant) of a right-angled triangle: its two shorter sides and the longest
+RIGHT_LEGS = [(o, h, s) for o, h, s in TRIPLES if o <= 16] + [
+    (20, 15, 25),
+    (15, 20, 25),
+    (24, 7, 25),
+    (24, 10, 26),
+    (24, 18, 30),
+    (21, 20, 29),
+]
 SHAPES = ("right", "acute", "obtuse")
 
 
 def _triangle(shape: str, base: int, height: int, offset: int) -> dict:
-    """Base BC along the bottom, apex A above it (figure y grows downwards)."""
+    """Base BC along the bottom, apex A above it (figure y grows downwards). A right-angled
+    triangle has its right angle at B (``offset`` 0) or at C (``offset`` = ``base``)."""
     slant = isqrt(offset * offset + height * height)
     ans = base * height // 2
-    if shape == "right":  # the height is the side AB; the slanted side is AC
+    if shape == "right":  # the height is the side from A down to the right angle
         slant = isqrt(base * base + height * height)
-        points = [_pt("A", 0, -height), _pt("B", 0, 0), _pt("C", base, 0)]
+        at, far = ("B", "C") if offset == 0 else ("C", "B")
+        points = [_pt("A", offset, -height), _pt("B", 0, 0), _pt("C", base, 0)]
         segments = [
-            _seg("A", "B", f"{height} cm"),
+            _seg("A", at, f"{height} cm"),
             _seg("B", "C", f"{base} cm"),
-            _seg("C", "A", f"{slant} cm"),
+            _seg(far, "A", f"{slant} cm"),
         ]
-        angles = [{"at": "B", "from": "C", "to": "A", "right": True}]
-        lengths = {"A-B": height, "B-C": base, "C-A": slant}
+        angles = [{"at": at, "from": far, "to": "A", "right": True}]
+        lengths = {f"A-{at}": height, "B-C": base, f"{far}-A": slant}
+        angle = "ABC" if at == "B" else "ACB"
         text = (
-            f"In triangle ABC, ∠ABC = 90°. AB = {height} cm, BC = {base} cm and "
-            f"AC = {slant} cm. Find the area of triangle ABC."
+            f"In triangle ABC, ∠{angle} = 90°. A{at} = {height} cm, BC = {base} cm and "
+            f"A{far} = {slant} cm. Find the area of triangle ABC."
         )
-        steps = ["AB is perpendicular to BC, so AB is the height on the base BC."]
+        steps = [f"A{at} is perpendicular to BC, so A{at} is the height on the base BC."]
     else:
         x = offset if shape == "acute" else -offset
         points = [_pt("A", x, -height), _pt("B", 0, 0), _pt("C", base, 0), _pt("D", x, 0)]
@@ -156,14 +168,15 @@ class TriangleAreaSolver:
         for tries in range(10_000):
             offset, height, slant = rng.choice(TRIPLES)
             if shape == "right":
-                base, offset = offset, 0
+                base, height, slant = rng.choice(RIGHT_LEGS)
+                offset = rng.choice((0, base))
             elif shape == "acute":
                 base = rng.randint(offset + 2, 20)
             else:
-                base = rng.randint(4, 16)
+                base = rng.randint(4, 12)
             params = {"shape": shape, "base": base, "height": height, "offset": offset}
             if self._ok(params) and each_side(
-                self._slips(params), base * height // 2, 2 if tries < 40 else 1
+                self._slips(params), base * height // 2, 2 if tries < 3 else 1
             ):
                 params["lengths"] = _triangle(shape, base, height, offset)["lengths"]
                 return params
@@ -172,12 +185,15 @@ class TriangleAreaSolver:
     @staticmethod
     def _ok(params: dict) -> bool:
         shape, b, h, o = (params[k] for k in ("shape", "base", "height", "offset"))
-        triple = (b, h) if shape == "right" else (o, h)
-        if not any(t[:2] == triple for t in TRIPLES) or b * h % 2:
+        if shape == "right":
+            return any(t[:2] == (b, h) for t in RIGHT_LEGS) and o in (0, b)
+        if not any(t[:2] == (o, h) for t in TRIPLES) or b * h % 2:
+            return False
+        if b >= 4 * h:  # too flat to label each side beside itself (test_figure_labels)
             return False
         if shape == "acute":
             return 1 <= o <= b - 2 and b <= 20
-        return o == 0 if shape == "right" else 4 <= b <= 16
+        return 4 <= b <= 12  # a longer base makes AB and AC too close to label AB inside
 
     def _built(self, params: dict) -> dict:
         return _triangle(params["shape"], params["base"], params["height"], params["offset"])
@@ -188,7 +204,9 @@ class TriangleAreaSolver:
     def _slips(self, params: dict) -> list[Slip]:
         b, h = params["base"], params["height"]
         s = _triangle(params["shape"], b, h, params["offset"])["slant"]
-        side = "AC" if params["shape"] == "right" else "AB"
+        side = "AB"
+        if params["shape"] == "right":
+            side = "AC" if params["offset"] == 0 else "AB"
         out: list[Slip] = [
             (b * h, "forgot to halve"),
             (Fraction(b * s, 2), f"used {side} as the height"),
@@ -312,7 +330,7 @@ class ShadedAreaSolver:
                 "y": rng.randint(2, h - 3),
             }
             if self._ok(params) and each_side(
-                self._slips(params), self._built(params)["answer"], 2 if tries < 40 else 1
+                self._slips(params), self._built(params)["answer"], 2 if tries < 3 else 1
             ):
                 params["lengths"] = self._built(params)["lengths"]
                 return params
@@ -390,10 +408,12 @@ SIDE_TEMPLATES = ("perimeter_side", "square_area", "same_perimeter", "same_area"
 # rectangles (a by b) with the area of a whole-number square: 9 by 4, 18 by 8, ...
 SAME_AREA = [
     (a, s * s // a)
-    for s in range(4, 16)
-    for a in range(s + 1, 31)
-    if s * s % a == 0 and s * s // a >= 2
+    for s in range(4, 21)
+    for a in range(s + 1, 41)
+    if s * s % a == 0 and s * s // a >= 2 and a <= 10 * (s * s // a)  # not too thin to label
 ]
+ASKS = ("square", "rectangle")  # same_area: the square's perimeter, or the rectangle's
+GAP = 8  # cm between the two shapes of a figure, room for their labels
 
 
 def _rect_points(names: str, x0: float, w: int, h: int) -> list[dict]:
@@ -411,10 +431,12 @@ def _square_segments(names: str, label: str | None = None) -> list[dict]:
     ]
 
 
-def _missing(template: str, a: int, b: int) -> dict:
-    """``perimeter_side``: rectangle AB = a, BC = b. ``square_area``: square side a.
-    ``same_perimeter``: square side a, rectangle AB = b. ``same_area``: rectangle a by b,
-    square side √(ab)."""
+def _missing(template: str, a: int, b: int, ask: str = "square") -> dict:
+    """``perimeter_side``: rectangle AB = a, BC = b. ``square_area``: b identical squares of
+    side a in a row (one square when b is 1).
+    ``same_perimeter``: square side a, rectangle AB = b. ``same_area``: rectangle a by b and
+    a square of the same area; ``ask`` "square" gives the rectangle and asks the square's
+    perimeter, "rectangle" gives the square and AB and asks the rectangle's perimeter."""
     right = [{"at": "A", "from": "B", "to": "D", "right": True}]
     if template == "perimeter_side":
         per = 2 * (a + b)
@@ -427,7 +449,7 @@ def _missing(template: str, a: int, b: int) -> dict:
             (f"AB + BC = {per} cm ÷ 2 = {per // 2} cm.", f"{per}/2"),
             (f"BC = {per // 2} cm − {a} cm = {b} cm.", f"{per // 2}-{a}"),
         ]
-    elif template == "square_area":
+    elif template == "square_area" and b == 1:
         points = _rect_points("ABCD", 0, a, a)
         segments = _square_segments("ABCD")
         lengths = {}
@@ -437,10 +459,28 @@ def _missing(template: str, a: int, b: int) -> dict:
             (f"{a} × {a} = {a * a}, so each side of the square is {a} cm.", f"{a * a}/{a}"),
             (f"Perimeter = 4 × {a} cm = {ans} cm.", f"4*{a}"),
         ]
+    elif template == "square_area":  # b squares in a row make rectangle ABCD
+        points = _rect_points("ABCD", 0, a * b, a)
+        segments = [_seg("A", "B"), _seg("B", "C"), _seg("C", "D"), _seg("D", "A")]
+        for i in range(1, b):  # the lines between the squares, top to bottom
+            points += [_pt(f"T{i}", a * i, 0), _pt(f"U{i}", a * i, a)]
+            segments.append(_seg(f"T{i}", f"U{i}"))
+        lengths = {}
+        word = {2: "two", 3: "three", 4: "four"}[b]
+        text = (
+            f"Rectangle ABCD is made up of {word} identical squares. The area of each square "
+            f"is {a * a} cm². Find the perimeter of ABCD."
+        )
+        ans = 2 * (a * b + a)
+        steps = [
+            (f"{a} × {a} = {a * a}, so each side of a square is {a} cm.", f"{a * a}/{a}"),
+            (f"AB = {b} × {a} cm = {a * b} cm and BC = {a} cm.", f"{b}*{a}"),
+            (f"Perimeter of ABCD = 2 × ({a * b} cm + {a} cm) = {ans} cm.", f"2*({a * b}+{a})"),
+        ]
     elif template == "same_perimeter":
         per = 4 * a
         bc = per // 2 - b
-        points = _rect_points("PQRS", 0, a, a) + _rect_points("ABCD", a + 6, b, bc)
+        points = _rect_points("PQRS", 0, a, a) + _rect_points("ABCD", a + GAP, b, bc)
         segments = _square_segments("PQRS", f"{a} cm")
         segments += [_seg("A", "B", f"{b} cm"), _seg("B", "C", "?"), _seg("C", "D"), _seg("D", "A")]
         right = [{"at": "P", "from": "Q", "to": "S", "right": True}, *right]
@@ -454,9 +494,27 @@ def _missing(template: str, a: int, b: int) -> dict:
             (f"Perimeter of the square = 4 × {a} cm = {per} cm.", f"4*{a}"),
             (f"BC = {per} cm ÷ 2 − {b} cm = {bc} cm.", f"{per}/2-{b}"),
         ]
+    elif ask == "rectangle":
+        s = isqrt(a * b)
+        per = 2 * (a + b)
+        points = _rect_points("PQRS", 0, s, s) + _rect_points("ABCD", s + GAP, a, b)
+        segments = _square_segments("PQRS", f"{s} cm")
+        segments += [_seg("A", "B", f"{a} cm"), _seg("B", "C"), _seg("C", "D"), _seg("D", "A")]
+        right = [{"at": "P", "from": "Q", "to": "S", "right": True}, *right]
+        lengths = {"P-Q": s, "A-B": a}
+        text = (
+            f"PQRS is a square of side {s} cm. Rectangle ABCD has the same area as the square, "
+            f"and AB = {a} cm. Find the perimeter of ABCD."
+        )
+        ans = per
+        steps = [
+            (f"Area of the square = {s} cm × {s} cm = {s * s} cm².", f"{s}*{s}"),
+            (f"BC = {s * s} cm² ÷ {a} cm = {b} cm.", f"{s * s}/{a}"),
+            (f"Perimeter of ABCD = 2 × ({a} cm + {b} cm) = {per} cm.", f"2*({a}+{b})"),
+        ]
     else:
         s = isqrt(a * b)
-        points = _rect_points("ABCD", 0, a, b) + _rect_points("PQRS", a + 6, s, s)
+        points = _rect_points("ABCD", 0, a, b) + _rect_points("PQRS", a + GAP, s, s)
         segments = [
             _seg("A", "B", f"{a} cm"),
             _seg("B", "C", f"{b} cm"),
@@ -492,8 +550,9 @@ def _missing(template: str, a: int, b: int) -> dict:
 
 
 class RectangleMissingSideSolver:
-    """``template`` — see :func:`_missing`; ``a``, ``b`` — its two numbers (``b`` 0 for
-    ``square_area``); ``lengths`` — the labelled-length contract map."""
+    """``template`` — see :func:`_missing`; ``a``, ``b`` — its two numbers; ``ask`` — for
+    ``same_area`` only, whose perimeter is asked; ``lengths`` — the labelled-length contract
+    map."""
 
     def sample(self, schema: dict, rng: random.Random) -> dict:
         template = rng.choice(SIDE_TEMPLATES)
@@ -501,17 +560,20 @@ class RectangleMissingSideSolver:
             if template == "perimeter_side":
                 a, b = rng.randint(4, 20), rng.randint(4, 20)
             elif template == "square_area":
-                a, b = rng.randint(4, 15), 0
+                a, b = rng.randint(3, 15), rng.choice((1, 2, 3, 4))
             elif template == "same_perimeter":
                 a = rng.randint(6, 15)
                 b = rng.randint(3, a - 2)
             else:
                 a, b = rng.choice(SAME_AREA)
-            params = {"template": template, "a": a, "b": b}
+            params: dict = {"template": template, "a": a, "b": b}
+            if template == "same_area":
+                params["ask"] = rng.choice(ASKS)
+            built = self._built(params)
             if self._ok(params) and each_side(
-                self._slips(params), _missing(template, a, b)["answer"], 2 if tries < 40 else 1
+                self._slips(params), built["answer"], 2 if tries < 3 else 1
             ):
-                params["lengths"] = _missing(template, a, b)["lengths"]
+                params["lengths"] = built["lengths"]
                 return params
         raise AssertionError("unreachable: the 1-each-side space is wide")
 
@@ -521,15 +583,16 @@ class RectangleMissingSideSolver:
         if t == "perimeter_side":
             return 4 <= a <= 20 and 4 <= b <= 20 and abs(a - b) >= 2
         if t == "square_area":
-            return 4 <= a <= 15 and b == 0
+            return 3 <= a <= 15 and 1 <= b <= 4 and (b > 1 or a >= 4)
         if t == "same_perimeter":
             return 6 <= a <= 15 and 3 <= b <= a - 2
         s = isqrt(a * b)
-        return s * s == a * b and 2 <= b < s < a <= 30
+        ask_ok = params.get("ask", "square") in ASKS
+        return ask_ok and s * s == a * b and 2 <= b < s < a <= min(40, 10 * b)
 
     @staticmethod
     def _built(params: dict) -> dict:
-        return _missing(params["template"], params["a"], params["b"])
+        return _missing(params["template"], params["a"], params["b"], params.get("ask", "square"))
 
     def solve(self, params: dict) -> dict:
         return _solution(self._built(params), LEN_UNIT)
@@ -544,6 +607,16 @@ class RectangleMissingSideSolver:
                 (per - 2 * a, "took away both lengths but did not halve"),
                 (Fraction(per, 4), "took the rectangle to be a square"),
                 (a, "gave AB"),
+            ]
+        elif t == "square_area" and b > 1:
+            per = 2 * (a * b + a)
+            out = [
+                (4 * a * b, "added the perimeters of the squares"),
+                (a * b + a, "added the length and the width only"),
+                (per + a * (b - 1), "counted the lines between the squares too"),
+                (4 * a, "gave the perimeter of one square"),
+                (b * a * a, "gave the area of ABCD"),
+                (2 * (a * a * b + a), f"took AB as {b} × {a * a} cm"),
             ]
         elif t == "square_area":
             out = [
@@ -560,6 +633,16 @@ class RectangleMissingSideSolver:
                 (2 * a, "gave half the square's perimeter"),
                 (a, "gave the side of the square"),
                 (b, "gave AB"),
+            ]
+        elif params.get("ask") == "rectangle":
+            s = isqrt(a * b)
+            out = [
+                (a + b, "added the length and the width only"),
+                (4 * s, "gave the perimeter of the square"),
+                (b, "gave BC"),
+                (2 * a + b, "added only three sides"),
+                (4 * a, "took ABCD to be a square of side AB"),
+                (s * s, "gave the area"),
             ]
         else:
             s = isqrt(a * b)
@@ -583,9 +666,13 @@ class RectangleMissingSideSolver:
         got = solution["answer"]["value"]
         verified = {
             "perimeter_side": 2 * (a + got) == 2 * (a + b),
-            "square_area": (got % 4 == 0) and (got // 4) ** 2 == a * a,
+            "square_area": got % (2 * (b + 1)) == 0 and (got // (2 * (b + 1))) ** 2 == a * a,
             "same_perimeter": 2 * (b + got) == 4 * a,
-            "same_area": got % 4 == 0 and (got // 4) ** 2 == a * b,
+            "same_area": (
+                got % 2 == 0 and (got // 2 - a) * a == a * b
+                if params.get("ask") == "rectangle"
+                else got % 4 == 0 and (got // 4) ** 2 == a * b
+            ),
         }[t]
         checks = {
             "params_in_range": self._ok(params),

@@ -59,8 +59,8 @@ CASES = {
     "measurement_to_decimal": ("Measurement", "easy", 1, {"decimal"}, None, "pair"),
 }
 OVERLAPS = {
-    "volume_liquid": {"volume_medium"},
-    "volume_pour": {"tap_tank_structured", "volume_hard"},
+    "volume_liquid": {"volume_medium", "volume_structured"},
+    "volume_pour": {"tap_tank_structured", "volume_hard", "volume_structured"},
     "triangle_area": {"geometry_area_easy"},
     "rectangle_missing_side": {"geometry_area_perimeter"},
     "measurement_compound": {"measure_left_mixed"},

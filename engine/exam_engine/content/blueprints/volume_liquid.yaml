@@ -1,9 +1,9 @@
 code: volume_liquid
 # EXA-228 (W3b): the litres of water in a rectangular tank filled to a height, or a fraction of
 # it full; on no ladder. volume_medium asks the litres still needed to fill such a tank, the
-# same problem from the other side, so a paper never has both (read both ways by
-# paper.overlapping).
-overlaps: [volume_medium]
+# same problem from the other side, and volume_structured's part (a) asks these litres, so a
+# paper never has two of them (read both ways by paper.overlapping).
+overlaps: [volume_medium, volume_structured]
 syllabus:
   level: P5
   strand: "Measurement"

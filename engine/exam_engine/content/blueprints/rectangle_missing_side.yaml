@@ -1,7 +1,8 @@
 code: rectangle_missing_side
 # EXA-228 (W3b): a missing side, on no ladder: a rectangle's breadth from its perimeter and
-# length; a square's perimeter from its area; a rectangle's breadth when its perimeter equals a
-# square's; the perimeter of a square whose area equals a rectangle's. Drawn to scale, an asked
+# length; a square's perimeter from its area (or a rectangle of 2-4 such squares in a row); a
+# rectangle's breadth when its perimeter equals a square's; the perimeter of a square whose area
+# equals a rectangle's, or of a rectangle whose area equals a square's. Drawn to scale, an asked
 # side printed "?". geometry_area_perimeter goes from a rectangle's perimeter to its area (or a
 # square's perimeter to its area), finding the missing side on the way, so a paper never has
 # both (read both ways by paper.overlapping).
@@ -23,8 +24,9 @@ parameter_schema:                       # ADR-0014: sampled params validate agai
   required: [template, a, b, lengths]
   properties:
     template: { type: string, enum: [perimeter_side, square_area, same_perimeter, same_area] }
-    a: { type: integer, minimum: 4, maximum: 30 }
-    b: { type: integer, minimum: 0, maximum: 30 }
+    a: { type: integer, minimum: 3, maximum: 40 }
+    b: { type: integer, minimum: 1, maximum: 30 }
+    ask: { type: string, enum: [square, rectangle] }   # same_area only
     lengths:                            # labelled-length contract map (see check docstring)
       type: object
       additionalProperties:
@@ -33,6 +35,7 @@ param_roles:
   template: { role: choice }
   a:        { role: number }
   b:        { role: number }
+  ask:      { role: choice }
   lengths:  { role: number }
 story_templates:
   - stem: null

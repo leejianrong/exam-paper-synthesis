@@ -2,9 +2,10 @@ code: volume_pour
 # EXA-228 (W3b): the height of the water in a tank after all the water of a full container is
 # poured in, or after some litres are poured into a tank that holds water; single-part, on no
 # ladder. Overlaps tap_tank_structured (part (b): the water level after a tap pours some litres
-# into a tank) and volume_hard (the rise in a tank's water level), so a paper never has two of
-# them (read both ways by paper.overlapping).
-overlaps: [tap_tank_structured, volume_hard]
+# into a tank), volume_hard (the rise in a tank's water level) and volume_structured (water
+# poured from one tank into another), so a paper never has two of them (read both ways by
+# paper.overlapping).
+overlaps: [tap_tank_structured, volume_hard, volume_structured]
 syllabus:
   level: P5
   strand: "Measurement"

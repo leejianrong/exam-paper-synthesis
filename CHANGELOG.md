@@ -55,24 +55,27 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
   - `volume_liquid` (2 marks): the litres of water in a tank filled to a height, or a fraction
     full (1 ℓ = 1000 cm³); the water drawn at its level.
   - `volume_pour` (3 marks): the water level in a tank after a full container is poured in, or
-    after some litres are added; two figures, the new level "?" (`overlaps` volume_hard and
-    tap_tank_structured).
+    after some litres are added; two figures, the new level "?" (`overlaps` volume_hard,
+    volume_structured and tap_tank_structured).
   - `triangle_area` (1 mark): a right, acute or obtuse triangle (the height outside it) with a
     slanted side given as the trap, drawn to scale.
   - `shaded_area` (3 marks): a rectangle or square with corner triangles cut off; the shaded
     triangle, or the unshaded part.
   - `rectangle_missing_side` (2 marks): a breadth from the perimeter, a square's perimeter from
-    its area, or a side or perimeter from a shape of the same perimeter or area (`overlaps`
-    geometry_area_perimeter).
+    its area (or of a rectangle made of 2–4 such squares), or a side or perimeter from a shape of
+    the same perimeter or area (`overlaps` geometry_area_perimeter).
   - `measurement_compound` (2 marks): times, more-than and sharing with kg and g, ℓ and mℓ, m and
     cm, km and m, answered in two units (`overlaps` measure_left_mixed).
   - `measurement_to_decimal` (1 mark): "Express 3 kg 45 g in kg." (P5 Decimals), in place of the
     24-hour clock, which is P3–P4. Its multiple-choice options go to three places, which a
     solver now opts into with `mcq_three_places`.
 
-  Exam sets, seeds 0–59: P5 distance from the topic targets 4.17 → 3.20 and repeats per set 7.9
-  → 6.4 (Volume 2.03 → 2.32 against 2.27, Area & Perimeter 2.00 → 2.33 against 2.27); P6
-  distance 3.12 → 2.67, repeats 4.4 → 3.4. Invariants in
+  Exam sets, seeds 0–59: P5 distance from the topic targets 4.17 → 3.18 and repeats per set 7.9
+  → 6.4 (Volume 2.03 → 2.30 against 2.27, Area & Perimeter 2.00 → 2.33 against 2.27); P6
+  distance 3.12 → 2.67, repeats 4.4 → 3.4. With the new 3-mark stand-ins a P5 Paper 2 Section
+  B mostly takes 5 multi-part questions and 9 stand-ins of 3 marks (EXA-217's order: no
+  stand-in under 3 marks first); when the paper's other sections take the stand-ins that plan
+  counted, `generate_paper` falls back to a multi-part question of every topic. Invariants in
   `tests/test_invariants_{volume,area,measure}_p5.py` measure each answer off the drawn figure
   or rework it from the printed text.
 - **Topic worksheets, engine and API** (EXA-226, slice W1 of

@@ -1,3 +1,3 @@
 {"params": {"shape": "right", "base": 15, "height": 8, "offset": 0, "lengths": {"A-B": 8, "B-C": 15, "C-A": 17}}, "expected": {"answer": {"type": "integer", "value": 60, "unit": "cm^2"}, "total_marks": 1}}
-{"params": {"shape": "obtuse", "base": 15, "height": 12, "offset": 5, "lengths": {"A-B": 13, "B-C": 15, "A-D": 12}}, "expected": {"answer": {"type": "integer", "value": 90, "unit": "cm^2"}, "total_marks": 1}}
+{"params": {"shape": "obtuse", "base": 12, "height": 12, "offset": 5, "lengths": {"A-B": 13, "B-C": 12, "A-D": 12}}, "expected": {"answer": {"type": "integer", "value": 72, "unit": "cm^2"}, "total_marks": 1}}
 {"params": {"shape": "acute", "base": 14, "height": 8, "offset": 6, "lengths": {"A-B": 10, "B-C": 14, "A-D": 8}}, "expected": {"answer": {"type": "integer", "value": 56, "unit": "cm^2"}, "total_marks": 1}}

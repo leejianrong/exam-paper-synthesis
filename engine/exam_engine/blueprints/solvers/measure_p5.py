@@ -101,6 +101,15 @@ STORIES: dict[str, dict[str, str]] = {
 }
 
 
+# add_more: what the first step works out, in each pair's story
+SECOND = {
+    "kg_g": "Mass of Box B",
+    "l_ml": "Water in Jug B",
+    "m_cm": "Length of the blue rope",
+    "km_m": "Length of Route B",
+}
+
+
 class MeasurementCompoundSolver:
     """``form`` — multiply, add_more or divide; ``pair`` — the two units; ``amount`` — the
     first amount (multiply, add_more) or the whole (divide), in the smaller unit; ``number``
@@ -159,12 +168,15 @@ class MeasurementCompoundSolver:
         text = STORIES[pair][form].format(q=_two(a, pair), n=second)
         if form == "multiply":
             steps = [
-                (f"{_two(a, pair)} = {a} {ps}; {a} {ps} × {n} = {ans} {ps}.", f"{a}*{n}"),
+                (f"{_two(a, pair)} × {n} = {a} {ps} × {n} = {ans} {ps}.", f"{a}*{n}"),
                 (f"{ans} {ps} = {_two(ans, pair)}.", f"{ans}"),
             ]
         elif form == "add_more":
             steps = [
-                (f"B: {_two(a, pair)} + {n} {ps} = {_two(a + n, pair)}.", f"{a}+{n}"),
+                (
+                    f"{SECOND[pair]} = {_two(a, pair)} + {n} {ps} = {_two(a + n, pair)}.",
+                    f"{a}+{n}",
+                ),
                 (
                     f"Total = {_two(a, pair)} + {_two(a + n, pair)} = {_two(ans, pair)}.",
                     f"{a}+{a + n}",
@@ -172,7 +184,7 @@ class MeasurementCompoundSolver:
             ]
         else:
             steps = [
-                (f"{_two(a, pair)} = {a} {ps}; {a} {ps} ÷ {n} = {ans} {ps}.", f"{a}/{n}"),
+                (f"{_two(a, pair)} ÷ {n} = {a} {ps} ÷ {n} = {ans} {ps}.", f"{a}/{n}"),
                 (f"{ans} {ps} = {_two(ans, pair)}.", f"{ans}"),
             ]
         (step1, expr1), (step2, expr2) = steps
@@ -259,10 +271,10 @@ class MeasurementCompoundSolver:
 
 
 class MeasurementToDecimalSolver:
-    mcq_three_places = True  # 3.045 kg's options may have 3 places too
-
     """``pair`` — the two units; ``form`` — ``mixed`` ("3 kg 45 g") or ``small`` ("3045 g");
     ``amount`` — the measurement in the smaller unit (never a whole number of the larger)."""
+
+    mcq_three_places = True  # 3.045 kg's options may have 3 places too (never m and cm's)
 
     def sample(self, schema: dict, rng: random.Random) -> dict:
         pair, form = rng.choice(sorted(PAIRS)), rng.choice(["mixed", "small"])
@@ -296,11 +308,11 @@ class MeasurementToDecimalSolver:
         shown = _two(a, pair) if params["form"] == "mixed" else f"{a} {ps}"
         w, p = divmod(a, b)
         if params["form"] == "mixed" and w:
-            step1 = f"{p} {ps} = {p} ÷ {b} {pb} = {dec(Fraction(p, b))} {pb}."
+            step1 = f"1 {pb} = {b} {ps}, so {p} {ps} = {dec(Fraction(p, b))} {pb}."
             step2 = f"{shown} = {w} {pb} + {dec(Fraction(p, b))} {pb} = {x} {pb}."
         else:
             step1 = f"1 {pb} = {b} {ps}."
-            step2 = f"{a} {ps} = {a} ÷ {b} {pb} = {x} {pb}."
+            step2 = f"{a} {ps} = ({a} ÷ {b}) {pb} = {x} {pb}."
         return {
             "answer": {"type": "decimal", "value": float(x), "dp": None, "unit": big},
             "intermediates": {
@@ -327,10 +339,14 @@ class MeasurementToDecimalSolver:
             (Fraction(w), f"left out the {p} {ps}"),
             (Fraction(a, b * 10), f"divided by {b * 10} instead of {b}"),
         ]
-        if b == 100:  # 1 m 5 cm as 1.005 m
-            out.append((w + Fraction(p, 1000), f"took 1 {pb} as 1000 {ps}"))
         ans = Fraction(a, b)
-        return [(v, why) for v, why in out if why and v != ans and v > 0]
+        # an answer in m has 2 places, so its options do too (no "0.045 m" for 45 cm)
+        places = 2 if b == 100 else 3
+        return [
+            (v, why)
+            for v, why in out
+            if why and v != ans and v > 0 and (v * 10**places).denominator == 1
+        ]
 
     @spread_sides
     def distractors(self, params: dict, solution: dict) -> list[Slip]:
