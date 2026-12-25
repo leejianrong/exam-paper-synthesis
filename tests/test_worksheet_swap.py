@@ -56,11 +56,11 @@ def test_like_keeps_the_topic_rung_and_kind_with_new_numbers(level, topic):
 
 
 def test_like_can_repeat_the_blueprint_when_the_rung_has_one():
-    doc, _ = generate_worksheet("P5", "Ratio", "short", 1)  # easy rung: ratio_easy only
+    doc, _ = generate_worksheet("P5", "Rate", "short", 1)  # easy rung: rate_easy only
     first = _questions(doc)[0]
-    assert first["attrs"]["question"]["blueprint_code"] == "ratio_easy"
+    assert first["attrs"]["question"]["blueprint_code"] == "rate_easy"
     out, report = swap_question(doc, first["attrs"]["block_id"], "like", seed=4)
-    assert report["blueprint"] == "ratio_easy"
+    assert report["blueprint"] == "rate_easy"
     _sound(out)
 
 

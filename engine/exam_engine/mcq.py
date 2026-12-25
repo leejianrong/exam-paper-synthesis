@@ -43,6 +43,12 @@ units, in ascending order. A wrong total prints only as a well-formed pair (the 
 least 1, the smaller part not 0), and the generic slips are an hour (or a kilogram, ...) out and
 near misses in the smaller unit, never ×10 or halving.
 
+A ratio (``3 : 2``, EXA-228) converts from the solver's slips alone, each a ratio
+(``{"type": "ratio", "parts": [...]}``): the order reversed, the whole used for one part, a
+unit change missed. None is equal to the answer in value (``6 : 4`` for ``3 : 2`` is a
+correct ratio, only not simplified), so exactly one option is right. They print in a seeded
+order: ratios have no natural order to sort by.
+
 Pure and deterministic: the same ``(obj, seed)`` gives the same options in the same order.
 ``document.verify_snapshot`` re-solves the blueprint and checks the correct option's text
 equals the proven answer, so a converted question stays engine-proven.
@@ -72,8 +78,8 @@ from .units import printed_number, printed_unit
 
 LABELS = ("1", "2", "3", "4")  # PSLE Booklet A numbers its options (1)–(4)
 NUMERIC = ("integer", "decimal", "quantity")
-# an expression: aπ + b, or an + b; a compound: 2 h 35 min (EXA-198)
-CONVERTIBLE = (*NUMERIC, "fraction", "expression", "compound")
+# an expression: aπ + b, or an + b; a compound: 2 h 35 min (EXA-198); a ratio: 3 : 2 (EXA-228)
+CONVERTIBLE = (*NUMERIC, "fraction", "expression", "compound", "ratio")
 
 _OPS = {
     ast.Add: operator.add,
@@ -104,8 +110,8 @@ def _eval(expr: str) -> Fraction | None:
 
 
 def convertible(obj: dict) -> bool:
-    """A generated, single-part question with a numeric answer, or one in terms of π or of a
-    letter."""
+    """A generated, single-part question with a numeric or ratio answer, or one in terms of π
+    or of a letter."""
     parts = obj["question"]["parts"]
     if obj.get("source_type") != "generated" or len(parts) != 1:
         return False
@@ -133,6 +139,8 @@ def answer_text(answer: dict) -> str:
         return rf"\({to_latex(answer)}\)"
     if answer["type"] == "compound":  # 2 h 35 min
         return compound.text(answer)
+    if answer["type"] == "ratio":  # 3 : 2, as the answer key prints it
+        return " : ".join(str(p) for p in answer["parts"])
     unit = answer.get("unit") or ""
     if answer["type"] == "fraction":
         body = rf"\(\frac{{{answer['numerator']}}}{{{answer['denominator']}}}\)"
@@ -307,8 +315,25 @@ def expression_wrong_answers(obj: dict) -> list[tuple[dict, str]]:
     return [
         (e, why)
         for e, why in _hook(obj)
-        if isinstance(e, dict) and expression_slip_prints(e, answer)
+        if isinstance(e, dict) and e.get("type") != "ratio" and expression_slip_prints(e, answer)
     ]
+
+
+def ratio_wrong_answers(obj: dict) -> list[tuple[dict, str]]:
+    """The solver's slips to a ratio answer (EXA-228): ``(ratio, why)`` pairs, best first, each
+    once, with as many terms as the answer, every term above 0, and never equal to the answer
+    in value (an unsimplified ``6 : 4`` is still a right ratio)."""
+    parts = obj["question"]["parts"][0]["answer"]["parts"]
+    out: list[tuple[dict, str]] = []
+    for e, why in _hook(obj):
+        if not (isinstance(e, dict) and e.get("type") == "ratio"):
+            continue
+        p = e["parts"]
+        equal = all(p[i] * parts[0] == parts[i] * p[0] for i in range(len(p)))
+        fresh = all(p != q["parts"] for q, _ in out)
+        if len(p) == len(parts) and all(x > 0 for x in p) and not equal and fresh:
+            out.append((e, why))
+    return out
 
 
 def pi_grid_sides(obj: dict) -> tuple[list[tuple[Fraction, str]], list[tuple[Fraction, str]]]:
@@ -698,7 +723,8 @@ def to_mcq(obj: dict, seed: int) -> dict:
     if not convertible(obj):
         raise EditNotApplicable(
             "to-mcq",
-            "only a generated question with a numeric answer or one in terms of π or a letter",
+            "only a generated question with a numeric or ratio answer, or one in terms of π or a "
+            "letter",
         )
     if obj.get("validation", {}).get("checks", {}).get("representation") == "decimals":
         raise EditNotApplicable("to-mcq", "not a question shown in decimals")
@@ -712,6 +738,12 @@ def to_mcq(obj: dict, seed: int) -> dict:
         texts = [correct_text, *(answer_text(e) for e, _ in letter_wrong)]
         rng.shuffle(texts)
         return _with_options(out, texts, correct_text, {answer_text(e): w for e, w in letter_wrong})
+    if answer["type"] == "ratio":  # the solver's slips, in a seeded order (EXA-228)
+        ratio_wrong = ratio_wrong_answers(obj)[: len(LABELS) - 1]
+        assert len(ratio_wrong) == len(LABELS) - 1, (obj["id"], ratio_wrong)
+        texts = [correct_text, *(answer_text(e) for e, _ in ratio_wrong)]
+        rng.shuffle(texts)
+        return _with_options(out, texts, correct_text, {answer_text(e): w for e, w in ratio_wrong})
     if answer["type"] == "expression":  # in terms of π: the 2 × 2 grid
         wrong = _pi_options(obj, answer, rng)
         keys = {answer_text(e): pi_parts(e) or (0, 0) for e, _ in [(answer, ""), *wrong]}

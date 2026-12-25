@@ -1,0 +1,53 @@
+code: table_complete
+# EXA-228 (worksheets W3): a 1-mark table question, not on a ladder. One cell of a table of two
+# counts and their totals shows "?": found from its row's or column's total, or as a total.
+syllabus:
+  level: P5
+  strand: "Data Analysis"
+  topic: "Statistics (Tables)"
+  subtopic: "Completing a table: a missing number from a row or column total"
+  skill_codes: ["DATA.TABLE.READ"]      # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: easy
+  cognitive_level: routine_procedural
+  difficulty_levers: ["Representation translation"]
+marks: 1
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [context, layout, counts, missing]
+  properties:
+    context: { type: string, enum: [beads, pupils, tickets] }
+    layout: { type: string, enum: [column, row] }   # a Total column, or a Total row
+    counts:
+      type: array
+      minItems: 4
+      maxItems: 4
+      items:
+        type: array
+        minItems: 2
+        maxItems: 2
+        items: { type: integer, minimum: 1, maximum: 999 }
+    # [row, column] of the "?" cell: column 2 is the Total column, row 4 the Total row
+    missing:
+      type: array
+      minItems: 2
+      maxItems: 2
+      items: { type: integer, minimum: 0, maximum: 4 }
+param_roles:
+  context: { role: choice }
+  layout:  { role: choice }
+  counts:  { role: number }
+  missing: { role: number }
+story_templates:
+  - stem: null
+    text: "{question_text}"
+solution_template:
+  steps:
+    - text: "{step1}"
+    - text: "{step2}"
+marking_scheme:
+  - { mark: 1, type: A, description: "Correct missing number." }
+answer:
+  type: integer
+  unit: ""

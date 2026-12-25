@@ -69,7 +69,12 @@ def _value(text: str) -> Fraction | None:
     """The number an option shows ("$344", "53 kg", "\\(\\frac{2}{11}\\)", "12.50"); an option
     in terms of π is worth its value with π as a float (no two printed options tie), one in
     terms of a letter its value at 100π (positive, and no two printed options tie), one in two
-    units ("2 h 35 min") its total in the smaller unit."""
+    units ("2 h 35 min") its total in the smaller unit, a ratio ("3 : 2") its lowest terms."""
+    ratio = re.fullmatch(r"\d+(?: : \d+)+", text)
+    if ratio is not None:  # a ratio (EXA-228): its terms in lowest terms, each in its own place
+        terms = [int(x) for x in text.split(" : ")]
+        g = math.gcd(*terms)
+        return sum(Fraction(t // g, 1000**i) for i, t in enumerate(terms))
     two = _COMPOUND.match(text)
     if two is not None:
         base = _BASES.get((two[2], two[4]), 1000)
@@ -365,6 +370,8 @@ def test_numeric_options_are_in_ascending_order(code):
             continue
         if all(_letter_terms(t) for t in texts):  # in terms of a letter: a seeded order
             continue  # (EXA-197: sorted, an n + 5 answer would nearly always come first)
+        if all(re.fullmatch(r"\d+(?: : \d+)+", t) for t in texts):  # ratios: a seeded order
+            continue  # (EXA-228: ratios have no order to sort by)
         values = [_value(t) for t in texts]
         assert values == sorted(values), (code, seed, texts)  # type: ignore[type-var]
 

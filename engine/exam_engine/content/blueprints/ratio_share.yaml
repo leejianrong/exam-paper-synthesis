@@ -1,0 +1,59 @@
+code: ratio_share
+# EXA-228 (worksheets W3): three people share money in a ratio a : b : c, not on the Ratio
+# ladder. ratio_medium (three people, the third's share) asks the same problem, so a paper
+# never has both (read both ways by paper.overlapping); this one asks any person's share, or
+# how much more one gets than another. Not ratio_easy: two people, as ratio_medium is not.
+overlaps: [ratio_medium]
+syllabus:
+  level: P5
+  strand: "Ratio"
+  topic: "Ratio"
+  subtopic: "Sharing in a 3-term ratio: one share, or the difference between two shares"
+  skill_codes: ["RATIO.SHARE.DIFF"]     # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: medium                    # a 3-term share, as ratio_medium; 2-mark slots take medium
+  cognitive_level: complex_familiar
+  difficulty_levers: ["Reasoning depth"]
+marks: 2
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [names, ratio, total, ask, who, other]
+  properties:
+    names:
+      type: array
+      items: { type: string }
+      minItems: 3
+      maxItems: 3
+    ratio:
+      type: array
+      items: { type: integer, minimum: 1, maximum: 9 }
+      minItems: 3
+      maxItems: 3
+    total: { type: integer, minimum: 20, maximum: 3000 }
+    ask: { type: string, enum: [share, difference] }
+    # the person asked about, and (difference) the one compared with
+    who: { type: integer, minimum: 0, maximum: 2 }
+    other: { type: integer, minimum: 0, maximum: 2 }
+param_roles:
+  names: { role: name }
+  ratio: { role: number }
+  total: { role: number }
+  ask:   { role: choice }
+  who:   { role: number }
+  other: { role: number }
+story_templates:
+  - stem: null
+    text: "{question_text}"
+solution_template:
+  steps:
+    - text: "{step1}"
+    - text: "{step2}"
+    - text: "{step3}"
+marking_scheme:
+  - { mark: 1, type: M, description: "Find the value of 1 unit by dividing the total by the number of units." }
+  - { mark: 1, type: A, description: "Correct amount with the $ unit." }
+answer:
+  type: quantity
+  unit: "$"
+diagram: bar_model                      # the worked bar model, printed in the key only

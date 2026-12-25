@@ -1,0 +1,3 @@
+{"params": {"ask": "of", "context": "tank", "whole": 500, "percent": 15}, "expected": {"answer": {"type": "integer", "value": 75, "unit": "l"}, "total_marks": 1}}
+{"params": {"ask": "what", "context": "juice", "whole": 1800, "percent": 5}, "expected": {"answer": {"type": "integer", "value": 5, "unit": "%"}, "total_marks": 1}}
+{"params": {"ask": "of", "context": "seats", "whole": 500, "percent": 10}, "expected": {"answer": {"type": "integer", "value": 50, "unit": ""}, "total_marks": 1}}
