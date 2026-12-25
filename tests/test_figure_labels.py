@@ -213,7 +213,7 @@ def test_checker_passes_clear_labels_and_reads_turned_text():
 
 # --- every printed label means something to the reader ----------------------
 
-_MEASURE = re.compile(r"\?|.*\d.*")  # a length, angle or other value, or the asked "?"
+_MEASURE = re.compile(r"\?|\d+(\.\d+)?\s*(cm²|cm³|cm|mm|m|km|°)?")  # a value with its unit, or the asked "?"
 
 
 def _letters_named(text: str) -> set[str]:
