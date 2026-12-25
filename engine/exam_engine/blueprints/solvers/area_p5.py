@@ -49,14 +49,17 @@ def _figure(built: dict) -> dict:
         "arcs": [],
         "angles": built["angles"],
         "shaded": built["shaded"],
-        "labels": _labels([p["id"] for p in built["points"]]),
+        # the dividing lines' ends (T1, U1, ...) are construction points, never printed
+        "labels": _labels([p["id"] for p in built["points"] if len(p["id"]) == 1]),
     }
 
 
 def _solution(built: dict, unit: str) -> dict:
     out = {"question_text": built["text"]}
     for i, (step, expr) in enumerate(built["steps"], 1):
-        out[f"step{i}"], out[f"expr{i}"] = step, expr
+        out[f"step{i}"] = step
+        if expr:  # a reasoning step has no working (its template step has no expr)
+            out[f"expr{i}"] = expr
     return {
         "answer": {"type": "integer", "value": built["answer"], "unit": unit},
         "intermediates": out,
@@ -408,9 +411,9 @@ SIDE_TEMPLATES = ("perimeter_side", "square_area", "same_perimeter", "same_area"
 # rectangles (a by b) with the area of a whole-number square: 9 by 4, 18 by 8, ...
 SAME_AREA = [
     (a, s * s // a)
-    for s in range(4, 21)
-    for a in range(s + 1, 41)
-    if s * s % a == 0 and s * s // a >= 2 and a <= 10 * (s * s // a)  # not too thin to label
+    for s in range(4, 25)
+    for a in range(s + 1, 49)
+    if s * s % a == 0 and s * s // a >= 2 and a <= 8 * (s * s // a)  # not too thin to label
 ]
 ASKS = ("square", "rectangle")  # same_area: the square's perimeter, or the rectangle's
 GAP = 8  # cm between the two shapes of a figure, room for their labels
@@ -474,8 +477,11 @@ def _missing(template: str, a: int, b: int, ask: str = "square") -> dict:
         ans = 2 * (a * b + a)
         steps = [
             (f"{a} × {a} = {a * a}, so each side of a square is {a} cm.", f"{a * a}/{a}"),
-            (f"AB = {b} × {a} cm = {a * b} cm and BC = {a} cm.", f"{b}*{a}"),
-            (f"Perimeter of ABCD = 2 × ({a * b} cm + {a} cm) = {ans} cm.", f"2*({a * b}+{a})"),
+            (
+                f"AB = {b} × {a} cm = {a * b} cm and BC = {a} cm, so the perimeter of ABCD = "
+                f"2 × ({a * b} cm + {a} cm) = {ans} cm.",
+                f"2*({b}*{a}+{a})",
+            ),
         ]
     elif template == "same_perimeter":
         per = 4 * a
@@ -508,8 +514,11 @@ def _missing(template: str, a: int, b: int, ask: str = "square") -> dict:
         )
         ans = per
         steps = [
-            (f"Area of the square = {s} cm × {s} cm = {s * s} cm².", f"{s}*{s}"),
-            (f"BC = {s * s} cm² ÷ {a} cm = {b} cm.", f"{s * s}/{a}"),
+            (
+                f"Area of the square = {s} cm × {s} cm = {s * s} cm², so BC = {s * s} cm² ÷ "
+                f"{a} cm = {b} cm.",
+                f"{s}*{s}/{a}",
+            ),
             (f"Perimeter of ABCD = 2 × ({a} cm + {b} cm) = {per} cm.", f"2*({a}+{b})"),
         ]
     else:
@@ -556,11 +565,12 @@ class RectangleMissingSideSolver:
 
     def sample(self, schema: dict, rng: random.Random) -> dict:
         template = rng.choice(SIDE_TEMPLATES)
+        squares = rng.choice((1, 2, 3, 4))  # square_area: how many squares in a row
         for tries in range(10_000):
             if template == "perimeter_side":
                 a, b = rng.randint(4, 20), rng.randint(4, 20)
             elif template == "square_area":
-                a, b = rng.randint(3, 15), rng.choice((1, 2, 3, 4))
+                a, b = rng.randint(3, 15), squares
             elif template == "same_perimeter":
                 a = rng.randint(6, 15)
                 b = rng.randint(3, a - 2)
@@ -588,7 +598,7 @@ class RectangleMissingSideSolver:
             return 6 <= a <= 15 and 3 <= b <= a - 2
         s = isqrt(a * b)
         ask_ok = params.get("ask", "square") in ASKS
-        return ask_ok and s * s == a * b and 2 <= b < s < a <= min(40, 10 * b)
+        return ask_ok and s * s == a * b and 2 <= b < s < a <= min(48, 8 * b)
 
     @staticmethod
     def _built(params: dict) -> dict:
@@ -615,6 +625,7 @@ class RectangleMissingSideSolver:
                 (a * b + a, "added the length and the width only"),
                 (per + a * (b - 1), "counted the lines between the squares too"),
                 (4 * a, "gave the perimeter of one square"),
+                (2 * a * b + a, "added only three sides"),
                 (b * a * a, "gave the area of ABCD"),
                 (2 * (a * a * b + a), f"took AB as {b} × {a * a} cm"),
             ]

@@ -209,3 +209,29 @@ def test_checker_passes_clear_labels_and_reads_turned_text():
     assert collisions(svg) == []
     turned = parse(svg).labels[1]
     assert turned.y1 - turned.y0 > turned.x1 - turned.x0  # runs up the page
+
+
+# --- every printed label means something to the reader ----------------------
+
+_MEASURE = re.compile(r"\?|.*\d.*")  # a length, angle or other value, or the asked "?"
+
+
+def _letters_named(text: str) -> set[str]:
+    """Letters the question names: in a point, line, figure or angle name (A, BC, ABCD, ∠ABC)."""
+    return {ch for word in re.findall(r"\b[A-Z]+\b", text) for ch in word}
+
+
+# The EXA-228 blueprints; the older geometry_area_* figures letter every corner, named or not
+@pytest.mark.parametrize("code", ["triangle_area", "shaded_area", "rectangle_missing_side"])
+def test_every_figure_label_is_named_in_the_question_or_is_a_measure(code):
+    """EXA-228: a construction point (the ends of the lines between squares, T1, U1) once
+    printed its name; a reader only sees letters the question names, and measures."""
+    for seed in SEEDS:
+        obj = generate(code, seed)
+        text = " ".join(p["text"] for p in obj["question"]["parts"])
+        named = _letters_named(text)
+        for spec, _ in _figures(obj):
+            if spec["type"] != "geometry_figure":
+                continue
+            for box in parse(render_svg(spec)).labels:
+                assert _MEASURE.fullmatch(box.text) or box.text in named, (code, seed, box.text)

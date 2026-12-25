@@ -24,7 +24,7 @@ parameter_schema:                       # ADR-0014: sampled params validate agai
   required: [template, a, b, lengths]
   properties:
     template: { type: string, enum: [perimeter_side, square_area, same_perimeter, same_area] }
-    a: { type: integer, minimum: 3, maximum: 40 }
+    a: { type: integer, minimum: 3, maximum: 48 }
     b: { type: integer, minimum: 1, maximum: 30 }
     ask: { type: string, enum: [square, rectangle] }   # same_area only
     lengths:                            # labelled-length contract map (see check docstring)
