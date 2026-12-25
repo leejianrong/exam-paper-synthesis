@@ -59,17 +59,17 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
     or how much more one gets than another, with the bar model in the key. Overlaps
     `ratio_medium`.
   - `percentage_of` (easy, 1 mark): a percentage of a quantity, or what percentage one is of
-    another. Overlaps `percentage_easy`.
+    another. Overlaps `percentage_easy` and `percentage_nearest`.
   - `percentage_discount` (medium, 2 marks): the sale price, the discount as a percentage, or
     the price after a discount and 9% GST. Overlaps `percentage_medium`.
   - `percentage_interest` (medium, 2 marks): a year's interest on a deposit, the amount after a
     year, or the rate.
   - `fractions_remainder` (medium, 2 marks): a fraction spent, then a fraction of the rest;
-    what is left, the second amount, or the money at first. Overlaps `fractions_medium` and
-    `fraction_remainder_structured`.
+    what is left, the second amount, or the money at first. Overlaps `fractions_medium`,
+    `fraction_remainder_structured` and `percentage_remainder` (the same stories in percent).
   - `bar_graph_compare` (Statistics (Charts), medium, 2 marks): from a bar graph, the total of
     two or three bars, the difference between the most and the least, or one bar as a fraction
-    or percentage of the whole.
+    or percentage of the whole. Overlaps `statistics_chart_easy`.
   - `table_complete` (Statistics (Tables), easy, 1 mark): the missing number in a table with a
     Total column or row.
 
@@ -78,8 +78,8 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
   cents, use the units method and try every amount at first, read the bars off the drawn SVG
   and fill the table's gap by search
   (`tests/test_invariants_{ratio_p5,percentage_p5,fractions_remainder,data_p5}.py`). In exam
-  sets (seeds 0–59) a P5 set's distance from its topic targets went 4.17 → 4.03 (Tables 1.35 →
-  1.58 against 1.48, Ratio 2.85 → 3.02 against 2.61), its repeated blueprints 7.85 → 7.83; a P6
+  sets (seeds 0–59) a P5 set's distance from its topic targets went 4.17 → 4.08 (Tables 1.35 →
+  1.60 against 1.48, Ratio 2.85 → 3.02 against 2.61), its repeated blueprints 7.85 → 7.88; a P6
   set's distance 3.12 → 2.40 (Ratio 2.00 → 2.23 against 2.27, Tables 1.00 → 1.27 against
   1.28), repeats 4.37 → 4.62. A standard P5 worksheet repeats a blueprint at most 3 times in
   Ratio, Percentage and Fractions (6 before) and 4 in Tables (6). The front page now says 132

@@ -1,8 +1,9 @@
 code: percentage_of
 # EXA-228 (worksheets W3): a 1-mark question, not on the Percentage ladder. percentage_easy
 # (x% of someone's savings) asks the same problem, so a paper never has both (read both ways
-# by paper.overlapping); this one also asks what percentage one quantity is of another.
-overlaps: [percentage_easy]
+# by paper.overlapping); this one also asks what percentage one quantity is of another, as
+# percentage_nearest does (to the nearest percent).
+overlaps: [percentage_easy, percentage_nearest]
 syllabus:
   level: P5
   strand: "Percentage"

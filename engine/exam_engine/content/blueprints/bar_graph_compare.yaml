@@ -2,6 +2,8 @@ code: bar_graph_compare
 # EXA-228 (worksheets W3): a 2-mark bar graph question, not on the statistics_chart ladder.
 # statistics_chart_easy asks the difference of two named bars; this one asks a total of
 # several bars, the greatest less the least, or a bar as a fraction or percentage of the whole.
+# Both read the same kind of bar graph, so a paper never has both (read both ways).
+overlaps: [statistics_chart_easy]
 syllabus:
   level: P5
   strand: "Data Analysis"

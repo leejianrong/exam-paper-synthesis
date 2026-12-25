@@ -119,6 +119,7 @@ class PercentageOfSolver:
             and p % 5 == 0
             and 5 <= p <= 95
             and p != 50  # a half is a fraction question
+            and whole != 100  # p% of 100 is p: nothing to work out
             and whole * p % 100 == 0
         )
 
@@ -212,6 +213,7 @@ class PercentageDiscountSolver:
         return (
             params["item"] in ITEMS
             and 20 <= usual <= 800
+            and usual != 100  # p% of $100 is $p: nothing to work out
             and p % 5 == 0
             and 5 <= p <= 50
             and usual * p % 100 == 0

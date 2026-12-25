@@ -2,8 +2,9 @@ code: fractions_remainder
 # EXA-228 (worksheets W3): a 2-mark single-part question, not on the Fractions ladder.
 # fractions_medium (the same story, the second amount, 3 marks) and the P6 multi-part
 # fraction_remainder_structured ask the same problem, so a paper never has two of them (read
-# both ways by paper.overlapping).
-overlaps: [fractions_medium, fraction_remainder_structured]
+# both ways by paper.overlapping). percentage_remainder tells the same story with the same
+# contexts in percentages, so it is left out of the paper too.
+overlaps: [fractions_medium, fraction_remainder_structured, percentage_remainder]
 syllabus:
   level: P5
   strand: "Fractions"

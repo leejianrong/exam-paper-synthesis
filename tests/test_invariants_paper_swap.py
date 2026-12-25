@@ -722,7 +722,7 @@ def test_an_overlapping_blueprint_never_joins_the_paper_through_a_swap_or_regene
     by regenerating (EXA-195, EXA-218, EXA-196, EXA-198)."""
     assert other in META[kept]["overlaps"] and kept in META[other]["overlaps"]
     checked = 0
-    for seed in range(1, 61):  # money_change is a rare stand-in: one P5 Paper 2 in 60 has it
+    for seed in range(1, 61):  # a Booklet B has money_change in about 2 seeds in 5 (EXA-228)
         doc, _ = generate_paper(template, "P5", seed)
         blocks = _blocks(doc)
         i = next((i for i, n in enumerate(blocks) if _code(n) == kept), None)

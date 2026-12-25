@@ -251,7 +251,6 @@ class RatioSimplifySolver:
             out += [
                 ([q[0], q[0] + q[1]], "compared the first with the total"),
                 ([q[1], q[0] + q[1]], "compared the second with the total"),
-                ([q[0], abs(q[0] - q[1])], "compared the first with the difference"),
             ]
         else:
             base = UNIT_CONTEXTS[ctx][2]

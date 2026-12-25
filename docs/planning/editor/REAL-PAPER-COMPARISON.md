@@ -291,13 +291,13 @@ choice) and `ratio_share` (2); `percentage_of` (1), `percentage_discount` (2, wi
 and `percentage_interest` (2); `fractions_remainder` (2); `bar_graph_compare` (2) and
 `table_complete` (1). They were added for worksheets, whose rungs had one or two blueprints in
 those topics; papers take them too. Exam sets, seeds 0–59, before → after: P5 distance from
-the targets 4.17 → 4.03 (Ratio 2.85 → 3.02 against 2.61, Percentage 2.78 → 3.00 against 2.61,
-Tables 1.35 → 1.58 against 1.48), repeats 7.85 → 7.83; P6 distance 3.12 → 2.40 (Ratio 2.00 →
-2.23 against 2.27, Percentage 2.00 → 2.17 against 2.27, Tables 1.00 → 1.27 against 1.28),
-repeats 4.37 → 4.62. In a P5 set `fractions_remainder` (143 times in 60 sets) and
-`bar_graph_compare` (121) now take most 2-mark Fractions and Charts slots, so they are the
-commonest repeats; `percentage_remainder` (114 → 31) and `ratio_difference` (103 → 18) no
-longer are.
+the targets 4.17 → 4.08 (Ratio 2.85 → 3.02 against 2.61, Percentage 2.78 → 3.00 against 2.61,
+Tables 1.35 → 1.60 against 1.48), repeats 7.85 → 7.88; P6 distance 3.12 → 2.40 (Ratio 2.00 →
+2.23 against 2.27, Percentage 2.00 → 2.13 against 2.27, Tables 1.00 → 1.27 against 1.28),
+repeats 4.37 → 4.62. In a P5 set `fractions_remainder` (140 times in 60 sets) and
+`bar_graph_compare` (116) now take most 2-mark Fractions and Charts slots, so they are the
+commonest repeats; `percentage_remainder` (114 → 5, it overlaps `fractions_remainder`: the
+same stories in percent) and `ratio_difference` (103 → 21) no longer are.
 
 ## 3. Question style
 

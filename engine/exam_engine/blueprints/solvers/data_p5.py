@@ -325,7 +325,7 @@ TABLE_CONTEXTS = {
         "Class",
         ("Boys", "Girls"),
         ["5A", "5B", "5C", "5D"],
-        "{}",
+        "Class {}",
         "How many {col} are there in {row}?",
         "How many pupils are there in {row} altogether?",
         "How many {col} are there in the four classes altogether?",

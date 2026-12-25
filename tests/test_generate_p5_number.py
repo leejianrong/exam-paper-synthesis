@@ -59,9 +59,14 @@ CASES = {
 }
 OVERLAPS = {
     "ratio_share": {"ratio_medium"},
-    "percentage_of": {"percentage_easy"},
+    "percentage_of": {"percentage_easy", "percentage_nearest"},
     "percentage_discount": {"percentage_medium"},
-    "fractions_remainder": {"fractions_medium", "fraction_remainder_structured"},
+    "fractions_remainder": {
+        "fractions_medium",
+        "fraction_remainder_structured",
+        "percentage_remainder",
+    },
+    "bar_graph_compare": {"statistics_chart_easy"},
 }
 # the parameter that picks each blueprint's question form
 FORMS = {
