@@ -1,0 +1,42 @@
+code: percentage_interest
+# EXA-228 (worksheets W3): annual interest (P5 syllabus) for one year, not on the Percentage
+# ladder.
+syllabus:
+  level: P5
+  strand: "Percentage"
+  topic: "Percentage"
+  subtopic: "Annual interest: the interest, the amount after 1 year, or the rate"
+  skill_codes: ["PCT.INTEREST"]         # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: medium
+  cognitive_level: complex_familiar
+  difficulty_levers: ["Reasoning depth"]
+marks: 2
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [ask, name, deposit, rate]
+  properties:
+    ask: { type: string, enum: [interest, amount, rate] }
+    name: { type: string }
+    deposit: { type: integer, minimum: 200, maximum: 10000 }
+    rate: { type: integer, minimum: 1, maximum: 6 }
+param_roles:
+  ask:     { role: choice }
+  name:    { role: name }
+  deposit: { role: number }
+  rate:    { role: number }
+story_templates:
+  - stem: null
+    text: "{question_text}"
+solution_template:
+  steps:
+    - text: "{step1}"
+    - text: "{step2}"
+marking_scheme:
+  - { mark: 1, type: M, description: "Find the interest for 1 year (or, for the rate, the interest from the amount)." }
+  - { mark: 1, type: A, description: "Correct answer with its unit ($ or %)." }
+answer:
+  types: [quantity, decimal, integer]
+  type: quantity
+  unit: "$"

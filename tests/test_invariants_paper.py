@@ -518,7 +518,7 @@ def test_set_blueprints_change_only_which_blueprint_of_a_topic():
 
 
 # a number, an answer in terms of π (EXA-155), or in two units (EXA-198): multiple choice
-_CONVERTIBLE = {"integer", "decimal", "quantity", "fraction", "expression", "compound"}
+_CONVERTIBLE = {"integer", "decimal", "quantity", "fraction", "expression", "compound", "ratio"}
 
 
 # A Booklet A's 15 questions span at least this many topics (EXA-200 weights them, so a heavy
@@ -650,11 +650,21 @@ def test_what_todays_content_fills():
     assert [(s["multipart"], s["stand_ins"]) for s in r["sections"]] == [(0, 0), (6, 8)]
 
 
+_EXA_228_TWO_MARK = (
+    "ratio_share",
+    "percentage_discount",
+    "percentage_interest",
+    "fractions_remainder",
+    "bar_graph_compare",
+)
+
+
 def test_a_shortfall_the_content_cannot_fill_becomes_placeholders(monkeypatch):
     """Every template fills since EXA-117, so the placeholder fallback is driven here by taking
     the multi-part blueprints away: a P5 Section B then falls short again (as it did before).
     The single-part Money blueprints go too (EXA-218), and the two-unit ones (EXA-198): with
-    their 2-mark stand-ins a P5 Section B fills even without multi-part questions."""
+    their 2-mark stand-ins a P5 Section B fills even without multi-part questions. So do the
+    EXA-228 2-mark ones."""
     from exam_engine import paper
 
     real = paper.candidates
@@ -667,6 +677,7 @@ def test_a_shortfall_the_content_cannot_fill_becomes_placeholders(monkeypatch):
             if c.kind != "multipart"
             and not c.code.startswith("money_")
             and c.code not in ("time_add_hmin", "measure_left_mixed")
+            and c.code not in _EXA_228_TWO_MARK
         ],
     )
     for seed in range(1, 11):

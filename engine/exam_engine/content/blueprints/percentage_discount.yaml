@@ -1,0 +1,45 @@
+code: percentage_discount
+# EXA-228 (worksheets W3): discount and GST (P5 syllabus), not on the Percentage ladder.
+# percentage_medium (a price that decreases by x%: the new price) asks the same problem as the
+# sale-price form, so a paper never has both (read both ways by paper.overlapping).
+overlaps: [percentage_medium]
+syllabus:
+  level: P5
+  strand: "Percentage"
+  topic: "Percentage"
+  subtopic: "Discount and GST: the sale price, the percentage discount, the price with GST"
+  skill_codes: ["PCT.DISCOUNT.GST"]     # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: medium
+  cognitive_level: complex_familiar
+  difficulty_levers: ["Reasoning depth"]
+marks: 2
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [ask, item, usual, percent]
+  properties:
+    ask: { type: string, enum: [sale, percent, gst] }
+    item: { type: string, enum: [bag, watch, lamp, bicycle, sofa, printer, rice cooker, table] }
+    usual: { type: integer, minimum: 20, maximum: 800 }
+    percent: { type: integer, minimum: 5, maximum: 50 }
+param_roles:
+  ask:     { role: choice }
+  item:    { role: choice }
+  usual:   { role: number }
+  percent: { role: number }
+story_templates:
+  - stem: null
+    text: "{question_text}"
+solution_template:
+  steps:
+    - text: "{step1}"
+    - text: "{step2}"
+marking_scheme:
+  - { mark: 1, type: M, description: "Find the discount (or the sale price) from the usual price." }
+  - { mark: 1, type: A, description: "Correct answer with its unit ($ or %)." }
+answer:
+  # a whole-dollar price, a price with cents (after GST), or a percentage discount
+  types: [quantity, decimal, integer]
+  type: quantity
+  unit: "$"

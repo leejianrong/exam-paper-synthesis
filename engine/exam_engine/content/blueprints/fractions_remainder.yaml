@@ -1,0 +1,58 @@
+code: fractions_remainder
+# EXA-228 (worksheets W3): a 2-mark single-part question, not on the Fractions ladder.
+# fractions_medium (the same story, the second amount, 3 marks) and the P6 multi-part
+# fraction_remainder_structured ask the same problem, so a paper never has two of them (read
+# both ways by paper.overlapping).
+overlaps: [fractions_medium, fraction_remainder_structured]
+syllabus:
+  level: P5
+  strand: "Fractions"
+  topic: "Fractions"
+  subtopic: "Fraction of a remainder: the money left, the second amount, or the money at first"
+  skill_codes: ["FRAC.OF.REMAINDER", "FRAC.REVERSE"]  # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: medium
+  cognitive_level: complex_familiar
+  difficulty_levers: ["Reasoning depth", "Hidden structure"]
+marks: 2
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [name, context, ask, total, first, then]
+  properties:
+    name: { type: string }
+    context:
+      type: string
+      enum: [bag_shoes, book_calculator, lamp_rug, racket_cap, watch_wallet]
+    ask: { type: string, enum: [left, second, total] }
+    total: { type: integer, minimum: 40, maximum: 1000 }
+    first:
+      type: array
+      items: { type: integer, minimum: 1, maximum: 9 }
+      minItems: 2
+      maxItems: 2
+    then:
+      type: array
+      items: { type: integer, minimum: 1, maximum: 9 }
+      minItems: 2
+      maxItems: 2
+param_roles:
+  name:    { role: name }
+  context: { role: choice }
+  ask:     { role: choice }
+  total:   { role: number }
+  first:   { role: number }
+  then:    { role: number }
+story_templates:
+  - stem: null
+    text: "{question_text}"
+solution_template:
+  steps:
+    - text: "{step1}"
+    - text: "{step2}"
+marking_scheme:
+  - { mark: 1, type: M, description: "Find the money left after the first purchase (or the fraction of the money left)." }
+  - { mark: 1, type: A, description: "Correct amount with the $ unit." }
+answer:
+  type: quantity
+  unit: "$"

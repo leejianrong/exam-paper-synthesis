@@ -47,6 +47,43 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
 
 ### Added
 
+- **Eight more P5 questions in Ratio, Percentage, Fractions and Data** (EXA-228, slice W3 of
+  `docs/planning/editor/WORKSHEETS-SHAPING.md`), so a P5 worksheet on those topics repeats
+  less. On no ladder:
+  - `ratio_simplify` (easy, 1 mark): a ratio in its simplest form, of two or three counts, of a
+    part to the rest ("30 pens, 12 are blue and the rest are red"), or of two measures in mixed
+    units (2 ℓ 700 mℓ : 300 mℓ). The answer is a `ratio`, so `mcq` now converts a ratio answer
+    too: the solver's wrong ratios (reversed, the whole used for a part, a unit change missed),
+    never one equal to the answer, in a seeded order.
+  - `ratio_share` (medium, 2 marks): three people share money in a ratio; one person's share
+    or how much more one gets than another, with the bar model in the key. Overlaps
+    `ratio_medium`.
+  - `percentage_of` (easy, 1 mark): a percentage of a quantity, or what percentage one is of
+    another. Overlaps `percentage_easy`.
+  - `percentage_discount` (medium, 2 marks): the sale price, the discount as a percentage, or
+    the price after a discount and 9% GST. Overlaps `percentage_medium`.
+  - `percentage_interest` (medium, 2 marks): a year's interest on a deposit, the amount after a
+    year, or the rate.
+  - `fractions_remainder` (medium, 2 marks): a fraction spent, then a fraction of the rest;
+    what is left, the second amount, or the money at first. Overlaps `fractions_medium` and
+    `fraction_remainder_structured`.
+  - `bar_graph_compare` (Statistics (Charts), medium, 2 marks): from a bar graph, the total of
+    two or three bars, the difference between the most and the least, or one bar as a fraction
+    or percentage of the whole.
+  - `table_complete` (Statistics (Tables), easy, 1 mark): the missing number in a table with a
+    Total column or row.
+
+  Every one has a `distractors` hook of named slips, balanced about the answer (the per-form
+  position test; `ratio_simplify`'s options print in a seeded order). Invariant tests deal the money out in rounds, work in
+  cents, use the units method and try every amount at first, read the bars off the drawn SVG
+  and fill the table's gap by search
+  (`tests/test_invariants_{ratio_p5,percentage_p5,fractions_remainder,data_p5}.py`). In exam
+  sets (seeds 0–59) a P5 set's distance from its topic targets went 4.17 → 4.03 (Tables 1.35 →
+  1.58 against 1.48, Ratio 2.85 → 3.02 against 2.61), its repeated blueprints 7.85 → 7.83; a P6
+  set's distance 3.12 → 2.40 (Ratio 2.00 → 2.23 against 2.27, Tables 1.00 → 1.27 against
+  1.28), repeats 4.37 → 4.62. A standard P5 worksheet repeats a blueprint at most 3 times in
+  Ratio, Percentage and Fractions (6 before) and 4 in Tables (6). The front page now says 132
+  kinds of question.
 - **Topic worksheets, engine and API** (EXA-226, slice W1 of
   `docs/planning/editor/WORKSHEETS-SHAPING.md`). `engine/exam_engine/worksheet.py` makes a
   practice sheet on one topic at P5 or P6: 8, 12 or 16 questions, easy to hard by rung (about a

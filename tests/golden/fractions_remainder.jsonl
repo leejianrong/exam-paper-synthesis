@@ -1,0 +1,3 @@
+{"params": {"name": "Gopal", "context": "racket_cap", "ask": "left", "total": 90, "first": [1, 5], "then": [1, 9]}, "expected": {"answer": {"type": "quantity", "value": 64, "unit": "$"}, "total_marks": 2}}
+{"params": {"name": "Devi", "context": "bag_shoes", "ask": "total", "total": 84, "first": [5, 6], "then": [1, 2]}, "expected": {"answer": {"type": "quantity", "value": 84, "unit": "$"}, "total_marks": 2}}
+{"params": {"name": "Ismail", "context": "bag_shoes", "ask": "second", "total": 104, "first": [3, 4], "then": [1, 2]}, "expected": {"answer": {"type": "quantity", "value": 13, "unit": "$"}, "total_marks": 2}}
