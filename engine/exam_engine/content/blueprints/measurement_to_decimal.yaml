@@ -1,0 +1,43 @@
+code: measurement_to_decimal
+# EXA-228 (W3b): a 1-mark Booklet A / B question, on no ladder: a measurement in the smaller
+# unit, or in compound units, written as a decimal of the larger unit ("Express 3 kg 45 g in
+# kg."). The MOE P5 Decimals outcome "converting a measurement from a smaller unit to a larger
+# unit in decimal form". measurement_conversion asks the same conversion the other way, so a
+# paper never has both (read both ways by paper.overlapping).
+overlaps: [measurement_conversion]
+syllabus:
+  level: P5                             # MOE P5 Decimals: converting measurements
+  strand: "Measurement"
+  topic: "Measurement"
+  subtopic: "Converting a measurement to the larger unit, as a decimal (km/m, m/cm, kg/g, litres/ml)"
+  skill_codes: ["MEAS.TO.DECIMAL"]      # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: easy
+  cognitive_level: routine_procedural
+  difficulty_levers: ["Representation translation"]
+marks: 1
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [pair, form, amount]
+  properties:
+    pair: { type: string, enum: [kg_g, l_ml, m_cm, km_m] }
+    # mixed: "3 kg 45 g"; small: "3045 g"
+    form: { type: string, enum: [mixed, small] }
+    amount: { type: integer, minimum: 1, maximum: 9999 }   # the smaller unit
+param_roles:
+  pair:   { role: choice }
+  form:   { role: choice }
+  amount: { role: number }
+story_templates:
+  - stem: null
+    text: "{question_text}"
+solution_template:
+  steps:
+    - text: "{step1}"
+    - text: "{step2}"
+      expr: "{expr2}"
+marking_scheme:
+  - { mark: 1, type: A, description: "Correct decimal in the larger unit." }
+answer:
+  type: decimal

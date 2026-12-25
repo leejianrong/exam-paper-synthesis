@@ -3,6 +3,7 @@
 from . import (
     algebra,  # noqa: F401
     algebra_terms,  # noqa: F401
+    area_p5,  # noqa: F401
     average,  # noqa: F401
     average_statements,  # noqa: F401
     chart_match,  # noqa: F401
@@ -24,6 +25,7 @@ from . import (
     geometry_area_perimeter,  # noqa: F401
     heuristics,  # noqa: F401
     line_graph,  # noqa: F401
+    measure_p5,  # noqa: F401
     measurement,  # noqa: F401
     money,  # noqa: F401
     number_lines,  # noqa: F401
@@ -55,12 +57,14 @@ from . import (
     timetable,  # noqa: F401
     two_units,  # noqa: F401
     volume,  # noqa: F401
+    volume_p5,  # noqa: F401
     whole_numbers,  # noqa: F401
 )
 
 __all__ = [
     "algebra",
     "algebra_terms",
+    "area_p5",
     "average",
     "average_statements",
     "chart_match",
@@ -81,6 +85,7 @@ __all__ = [
     "geometry_area_perimeter",
     "heuristics",
     "line_graph",
+    "measure_p5",
     "measurement",
     "money",
     "number_lines",
@@ -112,5 +117,6 @@ __all__ = [
     "timetable",
     "two_units",
     "volume",
+    "volume_p5",
     "whole_numbers",
 ]

@@ -1,0 +1,51 @@
+code: triangle_area
+# EXA-228 (W3b): a 1-mark triangle area, on no ladder: right-angled, acute (the height inside)
+# or obtuse (the height outside, from CB extended), with a slanted side marked as well (the
+# trap: it is not the height). Drawn to scale. geometry_area_easy's triangle template asks the
+# area of a right-angled triangle with its two legs given (2 marks, beside a rectangle and a
+# square), so a paper never has both (read both ways by paper.overlapping).
+overlaps: [geometry_area_easy]
+syllabus:
+  level: P5
+  strand: "Measurement"
+  topic: "Geometry (Area & Perimeter)"
+  subtopic: "Area of a triangle: base and height (the height may lie outside the triangle)"
+  skill_codes: ["GEO.AREA.TRIANGLE"]    # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: easy
+  cognitive_level: routine_procedural
+  difficulty_levers: ["Distractor information", "Representation translation"]
+marks: 1
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [shape, base, height, offset, lengths]
+  properties:
+    shape: { type: string, enum: [right, acute, obtuse] }
+    base: { type: integer, minimum: 3, maximum: 20 }
+    height: { type: integer, minimum: 3, maximum: 16 }
+    offset: { type: integer, minimum: 0, maximum: 16 }
+    lengths:                            # labelled-length contract map (see check docstring)
+      type: object
+      additionalProperties:
+        type: number
+param_roles:
+  shape:   { role: choice }
+  base:    { role: number }
+  height:  { role: number }
+  offset:  { role: number }
+  lengths: { role: number }
+story_templates:
+  - stem: null
+    text: "{question_text}"
+solution_template:
+  steps:
+    - text: "{step1}"
+    - text: "{step2}"
+      expr: "{expr2}"
+marking_scheme:
+  - { mark: 1, type: A, description: "Correct area in cm², using the height, not the slanted side." }
+answer:
+  type: integer
+  unit: "cm^2"
+diagram: geometry_figure

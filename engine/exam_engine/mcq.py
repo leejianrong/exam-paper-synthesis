@@ -199,10 +199,13 @@ _MEASURES = frozenset(
 )
 
 
-def _plausible(v: Fraction, answer: Fraction, *, fraction: bool = False, kind: str = "") -> bool:
+def _plausible(
+    v: Fraction, answer: Fraction, *, fraction: bool = False, kind: str = "", places: int = 2
+) -> bool:
     """``kind``: ``"money"`` (2 dp always fine), ``"measure"`` (a whole answer allows 1 dp),
     ``"vouched"`` (a unitless number the solver's hook offers: up to 3 dp), else a count or
-    plain number (a whole answer gets whole distractors)."""
+    plain number (a whole answer gets whole distractors). ``places``: how many decimal places
+    a decimal answer's options may have (a solver's ``mcq_three_places``: 3, EXA-228)."""
     if v <= 0 or v == answer:
         return False
     if fraction:  # first: a fraction option is a proper-looking fraction, never "4/1" (EXA-133)
@@ -215,7 +218,7 @@ def _plausible(v: Fraction, answer: Fraction, *, fraction: bool = False, kind: s
         if kind == "measure":
             return (v * 10).denominator == 1
         return False
-    return (v * 100).denominator == 1
+    return (v * 10**places).denominator == 1
 
 
 def _compound_prints(v: Fraction, answer: dict) -> bool:
@@ -351,7 +354,7 @@ def pi_grid_sides(obj: dict) -> tuple[list[tuple[Fraction, str]], list[tuple[Fra
     )
 
 
-def hook_value_prints(v: Fraction, answer_obj: dict) -> bool:
+def hook_value_prints(v: Fraction, answer_obj: dict, places: int = 2) -> bool:
     """Whether :func:`distractor_candidates` keeps a solver hook's value ``v`` for this answer:
     plausible, and (unless a fraction) within 20 times of it. ``blueprints.base.spread`` uses
     it to balance only the slips that will print."""
@@ -364,7 +367,9 @@ def hook_value_prints(v: Fraction, answer_obj: dict) -> bool:
     near = is_fraction or answer / 20 <= v <= answer * 20
     if answer_obj["type"] == "compound":
         return near and v != answer and _compound_prints(v, answer_obj)
-    return near and _plausible(v, answer, fraction=is_fraction, kind=kind or "vouched")
+    return near and _plausible(
+        v, answer, fraction=is_fraction, kind=kind or "vouched", places=places
+    )
 
 
 def distractor_candidates(obj: dict) -> list[tuple[Fraction, str]]:
@@ -383,12 +388,17 @@ def distractor_candidates(obj: dict) -> list[tuple[Fraction, str]]:
     whole_only = _solver_flag(obj, "mcq_whole", False)
     most = _solver_max(obj)
     printed = _printed_values(obj)
+    places = 3 if _solver_flag(obj, "mcq_three_places", False) else 2
     out: list[tuple[Fraction, str]] = []
 
     def add(v: Fraction | None, why: str, *, vouched: bool = False) -> None:
         # a solver's own hook vouches for a decimal slip on a whole answer (7.4 × 30: "22.2")
         if v is None or not _plausible(
-            v, answer, fraction=is_fraction, kind="vouched" if vouched and not kind else kind
+            v,
+            answer,
+            fraction=is_fraction,
+            kind="vouched" if vouched and not kind else kind,
+            places=places,
         ):
             return
         if whole_only and v.denominator != 1:  # e.g. whole hours of rental: never "3.5 h"
@@ -404,7 +414,7 @@ def distractor_candidates(obj: dict) -> list[tuple[Fraction, str]]:
     for v, why in hooked:
         if most is not None and v > most:
             continue
-        if hook_value_prints(v, answer_obj) and all(v != have for have, _ in out):
+        if hook_value_prints(v, answer_obj, places) and all(v != have for have, _ in out):
             out.append((v, why))
 
     if answer_obj["type"] == "compound":

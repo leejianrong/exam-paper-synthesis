@@ -1,0 +1,52 @@
+code: rectangle_missing_side
+# EXA-228 (W3b): a missing side, on no ladder: a rectangle's breadth from its perimeter and
+# length; a square's perimeter from its area; a rectangle's breadth when its perimeter equals a
+# square's; the perimeter of a square whose area equals a rectangle's. Drawn to scale, an asked
+# side printed "?". geometry_area_perimeter goes from a rectangle's perimeter to its area (or a
+# square's perimeter to its area), finding the missing side on the way, so a paper never has
+# both (read both ways by paper.overlapping).
+overlaps: [geometry_area_perimeter]
+syllabus:
+  level: P5
+  strand: "Measurement"
+  topic: "Geometry (Area & Perimeter)"
+  subtopic: "A missing side, or a perimeter, of a rectangle or square from its perimeter or area"
+  skill_codes: ["GEO.AREA.SIDE"]        # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: medium
+  cognitive_level: complex_familiar
+  difficulty_levers: ["Inverse direction", "Reasoning depth"]
+marks: 2
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [template, a, b, lengths]
+  properties:
+    template: { type: string, enum: [perimeter_side, square_area, same_perimeter, same_area] }
+    a: { type: integer, minimum: 4, maximum: 30 }
+    b: { type: integer, minimum: 0, maximum: 30 }
+    lengths:                            # labelled-length contract map (see check docstring)
+      type: object
+      additionalProperties:
+        type: number
+param_roles:
+  template: { role: choice }
+  a:        { role: number }
+  b:        { role: number }
+  lengths:  { role: number }
+story_templates:
+  - stem: null
+    text: "{question_text}"
+solution_template:
+  steps:
+    - text: "{step1}"
+      expr: "{expr1}"
+    - text: "{step2}"
+      expr: "{expr2}"
+marking_scheme:
+  - { mark: 1, type: M, description: "Finds half the perimeter, the side of the square or the area." }
+  - { mark: 1, type: A, description: "Correct length in cm." }
+answer:
+  type: integer
+  unit: "cm"
+diagram: geometry_figure

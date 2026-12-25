@@ -1,0 +1,50 @@
+code: volume_liquid
+# EXA-228 (W3b): the litres of water in a rectangular tank filled to a height, or a fraction of
+# it full; on no ladder. volume_medium asks the litres still needed to fill such a tank, the
+# same problem from the other side, so a paper never has both (read both ways by
+# paper.overlapping).
+overlaps: [volume_medium]
+syllabus:
+  level: P5
+  strand: "Measurement"
+  topic: "Volume"
+  subtopic: "Volume of liquid in a rectangular tank, in litres (1 litre = 1000 cm³)"
+  skill_codes: ["MEAS.VOL.LIQUID"]      # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: medium
+  cognitive_level: routine_procedural
+  difficulty_levers: ["Unit conversion", "Reasoning depth"]
+marks: 2
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [form, length, width, height, depth]
+  properties:
+    form: { type: string, enum: [depth, fraction] }
+    length: { type: integer, minimum: 20, maximum: 80 }
+    width: { type: integer, minimum: 20, maximum: 80 }
+    height: { type: integer, minimum: 20, maximum: 60 }
+    depth: { type: integer, minimum: 5, maximum: 55 }
+param_roles:
+  form:   { role: choice }
+  length: { role: number }
+  width:  { role: number }
+  height: { role: number }
+  depth:  { role: number }
+story_templates:
+  - stem: null
+    text: "{question_text}"
+solution_template:
+  steps:
+    - text: "{step1}"
+      expr: "{expr1}"
+    - text: "{step2}"
+      expr: "{expr2}"
+marking_scheme:
+  - { mark: 1, type: M, description: "Finds the volume of water in cm³." }
+  - { mark: 1, type: A, description: "Converts it to litres correctly." }
+answer:
+  type: decimal
+  types: [integer, decimal]
+  unit: "l"
+diagram: solid
