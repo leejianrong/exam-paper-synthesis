@@ -1,0 +1,56 @@
+code: shaded_area
+# EXA-228 (W3b): the classic P5 composite, on no ladder: a rectangle or square ABCD with E on DC
+# and F on BC; the shaded triangle AEF (the rectangle less three right-angled triangles), or the
+# unshaded part when triangles ADE and ABF are shaded. Drawn to scale. Not geometry_area_medium
+# (an L-shape or a house, added up) nor geometry_area_hard (circle parts, P6).
+syllabus:
+  level: P5
+  strand: "Measurement"
+  topic: "Geometry (Area & Perimeter)"
+  subtopic: "Area of composite figures made up of rectangles, squares and triangles"
+  skill_codes: ["GEO.AREA.SHADED"]      # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: hard
+  cognitive_level: complex_familiar
+  difficulty_levers: ["Hidden structure", "Reasoning depth"]
+marks: 3
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [template, w, h, x, y, lengths]
+  properties:
+    template: { type: string, enum: [corner, two_corners] }
+    w: { type: integer, minimum: 6, maximum: 20 }
+    h: { type: integer, minimum: 6, maximum: 20 }
+    x: { type: integer, minimum: 2, maximum: 17 }
+    y: { type: integer, minimum: 2, maximum: 17 }
+    lengths:                            # labelled-length contract map (see check docstring)
+      type: object
+      additionalProperties:
+        type: number
+param_roles:
+  template: { role: choice }
+  w:        { role: number }
+  h:        { role: number }
+  x:        { role: number }
+  y:        { role: number }
+  lengths:  { role: number }
+story_templates:
+  - stem: null
+    text: "{question_text}"
+solution_template:
+  steps:
+    - text: "{step1}"
+      expr: "{expr1}"
+    - text: "{step2}"
+      expr: "{expr2}"
+    - text: "{step3}"
+      expr: "{expr3}"
+marking_scheme:
+  - { mark: 1, type: M, description: "Finds the area of the rectangle (or square)." }
+  - { mark: 1, type: M, description: "Finds the areas of the right-angled triangles." }
+  - { mark: 1, type: A, description: "Correct shaded (or unshaded) area in cm²." }
+answer:
+  type: integer
+  unit: "cm^2"
+diagram: geometry_figure

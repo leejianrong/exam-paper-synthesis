@@ -1,0 +1,47 @@
+code: volume_cuboid_edge
+# EXA-228 (W3b): a cuboid's volume and two edges given, the third asked; on no ladder. Not
+# volume_easy (the volume from three edges): the inverse step. The solid is drawn to scale with
+# the asked edge printed "?".
+syllabus:
+  level: P5
+  strand: "Measurement"
+  topic: "Volume"
+  subtopic: "One edge of a cuboid from its volume and the other two edges"
+  skill_codes: ["MEAS.VOL.EDGE"]        # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: medium
+  cognitive_level: routine_procedural
+  difficulty_levers: ["Inverse direction", "Reasoning depth"]
+marks: 2
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [unknown, length, width, height]
+  properties:
+    unknown: { type: string, enum: [length, width, height] }
+    length: { type: integer, minimum: 4, maximum: 25 }
+    width: { type: integer, minimum: 3, maximum: 24 }
+    height: { type: integer, minimum: 3, maximum: 20 }
+# Every parameter_schema property needs a role (W1a). number|choice drive the maths and are
+# not cosmetically editable.
+param_roles:
+  unknown: { role: choice }
+  length:  { role: number }
+  width:   { role: number }
+  height:  { role: number }
+story_templates:
+  - stem: null
+    text: "{question_text}"
+solution_template:
+  steps:
+    - text: "{step1}"
+      expr: "{expr1}"
+    - text: "{step2}"
+      expr: "{expr2}"
+marking_scheme:
+  - { mark: 1, type: M, description: "Multiplies the two given edges." }
+  - { mark: 1, type: A, description: "Divides the volume by that area: the missing edge in cm." }
+answer:
+  type: integer
+  unit: "cm"
+diagram: solid

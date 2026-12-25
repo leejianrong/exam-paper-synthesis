@@ -142,7 +142,11 @@ def _dist(line: tuple[float, float, float, float], box) -> float:
     return _seg_box_distance(line[:2], line[2:], box)
 
 
-@pytest.mark.parametrize("code", [c for c in DRAWING if c.startswith("geometry_area")])
+@pytest.mark.parametrize(
+    "code",
+    [c for c in DRAWING if c.startswith("geometry_area")]
+    + ["triangle_area", "shaded_area", "rectangle_missing_side"],  # EXA-228
+)
 def test_a_side_length_sits_beside_its_own_side(code):
     """A side's length is nearest a line running the same way as that side, so it
     cannot be read as another side's length (a narrow triangle's height label
@@ -205,3 +209,29 @@ def test_checker_passes_clear_labels_and_reads_turned_text():
     assert collisions(svg) == []
     turned = parse(svg).labels[1]
     assert turned.y1 - turned.y0 > turned.x1 - turned.x0  # runs up the page
+
+
+# --- every printed label means something to the reader ----------------------
+
+_MEASURE = re.compile(r"\?|\d+(\.\d+)?\s*(cm²|cm³|cm|mm|m|km|°)?")  # a value with its unit, or the asked "?"
+
+
+def _letters_named(text: str) -> set[str]:
+    """Letters the question names: in a point, line, figure or angle name (A, BC, ABCD, ∠ABC)."""
+    return {ch for word in re.findall(r"\b[A-Z]+\b", text) for ch in word}
+
+
+# The EXA-228 blueprints; the older geometry_area_* figures letter every corner, named or not
+@pytest.mark.parametrize("code", ["triangle_area", "shaded_area", "rectangle_missing_side"])
+def test_every_figure_label_is_named_in_the_question_or_is_a_measure(code):
+    """EXA-228: a construction point (the ends of the lines between squares, T1, U1) once
+    printed its name; a reader only sees letters the question names, and measures."""
+    for seed in SEEDS:
+        obj = generate(code, seed)
+        text = " ".join(p["text"] for p in obj["question"]["parts"])
+        named = _letters_named(text)
+        for spec, _ in _figures(obj):
+            if spec["type"] != "geometry_figure":
+                continue
+            for box in parse(render_svg(spec)).labels:
+                assert _MEASURE.fullmatch(box.text) or box.text in named, (code, seed, box.text)

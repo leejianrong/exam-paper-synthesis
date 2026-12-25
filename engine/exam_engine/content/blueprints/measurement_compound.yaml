@@ -1,0 +1,46 @@
+code: measurement_compound
+# EXA-228 (W3b): an amount in compound units multiplied, two amounts added (the second some more
+# than the first), or an amount shared equally; answered in two units (a compound answer). On
+# no ladder. measure_left_mixed takes two amounts away from a whole in the same units, the same
+# kind of working (change to the smaller unit, carry or borrow 1000), so a paper never has both
+# (read both ways by paper.overlapping).
+overlaps: [measure_left_mixed]
+syllabus:
+  level: P5
+  strand: "Measurement"
+  topic: "Measurement"
+  subtopic: "Multiplying, adding and dividing measurements in compound units"
+  skill_codes: ["MEAS.COMPOUND"]        # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: medium
+  cognitive_level: routine_procedural
+  difficulty_levers: ["Unit conversion", "Reasoning depth", "Answer form"]
+marks: 2
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [form, pair, amount, number]
+  properties:
+    form: { type: string, enum: [multiply, add_more, divide] }
+    pair: { type: string, enum: [kg_g, l_ml, m_cm, km_m] }
+    amount: { type: integer, minimum: 100, maximum: 45000 }   # the smaller unit
+    number: { type: integer, minimum: 1, maximum: 999 }
+param_roles:
+  form:   { role: choice }
+  pair:   { role: choice }
+  amount: { role: number }
+  number: { role: number }
+story_templates:
+  - stem: null
+    text: "{question_text}"
+solution_template:
+  steps:
+    - text: "{step1}"
+      expr: "{expr1}"
+    - text: "{step2}"
+      expr: "{expr2}"
+marking_scheme:
+  - { mark: 1, type: M, description: "Works in the smaller unit (or carries correctly between the units)." }
+  - { mark: 1, type: A, description: "Correct amount in the two units." }
+answer:
+  type: compound

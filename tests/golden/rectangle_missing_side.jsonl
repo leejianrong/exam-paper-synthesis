@@ -1,0 +1,3 @@
+{"params": {"template": "perimeter_side", "a": 9, "b": 17, "lengths": {"A-B": 9}}, "expected": {"answer": {"type": "integer", "value": 17, "unit": "cm"}, "total_marks": 2}}
+{"params": {"template": "same_perimeter", "a": 11, "b": 9, "lengths": {"P-Q": 11, "A-B": 9}}, "expected": {"answer": {"type": "integer", "value": 13, "unit": "cm"}, "total_marks": 2}}
+{"params": {"template": "same_area", "a": 9, "b": 4, "ask": "square", "lengths": {"A-B": 9, "B-C": 4}}, "expected": {"answer": {"type": "integer", "value": 24, "unit": "cm"}, "total_marks": 2}}

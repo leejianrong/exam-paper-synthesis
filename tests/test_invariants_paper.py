@@ -286,13 +286,19 @@ def test_generated_papers_keep_every_rule(code, level):
                             assert _marks(n) >= 2, where
                 assert [_marks(n) for n in nodes] == sorted(_marks(n) for n in nodes), where
                 # one multi-part question a topic (EXA-200: a second of a topic gives way to a
-                # stand-in; today's fit in any Section B). P5 takes every topic it has them for;
-                # P6 at least 9 of its 10 (EXA-217: a floor, so a 5-mark one can come in)
+                # stand-in; today's fit in any Section B). P5 takes every topic it has them for, or
+                # all but one when that buys a section with no stand-in under 3 marks (EXA-228,
+                # EXA-217's order); P6 at least 9 of its 10 (EXA-217: a floor, so a 5-mark one can
+                # come in)
                 mp_topics = [META[c]["topic"] for c in multipart]
                 assert len(mp_topics) == len(set(mp_topics)), (where, multipart)
                 all_topics = {META[c]["topic"] for c in MULTIPART[level]}
                 if level == "P5":
-                    assert set(mp_topics) == all_topics, where
+                    assert set(mp_topics) <= all_topics, where
+                    assert len(mp_topics) >= len(all_topics) - 1, (where, multipart)
+                    if len(mp_topics) < len(all_topics):
+                        stand_ins = [_marks(n) for n in nodes if n["attrs"]["slot"].get("stand_in")]
+                        assert min(stand_ins) >= 3, (where, stand_ins)
                 else:
                     assert set(mp_topics) <= all_topics and len(mp_topics) >= 9, (where, multipart)
                 rep = next(s for s in report["sections"] if s["title"] == sec["title"])
@@ -642,19 +648,33 @@ def test_what_todays_content_fills():
         [(0, 0), (9, 3)],
         [(0, 0), (10, 2)],
     )
-    # Section B: 6 P5 multi-part questions, one a topic (the 3 of EXA-117, one of the two
-    # Patterns ones, EXA-194, and the Whole Numbers and Ratio ones of EXA-195) + 8 stand-ins,
-    # no placeholder
+    # Section B: 5 of the 6 P5 multi-part topics (the 3 of EXA-117, the Patterns ones of
+    # EXA-194, the Whole Numbers and Ratio ones of EXA-195), one a topic, + 9 stand-ins, all of
+    # 3 marks since EXA-228's (the sixth multi-part question would need a 2-mark stand-in), no
+    # placeholder
     assert fill("p2", "P5") == (19, 0)
     _, r = generate_paper("p2", "P5", 1)
-    assert [(s["multipart"], s["stand_ins"]) for s in r["sections"]] == [(0, 0), (6, 8)]
+    assert [(s["multipart"], s["stand_ins"]) for s in r["sections"]] == [(0, 0), (5, 9)]
+
+
+@pytest.mark.parametrize("seed", [51, 72, 193])
+def test_a_multipart_question_gives_way_only_for_a_full_three_mark_section(seed):
+    """EXA-228: on these seeds the 3-mark stand-ins counted when the multi-part questions were
+    chosen are not all there when Section B is filled (Section A or the topic cap took some), so
+    the paper falls back to the choice with a multi-part question of every topic."""
+    _, report = generate_paper("p2", "P5", seed)
+    section_b = report["sections"][1]
+    topics = {META[c]["topic"] for c in section_b["blueprints"] if META[c]["parts"] > 1}
+    assert topics == {META[c]["topic"] for c in MULTIPART["P5"]}, seed
+    assert section_b["filled"] == 14 and section_b["placeholders"] == 0, seed
 
 
 def test_a_shortfall_the_content_cannot_fill_becomes_placeholders(monkeypatch):
     """Every template fills since EXA-117, so the placeholder fallback is driven here by taking
     the multi-part blueprints away: a P5 Section B then falls short again (as it did before).
-    The single-part Money blueprints go too (EXA-218), and the two-unit ones (EXA-198): with
-    their 2-mark stand-ins a P5 Section B fills even without multi-part questions."""
+    The single-part Money blueprints go too (EXA-218), the two-unit ones (EXA-198) and the P5
+    Volume and Measurement ones of EXA-228: with their 2- and 3-mark stand-ins a P5 Section B
+    fills even without multi-part questions."""
     from exam_engine import paper
 
     real = paper.candidates
@@ -666,7 +686,8 @@ def test_a_shortfall_the_content_cannot_fill_becomes_placeholders(monkeypatch):
             for c in real(level)
             if c.kind != "multipart"
             and not c.code.startswith("money_")
-            and c.code not in ("time_add_hmin", "measure_left_mixed")
+            and not c.code.startswith("volume_")
+            and c.code not in ("time_add_hmin", "measure_left_mixed", "measurement_compound")
         ],
     )
     for seed in range(1, 11):
