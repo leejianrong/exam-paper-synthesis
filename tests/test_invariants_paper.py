@@ -515,10 +515,10 @@ def test_a_set_prefers_blueprints_its_other_papers_have_not_used(level):
 def test_set_blueprints_change_only_which_blueprint_of_a_topic():
     """EXA-219: telling a paper of fixed slots the set's blueprints never changes its topics
     (each slot takes another blueprint of the same topic), and an empty list is a paper on its
-    own's choice exactly. Seeds 6-10: an overlap across topics (EXA-228: fractions_remainder
-    with percentage_remainder) can shift one, as in seed 5, where avoiding percentage_remainder
-    frees fractions_remainder, which then takes a slot from Measurement."""
-    for seed in range(6, 11):
+    own's choice exactly. Seeds 7-11: an overlap across topics (EXA-228: fractions_remainder
+    with percentage_remainder) can shift one, as in seeds 5 and 6, where avoiding
+    percentage_remainder frees fractions_remainder, which then takes another topic's slot."""
+    for seed in range(7, 12):
         plain = generate_paper("p1_booklet_b", "P5", seed, {})
         assert generate_paper("p1_booklet_b", "P5", seed, {}, []) == plain
         told = generate_paper("p1_booklet_b", "P5", seed, {}, plain[1]["blueprints"])
@@ -650,16 +650,16 @@ def test_what_todays_content_fills():
         [(0, 0), (9, 3)],
         [(0, 0), (10, 2)],
     )
-    # Section B: 5 of the 6 P5 multi-part topics (the 3 of EXA-117, the Patterns ones of
-    # EXA-194, the Whole Numbers and Ratio ones of EXA-195), one a topic, + 9 stand-ins, all of
-    # 3 marks since EXA-228's (the sixth multi-part question would need a 2-mark stand-in), no
-    # placeholder
+    # Section B: one question of each of the 6 P5 multi-part topics (the 3 of EXA-117, the
+    # Patterns ones of EXA-194, the Whole Numbers and Ratio ones of EXA-195) + 8 stand-ins, one
+    # of 2 marks; or, when nine 3-mark stand-ins are free (EXA-228, 61 of seeds 1-200), 5 of
+    # the topics + 9 stand-ins of 3 marks. Seed 1 is the first kind. No placeholder.
     assert fill("p2", "P5") == (19, 0)
     _, r = generate_paper("p2", "P5", 1)
-    assert [(s["multipart"], s["stand_ins"]) for s in r["sections"]] == [(0, 0), (5, 9)]
+    assert [(s["multipart"], s["stand_ins"]) for s in r["sections"]] == [(0, 0), (6, 8)]
 
 
-@pytest.mark.parametrize("seed", [51, 72, 193])
+@pytest.mark.parametrize("seed", [1, 2, 4])
 def test_a_multipart_question_gives_way_only_for_a_full_three_mark_section(seed):
     """EXA-228: on these seeds the 3-mark stand-ins counted when the multi-part questions were
     chosen are not all there when Section B is filled (Section A or the topic cap took some), so

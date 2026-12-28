@@ -112,9 +112,11 @@ Summary of work since 0.1.0 (see `docs/ROADMAP.md` and git history for detail).
   the topic targets 4.08 → 3.14 and repeats per set 7.9 → 6.9 (Volume 2.03 → 2.22 against 2.27,
   Area & Perimeter 2.00 → 2.25 against 2.27); P6 distance 2.40 → 2.29, repeats 4.6 → 3.8. The
   front page now says 140 kinds of question. With the new 3-mark stand-ins a P5 Paper 2 Section
-  B mostly takes 5 multi-part questions and 9 stand-ins of 3 marks (EXA-217's order: no
-  stand-in under 3 marks first); when the paper's other sections take the stand-ins that plan
-  counted, `generate_paper` falls back to a multi-part question of every topic. Invariants in
+  B can take 5 multi-part questions and 9 stand-ins of 3 marks (EXA-217's order: no stand-in
+  under 3 marks first); when the paper's other sections take the stand-ins that plan counted,
+  `generate_paper` falls back to a multi-part question of every topic and one 2-mark stand-in,
+  as before. Seeds 1–200: 61 papers take the first, 139 the fallback (more 3-mark P5 questions
+  would raise the first). Invariants in
   `tests/test_invariants_{volume,area,measure}_p5.py` measure each answer off the drawn figure
   or rework it from the printed text.
 - **Topic worksheets, engine and API** (EXA-226, slice W1 of
