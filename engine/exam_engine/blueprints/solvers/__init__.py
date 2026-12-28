@@ -8,11 +8,13 @@ from . import (
     average_statements,  # noqa: F401
     chart_match,  # noqa: F401
     circles,  # noqa: F401
+    data_p5,  # noqa: F401
     decimals,  # noqa: F401
     fractions_easy,  # noqa: F401
     fractions_hard,  # noqa: F401
     fractions_medium,  # noqa: F401
     fractions_one_mark,  # noqa: F401
+    fractions_remainder,  # noqa: F401
     geometry_angle_easy,  # noqa: F401
     geometry_angle_hard,  # noqa: F401
     geometry_angle_medium,  # noqa: F401
@@ -35,6 +37,7 @@ from . import (
     percentage_easy,  # noqa: F401
     percentage_hard,  # noqa: F401
     percentage_medium,  # noqa: F401
+    percentage_p5,  # noqa: F401
     percentage_remainder,  # noqa: F401
     pie_chart,  # noqa: F401
     place_value,  # noqa: F401
@@ -43,6 +46,7 @@ from . import (
     ratio_easy,  # noqa: F401
     ratio_hard,  # noqa: F401
     ratio_medium,  # noqa: F401
+    ratio_p5,  # noqa: F401
     realism,  # noqa: F401
     solids,  # noqa: F401
     speed_easy,  # noqa: F401
@@ -68,11 +72,13 @@ __all__ = [
     "average",
     "average_statements",
     "chart_match",
+    "data_p5",
     "decimals",
     "fractions_easy",
     "fractions_hard",
     "fractions_medium",
     "fractions_one_mark",
+    "fractions_remainder",
     "geometry_angle_easy",
     "geometry_angle_hard",
     "geometry_angle_medium",
@@ -96,6 +102,7 @@ __all__ = [
     "percentage_easy",
     "percentage_hard",
     "percentage_medium",
+    "percentage_p5",
     "percentage_remainder",
     "pie_chart",
     "rate",
@@ -103,6 +110,7 @@ __all__ = [
     "ratio_easy",
     "ratio_hard",
     "ratio_medium",
+    "ratio_p5",
     "realism",
     "solids",
     "speed_easy",

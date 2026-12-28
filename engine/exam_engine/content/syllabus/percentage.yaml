@@ -7,3 +7,6 @@ skills:
   PCT.CHANGE: "Percentage increase / decrease of a quantity"        # used by percentage_medium
   PCT.REVERSE: "Reverse percentage (original amount before a change)"  # used by percentage_hard
   PCT.OF.WHOLE: "One quantity as a percentage of another, to the nearest percent"  # percentage_nearest (no ladder)
+  PCT.PART.WHOLE: "One quantity as a percentage of another (whole-number answers)"  # used by percentage_of (no ladder)
+  PCT.DISCOUNT.GST: "Discount and GST: sale price, percentage discount, price with GST"  # used by percentage_discount (no ladder)
+  PCT.INTEREST: "Annual interest for one year: the interest, the amount, the rate"  # used by percentage_interest (no ladder)

@@ -1,0 +1,51 @@
+code: bar_graph_compare
+# EXA-228 (worksheets W3): a 2-mark bar graph question, not on the statistics_chart ladder.
+# statistics_chart_easy asks the difference of two named bars; this one asks a total of
+# several bars, the greatest less the least, or a bar as a fraction or percentage of the whole.
+# Both read the same kind of bar graph, so a paper never has both (read both ways).
+overlaps: [statistics_chart_easy]
+syllabus:
+  level: P5
+  strand: "Data Analysis"
+  topic: "Statistics (Charts)"
+  subtopic: "Reading a bar graph: a total, the greatest less the least, a part of the whole"
+  skill_codes: ["DATA.BAR.READ"]        # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: medium
+  cognitive_level: complex_familiar
+  difficulty_levers: ["Representation translation", "Reasoning depth"]
+marks: 2
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [context, step, values, ask, picks]
+  properties:
+    context: { type: string, enum: [visitors, cca, fruit, rainfall] }
+    step: { type: integer, enum: [5, 10, 20, 50, 100] }
+    # one bar per category, each a multiple of step (on a gridline)
+    values: { type: array, minItems: 4, maxItems: 6, items: { type: integer, minimum: 1 } }
+    ask: { type: string, enum: [total, range, fraction, percent] }
+    # the bars the question names: two or three (total), one (fraction, percent), none (range)
+    picks: { type: array, maxItems: 3, items: { type: integer, minimum: 0, maximum: 5 } }
+param_roles:
+  context: { role: choice }
+  step:    { role: number }
+  values:  { role: number }
+  ask:     { role: choice }
+  picks:   { role: number }
+story_templates:
+  - stem: null
+    text: "{question_text}"
+solution_template:
+  steps:
+    - text: "{step1}"
+    - text: "{step2}"
+marking_scheme:
+  - { mark: 1, type: M, description: "Reads the bars needed correctly." }
+  - { mark: 1, type: A, description: "Correct answer." }
+answer:
+  # a count or an amount of rainfall in mm, a fraction in its simplest form, or a percentage
+  types: [integer, fraction]
+  type: integer
+  unit: ""
+diagram: chart

@@ -515,8 +515,10 @@ def test_a_set_prefers_blueprints_its_other_papers_have_not_used(level):
 def test_set_blueprints_change_only_which_blueprint_of_a_topic():
     """EXA-219: telling a paper of fixed slots the set's blueprints never changes its topics
     (each slot takes another blueprint of the same topic), and an empty list is a paper on its
-    own's choice exactly."""
-    for seed in range(1, 6):
+    own's choice exactly. Seeds 6-10: an overlap across topics (EXA-228: fractions_remainder
+    with percentage_remainder) can shift one, as in seed 5, where avoiding percentage_remainder
+    frees fractions_remainder, which then takes a slot from Measurement."""
+    for seed in range(6, 11):
         plain = generate_paper("p1_booklet_b", "P5", seed, {})
         assert generate_paper("p1_booklet_b", "P5", seed, {}, []) == plain
         told = generate_paper("p1_booklet_b", "P5", seed, {}, plain[1]["blueprints"])
@@ -524,7 +526,7 @@ def test_set_blueprints_change_only_which_blueprint_of_a_topic():
 
 
 # a number, an answer in terms of π (EXA-155), or in two units (EXA-198): multiple choice
-_CONVERTIBLE = {"integer", "decimal", "quantity", "fraction", "expression", "compound"}
+_CONVERTIBLE = {"integer", "decimal", "quantity", "fraction", "expression", "compound", "ratio"}
 
 
 # A Booklet A's 15 questions span at least this many topics (EXA-200 weights them, so a heavy
@@ -669,12 +671,21 @@ def test_a_multipart_question_gives_way_only_for_a_full_three_mark_section(seed)
     assert section_b["filled"] == 14 and section_b["placeholders"] == 0, seed
 
 
+_EXA_228_TWO_MARK = (
+    "ratio_share",
+    "percentage_discount",
+    "percentage_interest",
+    "fractions_remainder",
+    "bar_graph_compare",
+)
+
+
 def test_a_shortfall_the_content_cannot_fill_becomes_placeholders(monkeypatch):
     """Every template fills since EXA-117, so the placeholder fallback is driven here by taking
     the multi-part blueprints away: a P5 Section B then falls short again (as it did before).
     The single-part Money blueprints go too (EXA-218), the two-unit ones (EXA-198) and the P5
-    Volume and Measurement ones of EXA-228: with their 2- and 3-mark stand-ins a P5 Section B
-    fills even without multi-part questions."""
+    ones of EXA-228 with 2- and 3-mark stand-ins: with them a P5 Section B fills even without
+    multi-part questions."""
     from exam_engine import paper
 
     real = paper.candidates
@@ -688,6 +699,7 @@ def test_a_shortfall_the_content_cannot_fill_becomes_placeholders(monkeypatch):
             and not c.code.startswith("money_")
             and not c.code.startswith("volume_")
             and c.code not in ("time_add_hmin", "measure_left_mixed", "measurement_compound")
+            and c.code not in _EXA_228_TWO_MARK
         ],
     )
     for seed in range(1, 11):

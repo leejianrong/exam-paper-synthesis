@@ -30,7 +30,7 @@ def _make(headers=ALICE, **body):
 def test_topics_are_listed_per_level():
     body = client.get("/worksheets/topics", params={"level": "P5"}).json()
     assert body == {"level": "P5", "topics": worksheet_topics("P5")}
-    assert {"topic": "Ratio", "blueprints": 4} in body["topics"]
+    assert {"topic": "Ratio", "blueprints": 6} in body["topics"]
     assert client.get("/worksheets/topics", params={"level": "P4"}).status_code == 422
     assert client.get("/worksheets/topics").status_code == 422
 
