@@ -194,13 +194,13 @@ How the marks are split across parts:
 | Average | 1 | 1 | 1 | 2 | 1.3 | 2 | yes |
 | Algebra (substitution, "in terms of", table + letter) | 2 | 2 | 2 | 2 | 2.0 | 2 | partial (in terms of a letter since EXA-197; no table + letter yet) |
 | Angles (folding, rhombus/trapezium/parallelogram, reflex) | 5 | 3 | 2 | 6 | 4.0 | 3 | partial (1-markers since EXA-220: angles in a right angle, angles of a parallelogram, rhombus or trapezium) |
-| Area & perimeter (rectilinear, overlap, tiles) | 3 | 2 | 2 | 1 | 2.0 | 3 | partial |
+| Area & perimeter (rectilinear, overlap, tiles) | 3 | 2 | 2 | 1 | 2.0 | 3 | partial (triangles with the height outside, shaded corner triangles and missing sides at P5 since EXA-228; no overlap or tiles) |
 | Circles (semi/quarter composites, π terms, π = 3.14) | 2 | 2 | 2 | 2 | 2.0 | 1 | weak (one rung, π = 22/7) |
-| Volume (tanks, transfer, taps, upside-down container) | 3 | 2 | 1 | 2 | 2.0 | 4 | yes |
+| Volume (tanks, transfer, taps, upside-down container) | 3 | 2 | 1 | 2 | 2.0 | 4 | yes (a missing edge, litres in a tank and pouring between tanks at P5 since EXA-228) |
 | Data (tables, bar/line/pie, chart matching, T/F/NPT) | 4 | 5 | 1 | 5 | 3.8 | 3 | partial (chart readings, tables, tank graphs and fraction pies since EXA-148/158; chart matching since EXA-199; the change on a line graph as a 1-marker since EXA-220; bar-graph totals, ranges and fractions and a table's missing number since EXA-228) |
 | **Nets / solids / views / cube counting** | 2 | 2 | 2 | 1 | 1.8 | 0 | **none** (cube_stack renderer exists) |
 | **Grid geometry** (∥/⊥, symmetry, 8-point directions, draw/measure) | 2 | 5 | 4 | 2 | 3.3 | 0 | **none** |
-| Measurement & conversion (scales, ruler, estimate, ℓ/mℓ, kg/g, ordering) | 3 | 3 | 3 | 2 | 2.8 | 0 | partial (conversion since EXA-145, ordering mixed units since EXA-196; no scales, ruler or estimating) |
+| Measurement & conversion (scales, ruler, estimate, ℓ/mℓ, kg/g, ordering) | 3 | 3 | 3 | 2 | 2.8 | 0 | partial (conversion since EXA-145, ordering mixed units since EXA-196, compound units and a measurement as a decimal since EXA-228; no scales, ruler or estimating) |
 | Time (durations, timetables, start/end times) | 0 | 2 | 1 | 1 | 1.0 | 0 | yes (durations since EXA-145, a bus timetable since EXA-196) |
 | Patterns / sequences (rods, dots and lines, tiling, general term) | 1 | 0 | 3 | 1 | 1.3 | 0 | yes since EXA-194 (a `pattern` figure, five blueprints; multi-part at P5 only) |
 | Money heuristics (supposition, coins, equal number/amount, LCM packs, excess-shortage) | 1 | 2 | 5 | 4 | 3.0 | 0 | partial: multi-part heuristics (EXA-143, EXA-117) and, since EXA-218, single-part coins, change, pack savings and least cost (`money_*`); excess-shortage is the multi-part `excess_shortage_structured` (EXA-195, under Whole Numbers) |
@@ -298,6 +298,14 @@ repeats 4.37 → 4.62. In a P5 set `fractions_remainder` (140 times in 60 sets) 
 `bar_graph_compare` (116) now take most 2-mark Fractions and Charts slots, so they are the
 commonest repeats; `percentage_remainder` (114 → 5, it overlaps `fractions_remainder`: the
 same stories in percent) and `ratio_difference` (103 → 21) no longer are.
+
+Since EXA-228 P5 Volume, Area & Perimeter and Measurement have eight more blueprints, none
+on a ladder: `volume_cuboid_edge`, `volume_liquid`, `volume_pour`, `triangle_area`,
+`shaded_area`, `rectangle_missing_side`, `measurement_compound`, `measurement_to_decimal`.
+Exam sets, seeds 0–59, after the Ratio/Percentage batch → after both: P5 distance from the
+targets 4.08 → 3.14 (Volume 2.03 → 2.22 against 2.27, Area & Perimeter 2.00 → 2.25 against
+2.27, Measurement 3.28 → 3.20 against 3.18), repeats 7.88 → 6.87; P6 distance 2.40 → 2.29,
+repeats 4.62 → 3.75.
 
 ## 3. Question style
 

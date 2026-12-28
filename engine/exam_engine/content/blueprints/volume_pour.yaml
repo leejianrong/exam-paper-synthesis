@@ -1,0 +1,61 @@
+code: volume_pour
+# EXA-228 (W3b): the height of the water in a tank after all the water of a full container is
+# poured in, or after some litres are poured into a tank that holds water; single-part, on no
+# ladder. Overlaps tap_tank_structured (part (b): the water level after a tap pours some litres
+# into a tank), volume_hard (the rise in a tank's water level) and volume_structured (water
+# poured from one tank into another), so a paper never has two of them (read both ways by
+# paper.overlapping).
+overlaps: [tap_tank_structured, volume_hard, volume_structured]
+syllabus:
+  level: P5
+  strand: "Measurement"
+  topic: "Volume"
+  subtopic: "The height of water in a tank after water is poured in"
+  skill_codes: ["MEAS.VOL.POUR"]        # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: hard
+  cognitive_level: complex_familiar
+  difficulty_levers: ["Reasoning depth", "Inverse direction", "Multiple concepts"]
+marks: 3
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [form, tank, container, depth, litres]
+  properties:
+    form: { type: string, enum: [pour, add] }
+    tank:                               # [length, width, height] in cm
+      type: array
+      minItems: 3
+      maxItems: 3
+      items: { type: integer, minimum: 1, maximum: 100 }
+    container:                          # container A's [length, width, height] (pour), else []
+      type: array
+      maxItems: 3
+      items: { type: integer, minimum: 1, maximum: 100 }
+    depth: { type: integer, minimum: 0, maximum: 60 }
+    litres: { type: integer, minimum: 0, maximum: 30 }
+param_roles:
+  form:      { role: choice }
+  tank:      { role: number }
+  container: { role: number }
+  depth:     { role: number }
+  litres:    { role: number }
+story_templates:
+  - stem: null
+    text: "{question_text}"
+solution_template:
+  steps:
+    - text: "{step1}"
+      expr: "{expr1}"
+    - text: "{step2}"
+      expr: "{expr2}"
+    - text: "{step3}"
+      expr: "{expr3}"
+marking_scheme:
+  - { mark: 1, type: M, description: "Finds the volume of water poured in, in cm³." }
+  - { mark: 1, type: M, description: "Divides by the base area of the tank." }
+  - { mark: 1, type: A, description: "Correct height of the water in cm." }
+answer:
+  type: integer
+  unit: "cm"
+diagram: panels

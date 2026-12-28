@@ -1,0 +1,3 @@
+{"params": {"form": "multiply", "pair": "kg_g", "amount": 1640, "number": 9}, "expected": {"answer": {"type": "compound", "parts": [{"value": 14, "unit": "kg"}, {"value": 760, "unit": "g"}]}, "total_marks": 2}}
+{"params": {"form": "divide", "pair": "l_ml", "amount": 11550, "number": 3}, "expected": {"answer": {"type": "compound", "parts": [{"value": 3, "unit": "l"}, {"value": 850, "unit": "ml"}]}, "total_marks": 2}}
+{"params": {"form": "add_more", "pair": "km_m", "amount": 1100, "number": 840}, "expected": {"answer": {"type": "compound", "parts": [{"value": 3, "unit": "km"}, {"value": 40, "unit": "m"}]}, "total_marks": 2}}

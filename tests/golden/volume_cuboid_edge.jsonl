@@ -1,0 +1,3 @@
+{"params": {"unknown": "length", "length": 22, "width": 5, "height": 11}, "expected": {"answer": {"type": "integer", "value": 22, "unit": "cm"}, "total_marks": 2}}
+{"params": {"unknown": "height", "length": 12, "width": 14, "height": 19}, "expected": {"answer": {"type": "integer", "value": 19, "unit": "cm"}, "total_marks": 2}}
+{"params": {"unknown": "width", "length": 8, "width": 15, "height": 4}, "expected": {"answer": {"type": "integer", "value": 15, "unit": "cm"}, "total_marks": 2}}

@@ -223,7 +223,8 @@ def test_overlaps():
     assert "speed_hmin" in overlapping("speed_1dp")
     # another skill than the clock-time duration, the 1-mark conversion or change from a note
     assert overlapping("time_add_hmin") == frozenset()
-    assert overlapping("measure_left_mixed") == frozenset()
+    # measurement_compound works the same two-unit amounts (EXA-228)
+    assert overlapping("measure_left_mixed") == frozenset({"measurement_compound"})
 
 
 @pytest.mark.parametrize("code", CASES)

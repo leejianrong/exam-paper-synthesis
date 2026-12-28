@@ -63,9 +63,10 @@ test('generate a P5 Paper 2: every slot filled; a question replaced is a placeho
   await generateSinglePaper(page, 'Paper 2', 'P5')
   await expect(page).toHaveURL(/#\/docs\/[0-9a-f-]+$/)
 
-  // Section B has 6 P5 multi-part questions, one a topic, and 8 stand-ins, no placeholder (EXA-117, EXA-194, EXA-195, EXA-200)
+  // Section B has 6 P5 multi-part questions, or 5 and nine 3-mark stand-ins (EXA-228), one a topic,
+  // no placeholder (EXA-117, EXA-194, EXA-195, EXA-200, EXA-228)
   await expect(page.getByTestId('generate-report')).toContainText('Filled 19 of 19 questions')
-  await expect(page.getByTestId('generate-report')).toContainText('Section B has 6 multi-part questions')
+  await expect(page.getByTestId('generate-report')).toContainText(/Section B has [56] multi-part questions/)
   await expect(page.getByTestId('placeholders-left')).toHaveCount(0)
 
   // "Replace with my own question" on the last one leaves a placeholder of its marks.

@@ -454,8 +454,12 @@ class _Filler:
         seed: int,
         set_topics: dict[str, int] | None = None,
         set_blueprints: Iterable[str] = (),
+        multipart_first: bool = False,
     ):
         self.rng = random.Random(f"paper|{template['code']}|{level}|{seed}")
+        # EXA-228: rank the multi-part count above "no stand-in under 3 marks" (the fallback
+        # of :func:`generate_paper` when that plan could not be filled)
+        self.multipart_first = multipart_first
         self.pool = candidates(level)
         self.used: set[str] = set()
         self.topics: dict[str, int] = {}  # this paper's (the report's)
@@ -558,7 +562,10 @@ class _Filler:
             groups.setdefault(c.topic, []).append(c)
         chosen = []
         fillable = _stand_in_sums(self, target, options)
-        for c in _exact_choice(list(groups.values()), target, slots, fillable, floor):
+        choice = _exact_choice(
+            list(groups.values()), target, slots, fillable, floor, self.multipart_first
+        )
+        for c in choice:
             if c.code in self.used:  # two multi-part blueprints that overlap (none today)
                 continue
             self.used |= uses(c.code)
@@ -641,6 +648,7 @@ def _exact_choice(
     slots: int,
     fillable: dict[int, set[tuple[int, int]]],
     floor: int = 0,
+    multipart_first: bool = False,
 ) -> list[Candidate]:
     """At most one candidate from each group (a topic), groups and their candidates in order of
     preference, at most ``slots`` of them and ``target`` marks (EXA-217). The best choices, in
@@ -654,6 +662,9 @@ def _exact_choice(
     4. have at least ``floor`` candidates, or as close to it as any completable choice gets:
        a floor, not a maximum, so a section may take fewer multi-part questions where that
        lets a 5-mark one in.
+
+    ``multipart_first`` swaps 3 and 4 (EXA-228: the fallback when the stand-ins counted in 1
+    cannot all be found when the section is filled, :func:`generate_paper`).
 
     With no choice the stand-ins can complete, the fewest marks left, then the most candidates.
     Of the best, the first in order of preference: walking the groups, the first candidate that
@@ -676,7 +687,8 @@ def _exact_choice(
         rest = target - m
         if rest in fillable:
             dist, small = min((abs(n + k - slots), small) for k, small in fillable[rest])
-            return (0, dist, small, max(0, floor - n))
+            short = max(0, floor - n)
+            return (0, dist, short, small) if multipart_first else (0, dist, small, short)
         return (1, rest, -n)
 
     def best_from(i: int, m: int, n: int) -> tuple[int, ...]:
@@ -852,7 +864,61 @@ def generate_paper(
     if level not in LEVELS:
         raise ValueError(f"level must be one of {LEVELS}, not {level!r}")
     t = paper_template(template_code)
-    f = _Filler(t, level, seed, set_topics, set_blueprints)
+    first = _generate(t, level, seed, set_topics, set_blueprints, multipart_first=False)
+    if not any(_structured_falls_short(s) for s in first[1]["sections"]):
+        return first
+    # EXA-228: the multi-part questions were chosen for stand-ins the fill could not all find
+    # (Section A, the topic cap or an overlap took some), so a stand-in under 3 marks or a
+    # placeholder came in after all; then the choice with the most multi-part questions, if
+    # that section comes out better by EXA-217's rules
+    second = _generate(t, level, seed, set_topics, set_blueprints, multipart_first=True)
+    ranks = [
+        (_structured_rank(a), _structured_rank(b))
+        for a, b in zip(first[1]["sections"], second[1]["sections"], strict=True)
+    ]
+    better = all(rb <= ra for ra, rb in ranks) and any(rb < ra for ra, rb in ranks)
+    return second if better else first
+
+
+def _small_stand_ins(section: dict) -> int:
+    """A structured section's stand-ins under 3 marks (from its report's blueprints)."""
+    return sum(
+        load_blueprint(c).marks < 3 and not load_blueprint(c).is_multipart
+        for c in section["blueprints"]
+    )
+
+
+def _structured_falls_short(section: dict) -> bool:
+    """A structured section with a stand-in under 3 marks or a placeholder."""
+    return section["mode"] == "structured" and bool(
+        section["placeholders"] or _small_stand_ins(section)
+    )
+
+
+def _structured_rank(section: dict) -> tuple[int, ...]:
+    """How well a section meets EXA-217's rules, lower better: no placeholder, the question
+    count nearest its slots, fewest stand-ins under 3 marks, then the most multi-part ones."""
+    if section["mode"] != "structured":
+        return (0,)
+    questions = section["filled"] + section["placeholders"]
+    return (
+        section["placeholder_marks"],
+        abs(questions - section["slots"]),
+        _small_stand_ins(section),
+        -section["multipart"],
+    )
+
+
+def _generate(
+    t: dict,
+    level: str,
+    seed: int,
+    set_topics: dict[str, int] | None,
+    set_blueprints: Iterable[str],
+    multipart_first: bool,
+) -> tuple[dict, dict]:
+    """One go at :func:`generate_paper`."""
+    f = _Filler(t, level, seed, set_topics, set_blueprints, multipart_first)
 
     multiparts = {
         i: _pick_multiparts(f, sec)
