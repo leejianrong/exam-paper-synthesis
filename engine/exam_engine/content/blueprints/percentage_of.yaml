@@ -1,0 +1,44 @@
+code: percentage_of
+# EXA-228 (worksheets W3): a 1-mark question, not on the Percentage ladder. percentage_easy
+# (x% of someone's savings) asks the same problem, so a paper never has both (read both ways
+# by paper.overlapping); this one also asks what percentage one quantity is of another, as
+# percentage_nearest does (to the nearest percent).
+overlaps: [percentage_easy, percentage_nearest]
+syllabus:
+  level: P5
+  strand: "Percentage"
+  topic: "Percentage"
+  subtopic: "A percentage of a quantity; one quantity as a percentage of another"
+  skill_codes: ["PCT.OF.NUMBER", "PCT.PART.WHOLE"]  # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: easy
+  cognitive_level: routine_procedural
+  difficulty_levers: ["Number type / magnitude"]
+marks: 1
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [ask, context, whole, percent]
+  properties:
+    ask: { type: string, enum: [of, what] }   # x% of the whole, or what percentage
+    context: { type: string, enum: [hall, flour, juice, tank, seats] }
+    whole: { type: integer, minimum: 20, maximum: 2000 }
+    percent: { type: integer, minimum: 5, maximum: 95 }
+param_roles:
+  ask:     { role: choice }
+  context: { role: choice }
+  whole:   { role: number }
+  percent: { role: number }
+story_templates:
+  - stem: null
+    text: "{question_text}"
+solution_template:
+  steps:
+    - text: "{step1}"
+    - text: "{step2}"
+marking_scheme:
+  - { mark: 1, type: A, description: "Correct answer (the part, or the percentage)." }
+answer:
+  type: integer
+  # the unit follows the context (pupils, g, mℓ, ℓ, seats) or is % for "what percentage"
+  unit: ""

@@ -6,3 +6,5 @@ skills:
   RATIO.SHARE.2TERM: "Share a quantity in a 2-term ratio (direct)"
   RATIO.SHARE.3TERM: "Share a quantity in a 3-term ratio"          # used by ratio_medium
   RATIO.BEFORE_AFTER: "Before-after with an invariant quantity"
+  RATIO.SIMPLEST: "Ratio of two or three quantities in its simplest form (with a unit change)"  # used by ratio_simplify (no ladder)
+  RATIO.SHARE.DIFF: "Share a quantity in a ratio: one share, or the difference between two"  # used by ratio_share (no ladder)

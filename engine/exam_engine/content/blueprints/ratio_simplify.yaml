@@ -1,0 +1,42 @@
+code: ratio_simplify
+# EXA-228 (worksheets W3): 1 mark, not on the Ratio ladder. Its answer is a ratio (3 : 2);
+# as multiple choice the options are the solver's wrong ratios (the distractors hook).
+syllabus:
+  level: P5
+  strand: "Ratio"
+  topic: "Ratio"
+  subtopic: "Ratio of two or three quantities in its simplest form"
+  skill_codes: ["RATIO.SIMPLEST"]       # PROVISIONAL — remap to MOE outcomes (Q-M1)
+cognitive:
+  difficulty: easy
+  cognitive_level: routine_procedural
+  difficulty_levers: ["Number type / magnitude"]
+marks: 1
+parameter_schema:                       # ADR-0014: sampled params validate against this
+  type: object
+  additionalProperties: false
+  required: [template, context, values]
+  properties:
+    template: { type: string, enum: [two, three, rest, units] }
+    # the setting (two, three, rest) or the kind of measure (units)
+    context:
+      type: string
+      enum: [marbles, bus, stamps, pond, florist, fruit, library, hall, pens, cars, length,
+             mass, volume]
+    # the printed numbers: counts, [total, part] (rest) or amounts in the small unit (units)
+    values: { type: array, minItems: 2, maxItems: 3, items: { type: integer, minimum: 1 } }
+param_roles:
+  template: { role: choice }
+  context:  { role: choice }
+  values:   { role: number }
+story_templates:
+  - stem: null
+    text: "{question_text}"
+solution_template:
+  steps:
+    - text: "{step1}"
+    - text: "{step2}"
+marking_scheme:
+  - { mark: 1, type: A, description: "Correct ratio in its simplest form." }
+answer:
+  type: ratio

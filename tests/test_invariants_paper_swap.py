@@ -135,7 +135,7 @@ def _check_rules(doc, level, where):
 
 _RUNG = {"easy": 0, "medium": 1, "hard": 2}
 # a number, an answer in terms of π (EXA-155), or in two units (EXA-198): multiple choice
-_CONVERTIBLE = {"integer", "decimal", "quantity", "fraction", "expression", "compound"}
+_CONVERTIBLE = {"integer", "decimal", "quantity", "fraction", "expression", "compound", "ratio"}
 
 
 def _shortfall(code: str, marks: int) -> int:
@@ -706,7 +706,9 @@ def test_another_topic_on_an_easy_two_marker_may_take_any_topic():
     ("template", "kept", "other"),
     [
         ("p2", "excess_shortage_structured", "whole_numbers_hard"),  # EXA-195
-        ("p2", "money_change", "decimals_hard"),  # EXA-218: change from a note vs money left
+        # EXA-218: change from a note vs money left; since EXA-228 a Booklet B has it, as the
+        # new 2-mark blueprints fill a P5 Paper 2 before money_change is reached
+        ("p1_booklet_b", "money_change", "decimals_hard"),
         ("p1_booklet_a", "measurement_order", "measurement_conversion"),  # EXA-196
         ("p1_booklet_a", "fractions_number_line", "fractions_compare"),  # EXA-196
         ("p1_booklet_a", "whole_numbers_rounding", "decimals_rounding"),  # EXA-198
@@ -720,7 +722,7 @@ def test_an_overlapping_blueprint_never_joins_the_paper_through_a_swap_or_regene
     by regenerating (EXA-195, EXA-218, EXA-196, EXA-198)."""
     assert other in META[kept]["overlaps"] and kept in META[other]["overlaps"]
     checked = 0
-    for seed in range(1, 61):  # money_change is a rare stand-in: one P5 Paper 2 in 60 has it
+    for seed in range(1, 61):  # a Booklet B has money_change in about 2 seeds in 5 (EXA-228)
         doc, _ = generate_paper(template, "P5", seed)
         blocks = _blocks(doc)
         i = next((i for i, n in enumerate(blocks) if _code(n) == kept), None)
